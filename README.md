@@ -39,7 +39,7 @@
 - 주문 메모는 기존 주문 관리 화면에서 상태 변경 시 입력 가능
 
 ## 최초 설정
-1. Firebase Authentication에서 로그인 방법 > 이메일/비밀번호 제공업체를 활성화합니다.
+1. Firebase Authentication에서 로그인 방법 > 이메일/비밀번호 제공업체를 활성화합니다.\n2. Authentication 설정의 승인된 도메인에 `cnstkal.github.io`를 추가합니다.
 2. Firebase 프로젝트 `shopingmall-f3573`에서 Firestore Database를 생성합니다.
 3. Firestore Rules 메뉴에 저장소의 `firestore.rules` 내용을 붙여넣고 게시합니다.
 4. Cloudinary Upload Presets에서 `Everything`이 Unsigned 업로드를 허용하는지 확인합니다.
