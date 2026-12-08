@@ -43,7 +43,7 @@ function result(items){
  modal.querySelector(".gacha-result-close").onclick=()=>modal.classList.remove("show");
  modal.querySelector(".gacha-confirm").onclick=()=>{modal.classList.remove("show");$("#gachaCollectionSection")?.scrollIntoView({behavior:"smooth"})};
 }
-async async function spin(){
+async function spin(){
  if(busy)return;
  if(tickets<drawCount){$("#gachaMessage").textContent="티켓이 부족합니다.";return}
  busy=true;const machine=$("#gachaMachine"),capsuleEl=$("#gachaOutput"),handle=$("#gachaHandle"),button=$("#gachaSpin");button.disabled=true;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=true);
