@@ -13,6 +13,7 @@ let prizes=[
 const $=s=>document.querySelector(s),get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let tickets=get("object_gacha_tickets",5),inventory=get("object_gacha_collection",{}),busy=false,drawCount=1;
 let total=prizes.reduce((s,p)=>s+p.weight,0);
+const gachaConfigRef=doc(db,"shoppingmall_gacha_config","current");
 async function syncMemberData(){const user=auth.currentUser;if(!user)return;try{const ref=doc(db,"shoppingmall_gacha",user.uid),snap=await getDoc(ref);if(snap.exists()){const data=snap.data();inventory={...data.inventory,...inventory};tickets=Number(data.tickets??tickets);set("object_gacha_collection",inventory);set("object_gacha_tickets",tickets);render()}await setDoc(ref,{uid:user.uid,inventory,tickets,updatedAt:Date.now()},{merge:true})}catch(e){console.error("gacha member sync",e)}}
 async function saveMemberData(){const user=auth.currentUser;if(!user)return;try{await setDoc(doc(db,"shoppingmall_gacha",user.uid),{uid:user.uid,inventory,tickets,updatedAt:Date.now()},{merge:true})}catch(e){console.error("gacha save",e)}}
 function art(shape){
@@ -42,15 +43,17 @@ function result(items){
  modal.querySelector(".gacha-result-close").onclick=()=>modal.classList.remove("show");
  modal.querySelector(".gacha-confirm").onclick=()=>{modal.classList.remove("show");$("#gachaCollectionSection")?.scrollIntoView({behavior:"smooth"})};
 }
-async function spin(){
- if(busy)return;if(tickets<drawCount){$("#gachaMessage").textContent="티켓이 부족합니다. 중복 캡슐을 티켓으로 바꿀 수 있어요.";return}
- busy=true;const machine=$("#gachaMachine"),capsuleEl=$("#gachaOutput"),handle=$("#gachaHandle"),button=$("#gachaSpin");button.disabled=true;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=true);$("#gachaMessage").textContent="남은 재고를 확인하고 캡슐을 준비하고 있습니다.";
- try{const configRef=doc(db,"shoppingmall_gacha_config","current");const items=await runTransaction(db,async tx=>{const snap=await tx.get(configRef);const data=snap.exists()?snap.data():{prizes};const pool=(data.prizes||prizes).map(p=>({...p,remaining:Number(p.remaining??p.quantity??0)}));const wins=[];for(let i=0;i<drawCount;i++){const p=choose(pool);if(!p)throw Error("남은 캡슐 재고가 없습니다.");pool.find(x=>x.id===p.id).remaining--;wins.push({...p})}tx.set(configRef,{prizes:pool,updatedAt:Date.now()},{merge:true});return wins});tickets-=drawCount;set("object_gacha_tickets",tickets);items.forEach(p=>inventory[p.id]=(inventory[p.id]||0)+1);set("object_gacha_collection",inventory);saveMemberData();const fresh=await getDoc(configRef);prizes=fresh.data().prizes;total=prizes.reduce((v,p)=>v+Number(p.weight||0),0);render();
- machine.classList.remove("is-spinning","is-release","is-opening");void machine.offsetWidth;machine.classList.add("is-spinning");handle.classList.add("turning");$("#gachaMessage").textContent=drawCount+"개 캡슐을 뽑는 중입니다.";
- setTimeout(()=>{machine.classList.remove("is-spinning");machine.classList.add("is-release");capsuleEl.hidden=false;capsuleEl.innerHTML=capsule(items[0].shape)},1500);
+async async function spin(){
+ if(busy)return;
+ if(tickets<drawCount){$("#gachaMessage").textContent="티켓이 부족합니다.";return}
+ busy=true;const machine=$("#gachaMachine"),capsuleEl=$("#gachaOutput"),handle=$("#gachaHandle"),button=$("#gachaSpin");button.disabled=true;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=true);
+ try{
+ const drawn=await runTransaction(db,async tx=>{const snap=await tx.get(gachaConfigRef);const data=snap.exists()?snap.data():{prizes};const pool=(data.prizes||prizes).map(p=>({...p,remaining:Number(p.remaining??p.quantity??100),drawnCount:Number(p.drawnCount||0)}));const selected=[];for(let i=0;i<drawCount;i++){const p=choose(pool);const target=pool.find(x=>x.id===p.id);target.remaining--;target.drawnCount++;selected.push({...target})}tx.set(gachaConfigRef,{...data,prizes:pool,updatedAt:Date.now()},{merge:true});return selected});
+ tickets-=drawCount;set("object_gacha_tickets",tickets);render();machine.classList.remove("is-spinning","is-release","is-opening");void machine.offsetWidth;machine.classList.add("is-spinning");handle.classList.add("turning");$("#gachaMessage").textContent=drawCount+"개 캡슐을 뽑는 중입니다.";
+ setTimeout(()=>{machine.classList.remove("is-spinning");machine.classList.add("is-release");capsuleEl.hidden=false;capsuleEl.innerHTML=capsule(drawn[0].shape)},1500);
  setTimeout(()=>{machine.classList.remove("is-release");machine.classList.add("is-opening")},2350);
- setTimeout(()=>{result(items);machine.classList.remove("is-opening");capsuleEl.hidden=true;handle.classList.remove("turning");button.disabled=false;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=false);busy=false;$("#gachaMessage").textContent=drawCount+"회 뽑기 완료!"},3150);
- }catch(e){console.error(e);$("#gachaMessage").textContent=e.message||"추첨에 실패했습니다.";button.disabled=false;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=false);busy=false}
+ setTimeout(()=>{drawn.forEach(p=>inventory[p.id]=(inventory[p.id]||0)+1);set("object_gacha_collection",inventory);saveMemberData();render();result(drawn);machine.classList.remove("is-opening");capsuleEl.hidden=true;handle.classList.remove("turning");button.disabled=false;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=false);busy=false;$("#gachaMessage").textContent=drawCount+"회 뽑기 완료!"},3150);
+ }catch(err){busy=false;button.disabled=false;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=false);$("#gachaMessage").textContent=err.message||"가챠 진행에 실패했습니다."}
 }
 function claimPrize(id){
  if(busy)return;const p=prizes.find(x=>x.id===id);if(!p||Number(inventory[id]||0)<1)return;
