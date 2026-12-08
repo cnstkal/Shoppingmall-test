@@ -112,3 +112,10 @@ html,body{touch-action:pan-x pan-y}
 .stock-label.low,.catalog-stock.low{color:#c56b32}
 .stock-label.soldout,.catalog-stock.soldout{color:#b44b55}
 .product-card .product-info .stock-label{margin-bottom:0}
+
+/* Icon set + header fixes */
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:inline-block;vertical-align:middle}
+.i.ni{width:22px;height:22px;color:var(--ink)}
+.wordmark{white-space:nowrap}
+.mobile-bottom-nav a,.mobile-bottom-nav button{gap:4px;font-size:11px;white-space:nowrap}
+@media(max-width:768px){.main-nav{display:none}.site-header{gap:8px}.header-actions{gap:12px}.member-link{font-size:13px;white-space:nowrap}}
