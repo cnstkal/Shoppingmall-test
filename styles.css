@@ -80,3 +80,12 @@ footer .wordmark span{color:#f09abb}
 .review-item,.lookup-result{padding:12px 0;border-bottom:1px solid #eee;font-size:12px}
 .checkout-summary{padding:14px;background:#fff3f7;margin:15px 0;font-size:13px}
 @media(max-width:600px){.detail-layout{grid-template-columns:1fr}.detail-image{min-height:220px}.wide-modal{padding:18px}.notice-strip{padding:12px 5%}.utility-links{display:grid;grid-template-columns:repeat(3,1fr)}}
+
+.event-banner{background:linear-gradient(110deg,#f9dce8,#fff0f5);border:1px solid #f1c7d8;border-radius:10px;padding:30px 34px;margin:0 0 18px;color:#6d4054}
+.event-banner span{font-size:10px;font-weight:800;letter-spacing:.12em;color:#c35f89}
+.event-banner h2{font-size:26px;margin:10px 0;font-weight:800}
+.event-banner p{margin:0;color:#805d6e;font-size:13px;line-height:1.7}
+#noticeForm{display:grid;gap:12px;max-width:560px;margin:20px 0}
+#noticeForm input,#noticeForm select,#couponForm input,#couponForm select{padding:11px;border:1px solid #eadde4;border-radius:4px}
+#couponForm{display:grid;gap:12px;max-width:560px;margin:20px 0}
+.group-progress{padding:10px;background:#fff1f6;border-radius:5px;color:#a34f75;font-weight:700}
