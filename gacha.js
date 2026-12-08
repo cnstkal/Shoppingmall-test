@@ -13,7 +13,7 @@ const prizes=[
 const $=s=>document.querySelector(s),get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let tickets=get("object_gacha_tickets",5),inventory=get("object_gacha_collection",{}),busy=false;
 const total=prizes.reduce((s,p)=>s+p.weight,0);
-async function syncMemberData(){const user=auth.currentUser;if(!user)return;try{const ref=doc(db,"shoppingmall_gacha",user.uid),snap=await getDoc(ref);if(snap.exists()){const data=snap.data();inventory={...data.inventory,...inventory};tickets=Math.max(Number(data.tickets??5),tickets);set("object_gacha_collection",inventory);set("object_gacha_tickets",tickets);render()}await setDoc(ref,{uid:user.uid,inventory,tickets,updatedAt:Date.now()},{merge:true})}catch(e){console.error("gacha member sync",e)}}
+async function syncMemberData(){const user=auth.currentUser;if(!user)return;try{const ref=doc(db,"shoppingmall_gacha",user.uid),snap=await getDoc(ref);if(snap.exists()){const data=snap.data();inventory={...data.inventory,...inventory};tickets=Number(data.tickets??tickets);set("object_gacha_collection",inventory);set("object_gacha_tickets",tickets);render()}await setDoc(ref,{uid:user.uid,inventory,tickets,updatedAt:Date.now()},{merge:true})}catch(e){console.error("gacha member sync",e)}}
 async function saveMemberData(){const user=auth.currentUser;if(!user)return;try{await setDoc(doc(db,"shoppingmall_gacha",user.uid),{uid:user.uid,inventory,tickets,updatedAt:Date.now()},{merge:true})}catch(e){console.error("gacha save",e)}}
 function art(shape){
  const common='fill="none" stroke="#86566e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"';
