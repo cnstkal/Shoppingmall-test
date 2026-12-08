@@ -20,9 +20,9 @@ listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
 listen("shoppingmall_claims",v=>{claims=v;if(admin)renderExtra()});
 function decorateLowStock(){
   if(admin)return;
-  ["#allProducts","#newProducts","#recentProducts"].forEach(sel=>{
+  ["#allProducts","#recentProducts"].forEach(sel=>{
     const root=$(sel);if(!root)return;
-    root.querySelectorAll("[data-detail]").forEach(node=>{
+    root.querySelectorAll(".product-image[data-detail]").forEach(node=>{
       const id=String(node.dataset.detail),p=products.find(x=>String(x.id)===id);
       if(!p||Number(p.stock)<=0||Number(p.stock)>5||node.querySelector(".low-stock-tag"))return;
       const tag=document.createElement("span");tag.className="low-stock-tag";tag.textContent="품절 임박 · "+p.stock+"개 남음";node.appendChild(tag);
@@ -32,10 +32,10 @@ function decorateLowStock(){
 
 
 function renderReleaseSchedule(){
-  let section=$("#releaseSchedule");if(!section){section=document.createElement("section");section.id="releaseSchedule";section.className="section release-schedule";const anchor=$("#new");if(anchor)anchor.parentNode.insertBefore(section,anchor);}
+  let section=$("#releaseSchedule");if(!section){section=document.createElement("section");section.id="releaseSchedule";section.className="section release-schedule";const anchor=$("#shop");if(anchor)anchor.after(section);}
   if(!section)return;const today=new Date().toISOString().slice(0,10);
   const upcoming=products.filter(p=>p.releaseDate&&p.releaseDate>=today).sort((a,b)=>a.releaseDate.localeCompare(b.releaseDate));
-  section.innerHTML=upcoming.length?'<div class="section-heading"><div><p class="eyebrow">UPCOMING ARRIVALS</p><h2>입고 예정 상품</h2></div><span class="release-count">'+upcoming.length+' ITEMS</span></div><div class="release-grid">'+upcoming.map(p=>'<article class="release-card"><div class="release-image">'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'">':'<span>OBJECT.</span>')+'</div><div><small>'+esc(p.releaseDate)+'</small><b>'+esc(p.name)+'</b><span>'+won(p.price)+'</span></div></article>').join("")+'</div>':'';
+  section.innerHTML=upcoming.length?'<div class="section-heading"><div><h2>입고 예정 상품</h2></div></div><div class="release-grid">'+upcoming.map(p=>'<article class="release-card"><div class="release-image">'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'">':'<span>OBJECT.</span>')+'</div><div><small>'+esc(p.releaseDate)+'</small><b>'+esc(p.name)+'</b><span>'+won(p.price)+'</span></div></article>').join("")+'</div>':'';
   section.hidden=!upcoming.length;
 }
 function recentIds(){try{return JSON.parse(localStorage.getItem("object_recent")||"[]")}catch{return []}}
@@ -43,10 +43,10 @@ function renderRecent(){
   let section=$("#recentSection");
   if(!section){
     section=document.createElement("section");section.id="recentSection";section.className="section extra-recent";
-    section.innerHTML='<div class="section-heading"><div><p class="eyebrow">RECENTLY VIEWED</p><h2>최근 본 상품</h2></div></div><div class="product-grid" id="recentProducts"></div>';
-    const anchor=$("#new"); if(anchor)anchor.parentNode.insertBefore(section,anchor);
+    section.innerHTML='<div class="section-heading"><div><h2>최근 본 상품</h2></div></div><div class="product-grid" id="recentProducts"></div>';
+    const anchor=$("#shop"); if(anchor)anchor.after(section);
   }
-  const ids=recentIds(), list=ids.map(id=>products.find(p=>String(p.id)===String(id))).filter(Boolean);
+  const ids=recentIds(), list=ids.map(id=>products.find(p=>String(p.id)===String(id))).filter(Boolean).slice(0,4);section.hidden=!list.length;
   $("#recentProducts",section).innerHTML=list.length?list.map(p=>'<article class="product-card"><div class="product-image" data-detail="'+esc(p.id)+'">'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'">':'<span class="art-placeholder">O.</span>')+'</div><div class="product-info" data-detail="'+esc(p.id)+'"><h3>'+esc(p.name)+'</h3><div class="product-price">'+won(p.price)+'</div></div></article>').join(""):'<p class="empty-state">상품을 둘러보면 최근 본 상품이 여기에 표시돼요.</p>';
 }
 document.addEventListener("click",e=>{
@@ -65,7 +65,7 @@ new MutationObserver(attachRestock).observe(document.body,{subtree:true,attribut
 function showPopup(){
   const n=notices.find(x=>x.active!==false&&x.kind==="popup");if(!n)return;
   const key="object_popup_seen_"+n.id;if(sessionStorage.getItem(key))return;
-  const wrap=document.createElement("div");wrap.className="extra-popup";wrap.innerHTML='<div class="extra-popup-card"><button class="extra-popup-close" aria-label="닫기">×</button><span>OBJECT GOODS EVENT</span><h2>'+esc(n.title)+'</h2><p>'+esc(n.text)+'</p></div>';
+  const wrap=document.createElement("div");wrap.className="extra-popup";wrap.innerHTML='<div class="extra-popup-card"><button class="extra-popup-close" aria-label="닫기">×</button><h2>'+esc(n.title)+'</h2><p>'+esc(n.text)+'</p></div>';
   document.body.appendChild(wrap);wrap.querySelector("button").onclick=()=>{sessionStorage.setItem(key,"1");wrap.remove()};
 }
 

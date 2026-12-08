@@ -2,10 +2,9 @@
 <html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>로그인 · OBJECT CAPSULE CLUB</title><link rel="stylesheet" href="styles.css"></head>
 <body data-page="account">
 <div class="account-shell">
-<header class="account-header"><a class="wordmark" href="./">object<span>.</span></a><a href="./" class="account-back">스토어로 돌아가기</a></header>
+<header class="account-header"><a class="wordmark" href="./">OBJECT</a><a href="./" class="account-back">스토어로 돌아가기</a></header>
 <main class="account-main">
-<div class="account-brand"><svg viewBox="0 0 64 64" role="img" aria-label="OBJECT 로고"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 32c0-8 5-14 12-14s12 6 12 14-5 14-12 14-12-6-12-14Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M32 5v8M32 51v8M5 32h8M51 32h8" stroke="currentColor" stroke-width="2"/></svg></div>
-<p class="eyebrow">OBJECT MEMBERSHIP</p><h1 id="accountTitle">다시 만나서 반가워요.</h1><p class="account-lead">로그인하고 나만의 캡슐 컬렉션을 모아보세요.</p>
+<h1 id="accountTitle">로그인</h1><p class="account-lead">로그인하면 캡슐 컬렉션과 주문 내역이 저장됩니다.</p>
 <div class="account-tabs"><button class="active" data-account-tab="login">로그인</button><button data-account-tab="signup">회원가입</button></div>
 <form id="loginForm" class="account-form"><label>이메일<input name="email" type="email" autocomplete="email" required placeholder="email@example.com"></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" required placeholder="비밀번호"></label><button class="dark-button full">로그인</button><p class="account-error" id="loginError" aria-live="polite"></p></form>
 <form id="signupForm" class="account-form" hidden><label>이름<input name="name" required maxlength="30" autocomplete="name" placeholder="이름 또는 닉네임"></label><label>이메일<input name="email" type="email" autocomplete="email" required placeholder="email@example.com"></label><label>비밀번호<input name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="6자 이상 입력"></label><label>비밀번호 확인<input name="confirm" type="password" autocomplete="new-password" minlength="6" required placeholder="비밀번호 다시 입력"></label><button class="dark-button full">회원가입</button><p class="account-error" id="signupError" aria-live="polite"></p></form>
