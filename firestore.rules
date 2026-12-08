@@ -1,9 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 테스트 전용 공개 권한: 실제 개인정보/실결제 운영에 사용 금지
-    match /shoppingmall_{document=**} {
-      allow read, write: if true;
-    }
+    // 테스트 전용 공개 권한입니다. 실제 개인정보/실결제 운영에는 사용하지 마세요.
+    match /shoppingmall_products/{id} { allow read, write: if true; }
+    match /shoppingmall_orders/{id} { allow read, write: if true; }
+    match /shoppingmall_reviews/{id} { allow read, write: if true; }
+    match /shoppingmall_notices/{id} { allow read, write: if true; }
+    match /shoppingmall_coupons/{id} { allow read, write: if true; }
   }
 }
