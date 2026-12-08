@@ -6,7 +6,7 @@
 - 쇼핑몰: https://cnstkal.github.io/Shoppingmall-test/ (가챠 메인)
 - 관리자: https://cnstkal.github.io/Shoppingmall-test/admin.html
 
-## 가챠 메인 기능
+## 회원 기능\n- Firebase Authentication 이메일/비밀번호 회원가입 및 로그인\n- 회원 마이페이지, 프로필 기본 정보, 주문 내역, 찜 목록\n- 로그인 회원의 캡슐 컬렉션 및 티켓 Firestore 동기화\n- 주문 생성 시 로그인 회원 UID 연결 (비회원 주문도 데모로 가능)\n- 상품 카드 선택 시 팝업 대신 독립 상품 상세 페이지로 이동\n\n## 가챠 메인 기능
 - 첫 화면의 메인 콘텐츠를 캡슐 가챠 머신으로 변경
 - CSS 3D 원근/그라데이션을 활용한 머신 외형과 캡슐 돔
 - 손잡이 회전, 내부 캡슐 흔들림, 캡슐 배출 및 오픈 연출
@@ -32,13 +32,13 @@
 - 주문 메모는 기존 주문 관리 화면에서 상태 변경 시 입력 가능
 
 ## 최초 설정
-1. Firebase 프로젝트 `shopingmall-f3573`에서 Firestore Database를 생성합니다.
-2. Firestore Rules 메뉴에 저장소의 `firestore.rules` 내용을 붙여넣고 게시합니다.
-3. Cloudinary Upload Presets에서 `Everything`이 Unsigned 업로드를 허용하는지 확인합니다.
-4. GitHub Pages 배포 후 접속합니다.
+2. Firebase 프로젝트 `shopingmall-f3573`에서 Firestore Database를 생성합니다.
+3. Firestore Rules 메뉴에 저장소의 `firestore.rules` 내용을 붙여넣고 게시합니다.
+4. Cloudinary Upload Presets에서 `Everything`이 Unsigned 업로드를 허용하는지 확인합니다.
+5. GitHub Pages 배포 후 접속합니다.
 
 ## 가챠 구현 안내
-가챠 머신은 CSS 3D 스타일로 제작되어 원근감, 캡슐 돔, 손잡이 회전, 캡슐 배출/오픈 애니메이션을 표현합니다. 현재 라인업과 확률은 `gacha.js`의 데모 데이터이며, 티켓과 컬렉션은 브라우저 Local Storage에 저장됩니다. 실제 판매용 가챠로 운영하려면 상품 실물 재고, 확률 공개, 결제, 당첨 기록 서버 검증, 환불/배송 정책 등을 별도로 연결해야 합니다.
+가챠 머신의 상품 일러스트와 UI 아이콘은 이모지 대신 SVG 벡터로 구성합니다. 가챠 머신은 CSS 3D 스타일로 제작되어 원근감, 캡슐 돔, 손잡이 회전, 캡슐 배출/오픈 애니메이션을 표현합니다. 현재 라인업과 확률은 `gacha.js`의 데모 데이터이며, 티켓과 컬렉션은 브라우저 Local Storage에 저장됩니다. 실제 판매용 가챠로 운영하려면 상품 실물 재고, 확률 공개, 결제, 당첨 기록 서버 검증, 환불/배송 정책 등을 별도로 연결해야 합니다.
 
 ## Firestore 컬렉션
 - `shoppingmall_products`: 상품 및 재고
@@ -46,7 +46,7 @@
 - `shoppingmall_reviews`: 후기 및 문의
 - `shoppingmall_notices`: 공지/이벤트/팝업
 - `shoppingmall_coupons`: 쿠폰
-- `shoppingmall_restock`: 재입고 알림 신청
+- `shoppingmall_restock`: 재입고 알림 신청\n- `shoppingmall_users`: 회원 프로필\n- `shoppingmall_gacha`: 회원별 캡슐 컬렉션 및 티켓
 
 최근 본 상품과 장바구니/찜 목록은 브라우저 Local Storage에 저장됩니다. 고객 요약은 회원가입 기반이 아니라 주문 정보에서 집계하는 게스트 고객 요약입니다. 적립금은 브라우저 Local Storage에 연락처별로 저장되는 데모 기능이며, 다른 기기와 동기화되지 않습니다.
 
