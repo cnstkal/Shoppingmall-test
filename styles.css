@@ -276,3 +276,7 @@ footer .wordmark span{color:#f09abb}
 .mypage-order small{width:100%;color:#8e7d86}
 .policy-page .mypage-section{padding:22px 0;border-bottom:1px solid #eee2e8;line-height:1.8}
 @media(max-width:560px){.address-form{grid-template-columns:1fr}}
+
+.product-image-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 24px}
+.product-image-gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#f8eef2}
+@media(max-width:600px){.product-image-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
