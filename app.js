@@ -11,13 +11,13 @@ const ORDER_COLLECTION = "shoppingmall_orders";
 
 const seedProducts = [
   {id:1,name:"데일리 체크 노트",category:"문구",price:6800,desc:"매일의 생각을 가볍게 기록하는 노트",stock:32,tag:"BEST",symbol:"✳",tone:"#e7e9df"},
-  {id:2,name:"오브제 세라믹 컵",category:"리빙",price:18500,desc:"손에 편안하게 감기는 작은 세라믹 컵",stock:18,tag:"NEW",symbol:"◒",tone:"#e8dfd1"},
-  {id:3,name:"소프트 파우치",category:"패션",price:12900,desc:"작은 소지품을 담기 좋은 데일리 파우치",stock:24,tag:"",symbol:"▱",tone:"#e8dfe0"},
-  {id:4,name:"미니 데스크 램프",category:"리빙",price:32900,desc:"책상 위에 은은한 빛을 더하는 조명",stock:9,tag:"NEW",symbol:"◉",tone:"#dce4d7"},
+  {id:2,name:"오브제 세라믹 컵",category:"생활소품",price:18500,desc:"손에 편안하게 감기는 작은 세라믹 컵",stock:18,tag:"NEW",symbol:"◒",tone:"#e8dfd1"},
+  {id:3,name:"소프트 파우치",category:"패션잡화",price:12900,desc:"작은 소지품을 담기 좋은 데일리 파우치",stock:24,tag:"",symbol:"▱",tone:"#e8dfe0"},
+  {id:4,name:"미니 데스크 램프",category:"생활소품",price:32900,desc:"책상 위에 은은한 빛을 더하는 조명",stock:9,tag:"NEW",symbol:"◉",tone:"#dce4d7"},
   {id:5,name:"컬러 메모 패드",category:"문구",price:4500,desc:"생각을 붙잡아두는 다섯 가지 색",stock:55,tag:"",symbol:"▤",tone:"#eee5d7"},
-  {id:6,name:"데스크 오거나이저",category:"디지털",price:21900,desc:"복잡한 책상 위를 정돈하는 작은 도구",stock:13,tag:"",symbol:"⌑",tone:"#dfe5e5"},
-  {id:7,name:"코튼 에코백",category:"패션",price:15800,desc:"가볍고 넉넉하게, 매일 드는 에코백",stock:27,tag:"",symbol:"◡",tone:"#e7e4dc"},
-  {id:8,name:"우드 트레이",category:"리빙",price:24000,desc:"자주 쓰는 물건을 담아두는 원목 트레이",stock:11,tag:"",symbol:"▱",tone:"#e9dfd1"}
+  {id:6,name:"데스크 오거나이저",category:"생활소품",price:21900,desc:"복잡한 책상 위를 정돈하는 작은 도구",stock:13,tag:"",symbol:"⌑",tone:"#dfe5e5"},
+  {id:7,name:"코튼 에코백",category:"패션잡화",price:15800,desc:"가볍고 넉넉하게, 매일 드는 에코백",stock:27,tag:"",symbol:"◡",tone:"#e7e4dc"},
+  {id:8,name:"우드 트레이",category:"생활소품",price:24000,desc:"자주 쓰는 물건을 담아두는 원목 트레이",stock:11,tag:"",symbol:"▱",tone:"#e9dfd1"}
 ];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
