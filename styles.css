@@ -217,3 +217,24 @@ footer .wordmark span{color:#f09abb}
 .gacha-spin-button .ui-vector-icon{width:17px;height:17px}
 .wish-btn .ui-vector-icon{width:17px;height:17px}
 .product-detail-actions .ui-vector-icon{width:16px;height:16px}
+
+/* Multi-draw and duplicate exchange */
+.gacha-draw-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:17px 0 5px}
+.gacha-draw-choice{padding:11px 8px;border:1px solid #ead6e0;border-radius:7px;background:#fff;color:#8b6c7a;font-size:12px;font-weight:800}
+.gacha-draw-choice.active{border-color:#d96e99;background:#fceaf1;color:#bd527d;box-shadow:inset 0 0 0 1px #d96e99}
+.gacha-draw-choice:disabled{opacity:.5}
+.gacha-exchange-note{font-size:10px!important;color:#a18d98!important;line-height:1.6}
+.gacha-owned{flex-wrap:wrap}.gacha-owned-info{flex:1;min-width:100px}
+.gacha-exchange{width:100%;padding:8px 9px;border:1px solid #e8bfd0;border-radius:6px;background:#fff7fa;color:#b6537c;font-size:10px;font-weight:800}
+.gacha-kept{font-size:9px!important;color:#a18d98!important}
+.gacha-batch-card{width:min(620px,100%);max-height:88vh;overflow:auto}
+.gacha-batch-card h3{margin:8px 0 18px}
+.gacha-batch-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.gacha-batch-item{min-width:0;padding:10px 5px;border:1px solid #f0e1e8;border-radius:9px;background:#fff;text-align:center}
+.gacha-batch-art{width:68px;height:68px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff 0 30%,var(--prize-color) 31% 70%,#fff 71%)}
+.gacha-batch-art .gacha-vector{width:75%;height:75%}
+.gacha-batch-item small,.gacha-batch-item b{display:block}
+.gacha-batch-item small{font-size:9px;color:#b85d86;font-weight:900}
+.gacha-batch-item b{font-size:10px;margin-top:4px;overflow-wrap:anywhere}
+.gacha-batch-summary{font-size:11px;color:#9a8290;margin:18px 0}
+@media(max-width:600px){.gacha-batch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gacha-batch-art{width:76px;height:76px}.gacha-exchange{font-size:9px}}
