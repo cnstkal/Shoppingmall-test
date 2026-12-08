@@ -1,0 +1,81 @@
+import { db } from "./firebase.js";
+import { collection, onSnapshot, addDoc, updateDoc, doc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const $ = (s, root=document) => root.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const won = n => Number(n||0).toLocaleString("ko-KR")+"원";
+const admin = document.body.dataset.page === "admin";
+let products=[], orders=[], notices=[], restocks=[], selectedProduct=null, extraView="";
+
+function csv(name, headers, rows){
+  const body=[headers,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const url=URL.createObjectURL(new Blob(["\ufeff"+body],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+}
+function listen(path, cb){onSnapshot(collection(db,path),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>console.error("feature listener",path,e))}
+listen("shoppingmall_products",v=>{products=v; if(!admin)renderRecent(); else renderExtra()});
+listen("shoppingmall_orders",v=>{orders=v; if(admin)renderExtra()});
+listen("shoppingmall_notices",v=>{notices=v; if(!admin)showPopup()});
+listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
+
+function recentIds(){try{return JSON.parse(localStorage.getItem("object_recent")||"[]")}catch{return []}}
+function renderRecent(){
+  let section=$("#recentSection");
+  if(!section){
+    section=document.createElement("section");section.id="recentSection";section.className="section extra-recent";
+    section.innerHTML='<div class="section-heading"><div><p class="eyebrow">RECENTLY VIEWED</p><h2>최근 본 상품</h2></div></div><div class="product-grid" id="recentProducts"></div>';
+    const anchor=$("#new"); if(anchor)anchor.parentNode.insertBefore(section,anchor);
+  }
+  const ids=recentIds(), list=ids.map(id=>products.find(p=>String(p.id)===String(id))).filter(Boolean);
+  $("#recentProducts",section).innerHTML=list.length?list.map(p=>'<article class="product-card"><div class="product-image" data-detail="'+esc(p.id)+'">'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'">':'<span class="art-placeholder">O.</span>')+'</div><div class="product-info" data-detail="'+esc(p.id)+'"><h3>'+esc(p.name)+'</h3><div class="product-price">'+won(p.price)+'</div></div></article>').join(""):'<p class="empty-state">상품을 둘러보면 최근 본 상품이 여기에 표시돼요.</p>';
+}
+document.addEventListener("click",e=>{
+  const card=e.target.closest("[data-detail]");
+  if(card && !admin){const id=String(card.dataset.detail);const ids=recentIds().filter(x=>String(x)!==id);localStorage.setItem("object_recent",JSON.stringify([id,...ids].slice(0,8)));selectedProduct=products.find(p=>String(p.id)===id);setTimeout(attachRestock,100)}
+});
+function attachRestock(){
+  const modal=$("#detailModal"), content=$("#detailContent");
+  if(!modal?.classList.contains("show")||!selectedProduct||Number(selectedProduct.stock)>0||$("#extraRestockForm"))return;
+  const box=document.createElement("section");box.className="restock-box";box.innerHTML='<b>품절된 상품이에요</b><p>재입고 알림을 신청해두면 입고 소식을 확인할 수 있어요.</p><form id="extraRestockForm"><input name="phone" required placeholder="알림 받을 연락처"><button class="light-button">재입고 알림 신청</button></form>';
+  const target=content.querySelector(".detail-status");(target?.parentNode||content).appendChild(box);
+  $("#extraRestockForm").onsubmit=async e=>{e.preventDefault();const phone=new FormData(e.target).get("phone");try{await addDoc(collection(db,"shoppingmall_restock"),{productId:String(selectedProduct.id),productName:selectedProduct.name,phone,status:"대기",createdAt:Date.now()});alert("재입고 알림 신청이 완료됐어요.");e.target.reset()}catch(err){alert("신청에 실패했어요. Firestore 설정을 확인해 주세요.")}};
+}
+new MutationObserver(attachRestock).observe(document.body,{subtree:true,attributes:true,attributeFilter:["class"]});
+
+function showPopup(){
+  const n=notices.find(x=>x.active!==false&&x.kind==="popup");if(!n)return;
+  const key="object_popup_seen_"+n.id;if(sessionStorage.getItem(key))return;
+  const wrap=document.createElement("div");wrap.className="extra-popup";wrap.innerHTML='<div class="extra-popup-card"><button class="extra-popup-close" aria-label="닫기">×</button><span>OBJECT GOODS EVENT</span><h2>'+esc(n.title)+'</h2><p>'+esc(n.text)+'</p></div>';
+  document.body.appendChild(wrap);wrap.querySelector("button").onclick=()=>{sessionStorage.setItem(key,"1");wrap.remove()};
+}
+
+function mountAdmin(){
+  const nav=$(".admin-sidebar nav"), main=$("#adminContent");if(!nav||!main)return;
+  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["stock","재입고 알림"],["promotions","팝업·기획전"]];
+  entries.forEach(([key,label])=>{const a=document.createElement("a");a.href="#"+key;a.dataset.extraView=key;a.textContent=label;nav.appendChild(a)});
+  const panel=document.createElement("section");panel.id="extraAdminPanel";panel.hidden=true;main.after(panel);
+  nav.addEventListener("click",e=>{const a=e.target.closest("[data-extra-view]");if(!a)return;e.preventDefault();extraView=a.dataset.extraView;nav.querySelectorAll("a").forEach(x=>x.classList.toggle("selected",x===a));main.hidden=true;panel.hidden=false;renderExtra()});
+  const originalNavLinks=[...nav.querySelectorAll("a:not([data-extra-view])")];
+  originalNavLinks.forEach(a=>a.addEventListener("click",()=>{main.hidden=false;panel.hidden=true;nav.querySelectorAll("a").forEach(x=>x.classList.toggle("selected",x===a))}));
+}
+function renderExtra(){
+  const panel=$("#extraAdminPanel");if(!panel||panel.hidden)return;
+  if(extraView==="customers"){
+    const map={};orders.forEach(o=>{const phone=o.customer?.phone||"연락처 없음";if(!map[phone])map[phone]={name:o.customer?.name||"이름 없음",phone,count:0,total:0};map[phone].count++;map[phone].total+=Number(o.total||0)});
+    const list=Object.values(map);panel.innerHTML='<div class="panel"><div class="panel-head"><h3>고객별 주문 요약</h3><button class="small-btn" id="extraCsv">CSV 내보내기</button></div><table class="admin-table"><thead><tr><th>이름</th><th>연락처</th><th>주문 횟수</th><th>누적 주문액</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.phone)+'</td><td>'+x.count+'회</td><td>'+won(x.total)+'</td></tr>').join("")+'</tbody></table><p class="form-note">주문 데이터 기준의 게스트 고객 요약이며 회원 계정은 아직 없어요.</p></div>';
+    $("#extraCsv").onclick=()=>csv("object-customers.csv",["이름","연락처","주문 횟수","누적 주문액"],list.map(x=>[x.name,x.phone,x.count,x.total]));
+  }else if(extraView==="analytics"){
+    const valid=orders.filter(o=>!["취소","환불 완료"].includes(o.status)),sales=valid.reduce((s,o)=>s+Number(o.total||0),0),qty={};valid.forEach(o=>(o.items||[]).forEach(i=>qty[i.name]=(qty[i.name]||0)+Number(i.qty||0)));
+    panel.innerHTML='<div class="stat-grid"><div class="stat-card"><span>전체 주문</span><strong>'+orders.length+'건</strong></div><div class="stat-card"><span>유효 주문액</span><strong>'+won(sales)+'</strong></div><div class="stat-card"><span>평균 주문액</span><strong>'+won(valid.length?sales/valid.length:0)+'</strong></div><div class="stat-card"><span>취소 요청</span><strong>'+orders.filter(o=>o.cancelRequested).length+'건</strong></div></div><div class="panel"><h3>상품별 판매량</h3><table class="admin-table"><thead><tr><th>상품</th><th>판매량</th><th>현재 재고</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+Number(qty[p.name]||0)+'개</td><td>'+Number(p.stock||0)+'개</td></tr>').join("")+'</tbody></table></div>';
+  }else if(extraView==="stock"){
+    panel.innerHTML='<div class="panel"><h3>재입고 알림 신청 ('+restocks.length+')</h3><table class="admin-table"><thead><tr><th>상품</th><th>연락처</th><th>신청일</th><th>상태</th><th></th></tr></thead><tbody>'+restocks.map(r=>'<tr><td>'+esc(r.productName)+'</td><td>'+esc(r.phone)+'</td><td>'+new Date(r.createdAt||0).toLocaleDateString("ko-KR")+'</td><td>'+esc(r.status)+'</td><td><button class="small-btn" data-restock="'+esc(r.id)+'">처리 완료</button></td></tr>').join("")+'</tbody></table></div>';
+    panel.querySelectorAll("[data-restock]").forEach(b=>b.onclick=()=>updateDoc(doc(db,"shoppingmall_restock",b.dataset.restock),{status:"처리 완료"}));
+  }else if(extraView==="promotions"){
+    panel.innerHTML='<div class="panel"><h3>팝업 / 기획전 등록</h3><form id="extraPromoForm"><label>제목<input name="title" required></label><label>내용<textarea name="text" required></textarea></label><label>노출 유형<select name="kind"><option value="popup">접속 팝업</option><option value="banner">메인 배너</option><option value="notice">공지사항</option></select></label><button class="primary-btn">등록하기</button></form><p class="form-note">팝업은 방문 세션당 한 번 표시돼요.</p></div>';
+    $("#extraPromoForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await addDoc(collection(db,"shoppingmall_notices"),{title:f.get("title"),text:f.get("text"),kind:f.get("kind"),active:true,createdAt:Date.now()});e.target.reset();alert("등록했어요.")};
+  }
+}
+if(admin)mountAdmin();else{
+  const lookup=$("#lookupResult");
+  if(lookup)new MutationObserver(()=>{const order=lookup.querySelector(".lookup-result");if(!order||order.querySelector("[data-extra-cancel]"))return;const id=order.querySelector("b")?.textContent?.replace("주문 ","");if(!id)return;const b=document.createElement("button");b.className="light-button";b.dataset.extraCancel="1";b.textContent="취소 요청";order.appendChild(b);b.onclick=async()=>{const o=orders.find(x=>x.id===id);if(!o)return alert("주문 정보를 찾지 못했어요.");await updateDoc(doc(db,"shoppingmall_orders",id),{cancelRequested:true,cancelRequestedAt:Date.now()});b.disabled=true;b.textContent="취소 요청 완료"};}).observe(lookup,{childList:true,subtree:true});
+}
