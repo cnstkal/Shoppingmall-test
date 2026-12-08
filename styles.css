@@ -107,3 +107,5 @@ footer .wordmark span{color:#f09abb}
 #extraPromoForm{display:grid;gap:12px;max-width:560px;margin-top:18px}
 #extraPromoForm input,#extraPromoForm textarea,#extraPromoForm select{width:100%;padding:11px;border:1px solid #eadde4;border-radius:4px;margin-top:6px}
 @media(max-width:600px){.restock-box form{display:grid}.extra-popup-card{padding:34px 22px}}
+
+.low-stock-tag{position:absolute;left:10px;bottom:10px;z-index:3;padding:6px 8px;border-radius:4px;background:#fff0f4;color:#b34f76;font-size:10px;font-weight:800;pointer-events:none}
