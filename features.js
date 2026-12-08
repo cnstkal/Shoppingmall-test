@@ -13,10 +13,22 @@ function csv(name, headers, rows){
   const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
 }
 function listen(path, cb){onSnapshot(collection(db,path),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>console.error("feature listener",path,e))}
-listen("shoppingmall_products",v=>{products=v; if(!admin)renderRecent(); else renderExtra()});
+listen("shoppingmall_products",v=>{products=v; if(!admin){renderRecent();decorateLowStock()} else renderExtra()});
 listen("shoppingmall_orders",v=>{orders=v; if(admin)renderExtra()});
 listen("shoppingmall_notices",v=>{notices=v; if(!admin)showPopup()});
 listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
+function decorateLowStock(){
+  if(admin)return;
+  ["#allProducts","#newProducts","#recentProducts"].forEach(sel=>{
+    const root=$(sel);if(!root)return;
+    root.querySelectorAll("[data-detail]").forEach(node=>{
+      const id=String(node.dataset.detail),p=products.find(x=>String(x.id)===id);
+      if(!p||Number(p.stock)<=0||Number(p.stock)>5||node.querySelector(".low-stock-tag"))return;
+      const tag=document.createElement("span");tag.className="low-stock-tag";tag.textContent="품절 임박 · "+p.stock+"개 남음";node.appendChild(tag);
+    });
+  });
+}
+
 
 function recentIds(){try{return JSON.parse(localStorage.getItem("object_recent")||"[]")}catch{return []}}
 function renderRecent(){
