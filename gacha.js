@@ -1,3 +1,6 @@
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const prizes=[
  {id:"p1",name:"핑크 토끼 캡슐",rarity:"SSR",shape:"rabbit",color:"#f5b7cf",weight:2,desc:"반짝이는 핑크 토끼 피규어"},
  {id:"p2",name:"딸기 우유 키링",rarity:"SR",shape:"strawberry",color:"#f7c3d1",weight:8,desc:"말랑한 딸기 우유 미니 키링"},
@@ -10,6 +13,8 @@ const prizes=[
 const $=s=>document.querySelector(s),get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let tickets=get("object_gacha_tickets",5),inventory=get("object_gacha_collection",{}),busy=false;
 const total=prizes.reduce((s,p)=>s+p.weight,0);
+async function syncMemberData(){const user=auth.currentUser;if(!user)return;try{const ref=doc(db,"shoppingmall_gacha",user.uid),snap=await getDoc(ref);if(snap.exists()){const data=snap.data();inventory={...data.inventory,...inventory};tickets=Math.max(Number(data.tickets??5),tickets);set("object_gacha_collection",inventory);set("object_gacha_tickets",tickets);render()}await setDoc(ref,{uid:user.uid,inventory,tickets,updatedAt:Date.now()},{merge:true})}catch(e){console.error("gacha member sync",e)}}
+async function saveMemberData(){const user=auth.currentUser;if(!user)return;try{await setDoc(doc(db,"shoppingmall_gacha",user.uid),{uid:user.uid,inventory,tickets,updatedAt:Date.now()},{merge:true})}catch(e){console.error("gacha save",e)}}
 function art(shape){
  const common='fill="none" stroke="#86566e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"';
  const shapes={
@@ -45,7 +50,7 @@ function spin(){
  const p=choose();
  setTimeout(()=>{machine.classList.remove("is-spinning");machine.classList.add("is-release");capsuleEl.hidden=false;capsuleEl.innerHTML=capsule(p.shape);},1500);
  setTimeout(()=>{machine.classList.remove("is-release");machine.classList.add("is-opening");},2350);
- setTimeout(()=>{inventory[p.id]=(inventory[p.id]||0)+1;set("object_gacha_collection",inventory);render();result(p);machine.classList.remove("is-opening");capsuleEl.hidden=true;handle.classList.remove("turning");button.disabled=false;busy=false;$("#gachaMessage").textContent="다음 캡슐도 도전해 보세요.";},3150);
+ setTimeout(()=>{inventory[p.id]=(inventory[p.id]||0)+1;set("object_gacha_collection",inventory);saveMemberData();render();result(p);machine.classList.remove("is-opening");capsuleEl.hidden=true;handle.classList.remove("turning");button.disabled=false;busy=false;$("#gachaMessage").textContent="다음 캡슐도 도전해 보세요.";},3150);
 }
 function mount(){
  const root=$("#gachaSection");if(!root)return;
@@ -53,3 +58,4 @@ function mount(){
  const modal=document.createElement("div");modal.id="gachaResult";modal.className="gacha-result";document.body.appendChild(modal);$("#gachaSpin").addEventListener("click",spin);render();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
+onAuthStateChanged(auth,user=>{if(user)syncMemberData()});
