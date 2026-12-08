@@ -50,3 +50,33 @@ footer .wordmark span{color:#f09abb}
 .cart-thumb{background:#fff1f6;color:#d77b9e}
 .toast{background:#342a31;border-radius:5px}
 @media(max-width:600px){.hero{padding-top:40px}.hero h1{font-size:39px}.hero-art{min-height:290px}.section{padding-top:52px;padding-bottom:52px}.product-grid{gap:24px 11px}}
+
+/* Store functionality additions */
+.notice-strip{padding:12px 8%;background:#fff0f5;color:#8d4966;font-size:12px}
+.card-badges{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:4px;max-width:75%}
+.card-badges .product-tag{position:static}
+.wish-btn{position:absolute;top:10px;right:10px;width:32px;height:32px;border:0;border-radius:50%;background:#fff;color:#aaa;z-index:2}
+.wish-btn.wished{color:#e45d91}
+.product-image[data-detail],.product-info[data-detail]{cursor:pointer}
+.add-quick:disabled{opacity:.4;cursor:not-allowed}
+.utility-section{padding-top:25px;padding-bottom:35px}
+.utility-links{display:flex;gap:10px;flex-wrap:wrap}
+.utility-links button{border:1px solid #eedce5;background:#fff;padding:12px 16px;border-radius:5px}
+.utility-section h3{font-size:15px;margin:20px 0 10px}
+.utility-section p{font-size:12px;color:#777}
+.wide-modal{width:min(760px,100%);max-height:90vh;overflow:auto}
+.detail-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.detail-image{min-height:300px;background:#fff1f6;display:grid;place-items:center}
+.detail-image img{width:100%;height:100%;max-height:420px;object-fit:contain}
+.detail-price{font-size:23px;font-weight:800;margin:12px 0}
+.detail-status,.form-note{font-size:12px;color:#888;line-height:1.7}
+.product-modal label{margin:12px 0}
+.product-modal input,.product-modal textarea,.product-modal select{border:1px solid #eadde4;border-radius:4px}
+.detail-reviews{border-top:1px solid #eee;margin-top:24px;padding-top:20px}
+.detail-reviews h3{font-size:16px}
+.detail-reviews h4{font-size:13px;margin:20px 0 8px}
+.detail-reviews form{display:grid;gap:8px;margin-top:16px}
+.detail-reviews input,.detail-reviews textarea,.detail-reviews select{padding:10px;border:1px solid #eee}
+.review-item,.lookup-result{padding:12px 0;border-bottom:1px solid #eee;font-size:12px}
+.checkout-summary{padding:14px;background:#fff3f7;margin:15px 0;font-size:13px}
+@media(max-width:600px){.detail-layout{grid-template-columns:1fr}.detail-image{min-height:220px}.wide-modal{padding:18px}.notice-strip{padding:12px 5%}.utility-links{display:grid;grid-template-columns:repeat(3,1fr)}}
