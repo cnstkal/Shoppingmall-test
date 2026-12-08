@@ -13,7 +13,7 @@ function csv(name, headers, rows){
   const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
 }
 function listen(path, cb){onSnapshot(collection(db,path),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>console.error("feature listener",path,e))}
-listen("shoppingmall_products",v=>{products=v; if(!admin){renderRecent();decorateLowStock()} else renderExtra()});
+listen("shoppingmall_products",v=>{products=v; if(!admin){renderRecent();renderReleaseSchedule();decorateLowStock()} else renderExtra()});
 listen("shoppingmall_orders",v=>{orders=v; if(admin)renderExtra()});
 listen("shoppingmall_notices",v=>{notices=v; if(!admin)showPopup()});
 listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
@@ -30,6 +30,13 @@ function decorateLowStock(){
 }
 
 
+function renderReleaseSchedule(){
+  let section=$("#releaseSchedule");if(!section){section=document.createElement("section");section.id="releaseSchedule";section.className="section release-schedule";const anchor=$("#new");if(anchor)anchor.parentNode.insertBefore(section,anchor);}
+  if(!section)return;const today=new Date().toISOString().slice(0,10);
+  const upcoming=products.filter(p=>p.releaseDate&&p.releaseDate>=today).sort((a,b)=>a.releaseDate.localeCompare(b.releaseDate));
+  section.innerHTML=upcoming.length?'<div class="section-heading"><div><p class="eyebrow">UPCOMING ARRIVALS</p><h2>입고 예정 상품</h2></div><span class="release-count">'+upcoming.length+' ITEMS</span></div><div class="release-grid">'+upcoming.map(p=>'<article class="release-card"><div class="release-image">'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'">':'<span>OBJECT.</span>')+'</div><div><small>'+esc(p.releaseDate)+'</small><b>'+esc(p.name)+'</b><span>'+won(p.price)+'</span></div></article>').join("")+'</div>':'';
+  section.hidden=!upcoming.length;
+}
 function recentIds(){try{return JSON.parse(localStorage.getItem("object_recent")||"[]")}catch{return []}}
 function renderRecent(){
   let section=$("#recentSection");
