@@ -3,8 +3,16 @@
 고객용 굿즈 쇼핑몰과 관리자 페이지입니다. Firebase Firestore와 Cloudinary를 연결한 정적 웹앱이며, 실제 결제는 연결하지 않은 테스트 모드입니다.
 
 ## 페이지
-- 쇼핑몰: https://cnstkal.github.io/Shoppingmall-test/
+- 쇼핑몰: https://cnstkal.github.io/Shoppingmall-test/ (가챠 메인)
 - 관리자: https://cnstkal.github.io/Shoppingmall-test/admin.html
+
+## 가챠 메인 기능
+- 첫 화면의 메인 콘텐츠를 캡슐 가챠 머신으로 변경
+- CSS 3D 원근/그라데이션을 활용한 머신 외형과 캡슐 돔
+- 손잡이 회전, 내부 캡슐 흔들림, 캡슐 배출 및 오픈 연출
+- SSR/SR/R/N 등급별 랜덤 추첨과 결과 공개
+- 체험용 티켓 5장, 획득 캡슐 컬렉션 및 중복 획득 기록
+- 현재 가챠는 무료 체험 데모이며 결제·실물 배송은 연결되지 않음
 
 ## 고객 기능
 - 상품 목록/상세, 옵션, 검색, 카테고리, 정렬
@@ -28,6 +36,9 @@
 2. Firestore Rules 메뉴에 저장소의 `firestore.rules` 내용을 붙여넣고 게시합니다.
 3. Cloudinary Upload Presets에서 `Everything`이 Unsigned 업로드를 허용하는지 확인합니다.
 4. GitHub Pages 배포 후 접속합니다.
+
+## 가챠 구현 안내
+가챠 머신은 CSS 3D 스타일로 제작되어 원근감, 캡슐 돔, 손잡이 회전, 캡슐 배출/오픈 애니메이션을 표현합니다. 현재 라인업과 확률은 `gacha.js`의 데모 데이터이며, 티켓과 컬렉션은 브라우저 Local Storage에 저장됩니다. 실제 판매용 가챠로 운영하려면 상품 실물 재고, 확률 공개, 결제, 당첨 기록 서버 검증, 환불/배송 정책 등을 별도로 연결해야 합니다.
 
 ## Firestore 컬렉션
 - `shoppingmall_products`: 상품 및 재고
