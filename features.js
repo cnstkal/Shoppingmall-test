@@ -5,7 +5,7 @@ const $ = (s, root=document) => root.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const won = n => Number(n||0).toLocaleString("ko-KR")+"원";
 const admin = document.body.dataset.page === "admin";
-let products=[], orders=[], notices=[], restocks=[], selectedProduct=null, extraView="";
+let products=[], orders=[], notices=[], restocks=[], claims=[], selectedProduct=null, extraView="";
 
 function csv(name, headers, rows){
   const body=[headers,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
@@ -17,6 +17,7 @@ listen("shoppingmall_products",v=>{products=v; if(!admin){renderRecent();renderR
 listen("shoppingmall_orders",v=>{orders=v; if(admin)renderExtra()});
 listen("shoppingmall_notices",v=>{notices=v; if(!admin)showPopup()});
 listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
+listen("shoppingmall_claims",v=>{claims=v;if(admin)renderExtra()});
 function decorateLowStock(){
   if(admin)return;
   ["#allProducts","#newProducts","#recentProducts"].forEach(sel=>{
@@ -70,7 +71,7 @@ function showPopup(){
 
 function mountAdmin(){
   const nav=$(".admin-sidebar nav"), main=$("#adminContent");if(!nav||!main)return;
-  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["stock","재입고 알림"],["promotions","팝업·기획전"],["gacha","가챠 라인업 관리"]];
+  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["stock","재입고 알림"],["promotions","팝업·기획전"],["gacha","가챠 라인업 관리"],["claims","취소·교환·반품"]];
   entries.forEach(([key,label])=>{const a=document.createElement("a");a.href="#"+key;a.dataset.extraView=key;a.textContent=label;nav.appendChild(a)});
   const panel=document.createElement("section");panel.id="extraAdminPanel";panel.hidden=true;main.after(panel);
   nav.addEventListener("click",e=>{const a=e.target.closest("[data-extra-view]");if(!a)return;e.preventDefault();extraView=a.dataset.extraView;nav.querySelectorAll("a").forEach(x=>x.classList.toggle("selected",x===a));main.hidden=true;panel.hidden=false;renderExtra()});
@@ -93,6 +94,9 @@ async function renderExtra(){
     panel.innerHTML='<div class="panel"><h3>팝업 / 기획전 등록</h3><form id="extraPromoForm"><label>제목<input name="title" required></label><label>내용<textarea name="text" required></textarea></label><label>노출 유형<select name="kind"><option value="popup">접속 팝업</option><option value="banner">메인 배너</option><option value="notice">공지사항</option></select></label><button class="primary-btn">등록하기</button></form><p class="form-note">팝업은 방문 세션당 한 번 표시돼요.</p></div>';
     $("#extraPromoForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await addDoc(collection(db,"shoppingmall_notices"),{title:f.get("title"),text:f.get("text"),kind:f.get("kind"),active:true,createdAt:Date.now()});e.target.reset();alert("등록했어요.")};
 
+  }else if(extraView==="claims"){
+    panel.innerHTML='<div class="panel"><h3>취소·교환·반품 신청 ('+claims.length+')</h3><table class="admin-table"><thead><tr><th>주문번호</th><th>유형</th><th>사유</th><th>상태</th><th>관리</th></tr></thead><tbody>'+claims.map(c=>'<tr><td>'+esc(c.orderId)+'</td><td>'+esc(c.type)+'</td><td>'+esc(c.reason)+'</td><td>'+esc(c.status)+'</td><td><button class="small-btn" data-claim-status="'+esc(c.id)+'">처리 상태 변경</button></td></tr>').join("")+'</tbody></table></div>';
+    panel.querySelectorAll("[data-claim-status]").forEach(b=>b.onclick=async()=>{const status=prompt("처리 상태 입력 (접수/검토 중/승인/반려/완료)","검토 중");if(status)await updateDoc(doc(db,"shoppingmall_claims",b.dataset.claimStatus),{status,updatedAt:Date.now()})});
   }else if(extraView==="gacha"){
     const defaults=[
       {id:"p1",name:"핑크 토끼 캡슐",rarity:"SSR",shape:"rabbit",color:"#f5b7cf",weight:2,desc:"반짝이는 핑크 토끼 피규어"},
