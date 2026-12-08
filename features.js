@@ -77,7 +77,7 @@ function mountAdmin(){
   const originalNavLinks=[...nav.querySelectorAll("a:not([data-extra-view])")];
   originalNavLinks.forEach(a=>a.addEventListener("click",()=>{main.hidden=false;panel.hidden=true;nav.querySelectorAll("a").forEach(x=>x.classList.toggle("selected",x===a))}));
 }
-function renderExtra(){
+async function renderExtra(){
   const panel=$("#extraAdminPanel");if(!panel||panel.hidden)return;
   if(extraView==="customers"){
     const map={};orders.forEach(o=>{const phone=o.customer?.phone||"연락처 없음";if(!map[phone])map[phone]={name:o.customer?.name||"이름 없음",phone,count:0,total:0};map[phone].count++;map[phone].total+=Number(o.total||0)});
