@@ -1,5 +1,5 @@
 import { db } from "./firebase.js";
-import { collection, onSnapshot, addDoc, updateDoc, doc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { collection, onSnapshot, addDoc, updateDoc, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const $ = (s, root=document) => root.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -70,7 +70,7 @@ function showPopup(){
 
 function mountAdmin(){
   const nav=$(".admin-sidebar nav"), main=$("#adminContent");if(!nav||!main)return;
-  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["stock","재입고 알림"],["promotions","팝업·기획전"]];
+  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["stock","재입고 알림"],["promotions","팝업·기획전"],["gacha","가챠 라인업 관리"]];
   entries.forEach(([key,label])=>{const a=document.createElement("a");a.href="#"+key;a.dataset.extraView=key;a.textContent=label;nav.appendChild(a)});
   const panel=document.createElement("section");panel.id="extraAdminPanel";panel.hidden=true;main.after(panel);
   nav.addEventListener("click",e=>{const a=e.target.closest("[data-extra-view]");if(!a)return;e.preventDefault();extraView=a.dataset.extraView;nav.querySelectorAll("a").forEach(x=>x.classList.toggle("selected",x===a));main.hidden=true;panel.hidden=false;renderExtra()});
@@ -92,6 +92,20 @@ function renderExtra(){
   }else if(extraView==="promotions"){
     panel.innerHTML='<div class="panel"><h3>팝업 / 기획전 등록</h3><form id="extraPromoForm"><label>제목<input name="title" required></label><label>내용<textarea name="text" required></textarea></label><label>노출 유형<select name="kind"><option value="popup">접속 팝업</option><option value="banner">메인 배너</option><option value="notice">공지사항</option></select></label><button class="primary-btn">등록하기</button></form><p class="form-note">팝업은 방문 세션당 한 번 표시돼요.</p></div>';
     $("#extraPromoForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await addDoc(collection(db,"shoppingmall_notices"),{title:f.get("title"),text:f.get("text"),kind:f.get("kind"),active:true,createdAt:Date.now()});e.target.reset();alert("등록했어요.")};
+
+  }else if(extraView==="gacha"){
+    const defaults=[
+      {id:"p1",name:"핑크 토끼 캡슐",rarity:"SSR",shape:"rabbit",color:"#f5b7cf",weight:2,desc:"반짝이는 핑크 토끼 피규어"},
+      {id:"p2",name:"딸기 우유 키링",rarity:"SR",shape:"strawberry",color:"#f7c3d1",weight:8,desc:"말랑한 딸기 우유 미니 키링"},
+      {id:"p3",name:"하트 곰돌이",rarity:"SR",shape:"bear",color:"#eac5dc",weight:8,desc:"하트 리본을 단 작은 곰돌이"},
+      {id:"p4",name:"별빛 고양이",rarity:"R",shape:"cat",color:"#d8c8f1",weight:17,desc:"별 장식이 달린 고양이"},
+      {id:"p5",name:"체리 마카롱",rarity:"R",shape:"cherry",color:"#f4c3b8",weight:17,desc:"체리 컬러의 미니 마카롱"},
+      {id:"p6",name:"구름 오리",rarity:"N",shape:"duck",color:"#f5e4a8",weight:24,desc:"폭신폭신 구름 오리"},
+      {id:"p7",name:"행운 네잎클로버",rarity:"N",shape:"clover",color:"#c9dfbd",weight:24,desc:"오늘의 행운을 가져다줄 클로버"}
+    ];
+    const snap=await getDoc(doc(db,"shoppingmall_gacha_config","current")),lineup=snap.exists()&&Array.isArray(snap.data().prizes)?snap.data().prizes:defaults;
+    panel.innerHTML='<div class="panel"><h3>가챠 라인업 설정</h3><p class="form-note">상품명, 등급, 모양, 색상, 설명과 추첨 가중치를 수정할 수 있어. 가중치는 확률 비율이며 합계 100일 필요는 없어.</p><form id="gachaConfigForm"><div class="gacha-admin-list">'+lineup.map(p=>'<article class="gacha-admin-row" data-prize-row><input type="hidden" data-field="id" value="'+esc(p.id)+'"><label>상품명<input data-field="name" required value="'+esc(p.name)+'"></label><div class="form-two"><label>등급<select data-field="rarity">'+["SSR","SR","R","N"].map(x=>'<option '+(p.rarity===x?"selected":"")+'>'+x+'</option>').join("")+'</select></label><label>모양<select data-field="shape">'+["rabbit","strawberry","bear","cat","cherry","duck","clover"].map(x=>'<option value="'+x+'" '+(p.shape===x?"selected":"")+'>'+x+'</option>').join("")+'</select></label></div><div class="form-two"><label>가중치<input data-field="weight" type="number" min="0.01" step="0.01" required value="'+Number(p.weight||1)+'"></label><label>색상<input data-field="color" type="color" value="'+esc(p.color||"#f5b7cf")+'"></label></div><label>설명<input data-field="desc" value="'+esc(p.desc||"")+'"></label></article>').join("")+'</div><button class="primary-btn">가챠 라인업 저장</button></form><p class="form-note">변경 사항은 가챠 화면에 실시간 반영돼. 기존 획득 기록은 유지돼.</p></div>';
+    $("#gachaConfigForm").onsubmit=async e=>{e.preventDefault();const rows=[...panel.querySelectorAll("[data-prize-row]")],prizes=rows.map(row=>{const v=k=>row.querySelector('[data-field="'+k+'"]').value;return{id:v("id"),name:v("name").trim(),rarity:v("rarity"),shape:v("shape"),weight:Number(v("weight")),color:v("color"),desc:v("desc").trim()}});if(prizes.some(p=>!p.name||!Number.isFinite(p.weight)||p.weight<=0)){alert("상품명과 0보다 큰 가중치를 확인해줘.");return}await setDoc(doc(db,"shoppingmall_gacha_config","current"),{prizes,updatedAt:Date.now()});alert("가챠 라인업을 저장했어.")};
   }
 }
 if(admin)mountAdmin();else{
