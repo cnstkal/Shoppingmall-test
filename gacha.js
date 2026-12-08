@@ -1,14 +1,14 @@
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { doc, getDoc, setDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 let prizes=[
- {id:"p1",name:"핑크 토끼 캡슐",rarity:"SSR",shape:"rabbit",color:"#f5b7cf",weight:2,desc:"반짝이는 핑크 토끼 피규어"},
- {id:"p2",name:"딸기 우유 키링",rarity:"SR",shape:"strawberry",color:"#f7c3d1",weight:8,desc:"말랑한 딸기 우유 미니 키링"},
- {id:"p3",name:"하트 곰돌이",rarity:"SR",shape:"bear",color:"#eac5dc",weight:8,desc:"하트 리본을 단 작은 곰돌이"},
- {id:"p4",name:"별빛 고양이",rarity:"R",shape:"cat",color:"#d8c8f1",weight:17,desc:"별 장식이 달린 고양이"},
- {id:"p5",name:"체리 마카롱",rarity:"R",shape:"cherry",color:"#f4c3b8",weight:17,desc:"체리 컬러의 미니 마카롱"},
- {id:"p6",name:"구름 오리",rarity:"N",shape:"duck",color:"#f5e4a8",weight:24,desc:"폭신폭신 구름 오리"},
- {id:"p7",name:"행운 네잎클로버",rarity:"N",shape:"clover",color:"#c9dfbd",weight:24,desc:"오늘의 행운을 가져다줄 클로버"}
+ {id:"p1",name:"핑크 토끼 캡슐",rarity:"SSR",shape:"rabbit",color:"#f5b7cf",weight:2,desc:"반짝이는 핑크 토끼 피규어",quantity:5,remaining:5},
+ {id:"p2",name:"딸기 우유 키링",rarity:"SR",shape:"strawberry",color:"#f7c3d1",weight:8,desc:"말랑한 딸기 우유 미니 키링",quantity:10,remaining:10},
+ {id:"p3",name:"하트 곰돌이",rarity:"SR",shape:"bear",color:"#eac5dc",weight:8,desc:"하트 리본을 단 작은 곰돌이",quantity:10,remaining:10},
+ {id:"p4",name:"별빛 고양이",rarity:"R",shape:"cat",color:"#d8c8f1",weight:17,desc:"별 장식이 달린 고양이",quantity:20,remaining:20},
+ {id:"p5",name:"체리 마카롱",rarity:"R",shape:"cherry",color:"#f4c3b8",weight:17,desc:"체리 컬러의 미니 마카롱",quantity:20,remaining:20},
+ {id:"p6",name:"구름 오리",rarity:"N",shape:"duck",color:"#f5e4a8",weight:24,desc:"폭신폭신 구름 오리",quantity:25,remaining:25},
+ {id:"p7",name:"행운 네잎클로버",rarity:"N",shape:"clover",color:"#c9dfbd",weight:24,desc:"오늘의 행운을 가져다줄 클로버",quantity:25,remaining:25}
 ];
 const $=s=>document.querySelector(s),get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let tickets=get("object_gacha_tickets",5),inventory=get("object_gacha_collection",{}),busy=false,drawCount=1;
@@ -29,10 +29,10 @@ function art(shape){
  return '<svg viewBox="0 0 64 64" aria-hidden="true" class="gacha-vector">'+(shapes[shape]||shapes.clover)+'</svg>';
 }
 const capsule=(shape)=>'<span class="capsule-art">'+art(shape)+'</span>';
-function choose(){let n=Math.random()*total;for(const p of prizes){n-=p.weight;if(n<=0)return p}return prizes.at(-1)}
+function choose(pool=prizes){const available=pool.filter(p=>Number(p.remaining??1)>0);const sum=available.reduce((v,p)=>v+Number(p.weight||0),0);if(!available.length||sum<=0)return null;let n=Math.random()*sum;for(const p of available){n-=Number(p.weight||0);if(n<=0)return p}return available.at(-1)}
 function render(){
  const count=$("#gachaTicketCount");if(count)count.textContent=tickets;
- const list=$("#gachaCollection");if(list)list.innerHTML=prizes.map(p=>{const n=Number(inventory[p.id]||0);return '<article class="gacha-owned'+(n?'':' is-missing')+'"><span style="background:'+p.color+'">'+art(p.shape)+'</span><div class="gacha-owned-info"><b>'+p.name+'</b><small>'+p.rarity+' '+(Math.round(p.weight/total*1000)/10)+'%, '+(n?n+'개 보유':'미보유')+'</small></div>'+(n?'<button class="gacha-claim" data-claim="'+p.id+'">장바구니 담기</button>':'')+(n>1?'<button class="gacha-exchange" data-exchange="'+p.id+'">중복 1개를 티켓으로</button>':'')+'</article>'}).join("");
+ const list=$("#gachaCollection");if(list)list.innerHTML=prizes.map(p=>{const n=Number(inventory[p.id]||0);return '<article class="gacha-owned'+(n?'':' is-missing')+'"><span style="background:'+p.color+'">'+art(p.shape)+'</span><div class="gacha-owned-info"><b>'+p.name+'</b><small>'+p.rarity+' '+(Math.round(p.weight/total*1000)/10)+'% · 남은 재고 '+Number(p.remaining??0)+'개 · '+(n?n+'개 보유':'미보유')+'</small></div>'+(n?'<button class="gacha-claim" data-claim="'+p.id+'">장바구니 담기</button>':'')+(n>1?'<button class="gacha-exchange" data-exchange="'+p.id+'">중복 1개를 티켓으로</button>':'')+'</article>'}).join("");
  const unique=$("#gachaUnique");if(unique)unique.textContent=prizes.filter(p=>inventory[p.id]).length+" / "+prizes.length+"종 수집";
 }
 function result(items){
@@ -42,16 +42,15 @@ function result(items){
  modal.querySelector(".gacha-result-close").onclick=()=>modal.classList.remove("show");
  modal.querySelector(".gacha-confirm").onclick=()=>{modal.classList.remove("show");$("#gachaCollectionSection")?.scrollIntoView({behavior:"smooth"})};
 }
-function spin(){
- if(busy)return;
- if(tickets<drawCount){$("#gachaMessage").textContent="티켓이 부족합니다. 중복 캡슐을 티켓으로 바꿀 수 있어요.";return}
- busy=true;tickets-=drawCount;set("object_gacha_tickets",tickets);render();
- const machine=$("#gachaMachine"),capsuleEl=$("#gachaOutput"),handle=$("#gachaHandle"),button=$("#gachaSpin");
- machine.classList.remove("is-spinning","is-release","is-opening");void machine.offsetWidth;machine.classList.add("is-spinning");handle.classList.add("turning");button.disabled=true;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=true);$("#gachaMessage").textContent=drawCount+"개 캡슐을 뽑는 중입니다.";
- const items=Array.from({length:drawCount},choose);
- setTimeout(()=>{machine.classList.remove("is-spinning");machine.classList.add("is-release");capsuleEl.hidden=false;capsuleEl.innerHTML=capsule(items[0].shape);},1500);
- setTimeout(()=>{machine.classList.remove("is-release");machine.classList.add("is-opening");},2350);
- setTimeout(()=>{items.forEach(p=>inventory[p.id]=(inventory[p.id]||0)+1);set("object_gacha_collection",inventory);saveMemberData();render();result(items);machine.classList.remove("is-opening");capsuleEl.hidden=true;handle.classList.remove("turning");button.disabled=false;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=false);busy=false;$("#gachaMessage").textContent=drawCount+"회 뽑기 완료!";},3150);
+async function spin(){
+ if(busy)return;if(tickets<drawCount){$("#gachaMessage").textContent="티켓이 부족합니다. 중복 캡슐을 티켓으로 바꿀 수 있어요.";return}
+ busy=true;const machine=$("#gachaMachine"),capsuleEl=$("#gachaOutput"),handle=$("#gachaHandle"),button=$("#gachaSpin");button.disabled=true;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=true);$("#gachaMessage").textContent="남은 재고를 확인하고 캡슐을 준비하고 있습니다.";
+ try{const configRef=doc(db,"shoppingmall_gacha_config","current");const items=await runTransaction(db,async tx=>{const snap=await tx.get(configRef);const data=snap.exists()?snap.data():{prizes};const pool=(data.prizes||prizes).map(p=>({...p,remaining:Number(p.remaining??p.quantity??0)}));const wins=[];for(let i=0;i<drawCount;i++){const p=choose(pool);if(!p)throw Error("남은 캡슐 재고가 없습니다.");pool.find(x=>x.id===p.id).remaining--;wins.push({...p})}tx.set(configRef,{prizes:pool,updatedAt:Date.now()},{merge:true});return wins});tickets-=drawCount;set("object_gacha_tickets",tickets);items.forEach(p=>inventory[p.id]=(inventory[p.id]||0)+1);set("object_gacha_collection",inventory);saveMemberData();const fresh=await getDoc(configRef);prizes=fresh.data().prizes;total=prizes.reduce((v,p)=>v+Number(p.weight||0),0);render();
+ machine.classList.remove("is-spinning","is-release","is-opening");void machine.offsetWidth;machine.classList.add("is-spinning");handle.classList.add("turning");$("#gachaMessage").textContent=drawCount+"개 캡슐을 뽑는 중입니다.";
+ setTimeout(()=>{machine.classList.remove("is-spinning");machine.classList.add("is-release");capsuleEl.hidden=false;capsuleEl.innerHTML=capsule(items[0].shape)},1500);
+ setTimeout(()=>{machine.classList.remove("is-release");machine.classList.add("is-opening")},2350);
+ setTimeout(()=>{result(items);machine.classList.remove("is-opening");capsuleEl.hidden=true;handle.classList.remove("turning");button.disabled=false;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=false);busy=false;$("#gachaMessage").textContent=drawCount+"회 뽑기 완료!"},3150);
+ }catch(e){console.error(e);$("#gachaMessage").textContent=e.message||"추첨에 실패했습니다.";button.disabled=false;document.querySelectorAll(".gacha-draw-choice").forEach(b=>b.disabled=false);busy=false}
 }
 function claimPrize(id){
  if(busy)return;const p=prizes.find(x=>x.id===id);if(!p||Number(inventory[id]||0)<1)return;
@@ -72,4 +71,4 @@ function mount(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
 onAuthStateChanged(auth,user=>{if(user)syncMemberData()});
-onSnapshot(doc(db,"shoppingmall_gacha_config","current"),snap=>{if(!snap.exists())return;const allowed=["rabbit","strawberry","bear","cat","cherry","duck","clover"],next=snap.data().prizes;if(!Array.isArray(next)||!next.length)return;prizes=next.filter(p=>p&&p.id&&p.name&&allowed.includes(p.shape)&&Number(p.weight)>0).map(p=>({...p,weight:Number(p.weight)}));if(!prizes.length)return;total=prizes.reduce((sum,p)=>sum+p.weight,0);render()},err=>console.error("gacha config",err));
+onSnapshot(doc(db,"shoppingmall_gacha_config","current"),snap=>{if(!snap.exists())return;const allowed=["rabbit","strawberry","bear","cat","cherry","duck","clover"],next=snap.data().prizes;if(!Array.isArray(next)||!next.length)return;prizes=next.filter(p=>p&&p.id&&p.name&&allowed.includes(p.shape)&&Number(p.weight)>0).map(p=>({...p,weight:Number(p.weight),quantity:Number(p.quantity??p.remaining??0),remaining:Number(p.remaining??p.quantity??0)}));if(!prizes.length)return;total=prizes.reduce((sum,p)=>sum+p.weight,0);render()},err=>console.error("gacha config",err));
