@@ -256,3 +256,8 @@ footer .wordmark span{color:#f09abb}
 .review-form button{padding:12px;border:0;border-radius:6px;background:#d96e99;color:#fff;font-weight:800}
 @media(max-width:800px){.release-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.release-card{grid-template-columns:70px 1fr}.release-image{width:70px;height:70px}}
+
+.gacha-admin-list{display:grid;gap:12px;margin:18px 0}
+.gacha-admin-row{display:grid;gap:9px;padding:14px;border:1px solid #eee1e8;border-radius:9px;background:#fff}
+.gacha-admin-row label{display:grid;gap:5px;font-size:11px;color:#775f6c}
+.gacha-admin-row input,.gacha-admin-row select{width:100%;padding:9px;border:1px solid #eadfe5;border-radius:5px;background:#fff;font:inherit}
