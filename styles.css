@@ -210,3 +210,10 @@ footer .wordmark span{color:#f09abb}
 .gacha-vector{width:100%;height:100%;display:block}.capsule-art{width:75%;height:75%;display:grid;place-items:center}.gacha-capsule .capsule-art{width:78%;height:78%}.gacha-capsule .gacha-vector{filter:drop-shadow(0 2px 2px #65435722)}.gacha-prize-art{display:grid;place-items:center}.gacha-prize-art .gacha-vector{width:75%;height:75%;filter:drop-shadow(0 8px 5px #68465b26)}
 .gacha-prize-guide article>span{display:grid;place-items:center;padding:5px}.gacha-owned>span{display:grid;place-items:center;padding:6px}
 @media(max-width:700px){.account-main{padding:32px 22px;margin:30px auto 55px}.account-main h1{font-size:25px}.mypage-main{margin-top:35px}.mypage-main>h1{font-size:31px}.mypage-stats{gap:7px}.mypage-stats article{padding:13px 10px}.mypage-stats b{font-size:20px}.mypage-collection{grid-template-columns:repeat(2,1fr)}.product-detail-page #productDetail{grid-template-columns:1fr;gap:8px}.product-detail-image{min-height:320px}.product-detail-info{padding:10px 0}.product-detail-info h1{font-size:28px}.product-detail-reviews{grid-column:1}.header-actions .member-link{display:none}}
+
+.ui-vector-icon{width:18px;height:18px;display:inline-block;vertical-align:middle;flex:none}
+.gacha-brand .ui-vector-icon{width:13px;height:13px;color:#fff;vertical-align:-2px;margin:0 5px}
+.gacha-window .ui-vector-icon{width:27px;height:27px;color:#fff}
+.gacha-spin-button .ui-vector-icon{width:17px;height:17px}
+.wish-btn .ui-vector-icon{width:17px;height:17px}
+.product-detail-actions .ui-vector-icon{width:16px;height:16px}
