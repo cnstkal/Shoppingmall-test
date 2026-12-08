@@ -10,7 +10,9 @@ service cloud.firestore {
     match /shoppingmall_restock/{id} { allow read, write: if true; }
     match /shoppingmall_users/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
     match /shoppingmall_claims/{id} { allow read, write: if true; }
-    match /shoppingmall_gacha_config/{id} { allow read, write: if true; }\n    match /shoppingmall_kuji_config/{id} { allow read, write: if true; }\n    match /shoppingmall_kuji_draws/{id} { allow read, write: if true; }
+    match /shoppingmall_gacha_config/{id} { allow read, write: if true; }
+    match /shoppingmall_kuji_config/{id} { allow read, write: if true; }
+    match /shoppingmall_kuji_draws/{id} { allow read, write: if true; }
     match /shoppingmall_gacha/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
   }
 }
