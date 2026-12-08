@@ -261,3 +261,18 @@ footer .wordmark span{color:#f09abb}
 .gacha-admin-row{display:grid;gap:9px;padding:14px;border:1px solid #eee1e8;border-radius:9px;background:#fff}
 .gacha-admin-row label{display:grid;gap:5px;font-size:11px;color:#775f6c}
 .gacha-admin-row input,.gacha-admin-row select{width:100%;padding:9px;border:1px solid #eadfe5;border-radius:5px;background:#fff;font:inherit}
+
+.cart-shipping-note{font-size:11px;color:#917c87;margin:0}
+.checkout-grand-total{display:flex;justify-content:space-between;align-items:center;padding-top:12px;margin-top:10px;border-top:1px solid #eadde4;font-weight:800}
+.checkout-grand-total strong{font-size:20px}
+.address-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:16px;border:1px solid #eee2e8;border-radius:10px}
+.address-form input{min-width:0;padding:11px;border:1px solid #e8dce3;border-radius:6px}
+.address-form button{grid-column:1/-1;padding:12px;border:0;border-radius:6px;background:#29252a;color:#fff}
+.saved-addresses{display:grid;gap:9px;margin-top:12px}
+.saved-address{padding:14px;border:1px solid #eee2e8;border-radius:9px}
+.saved-address p{font-size:12px;color:#82727b;margin:6px 0}
+.saved-address button,.mypage-order button{padding:7px 10px;border:1px solid #e7d8e0;border-radius:5px;background:#fff;font-size:11px}
+.mypage-order{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mypage-order small{width:100%;color:#8e7d86}
+.policy-page .mypage-section{padding:22px 0;border-bottom:1px solid #eee2e8;line-height:1.8}
+@media(max-width:560px){.address-form{grid-template-columns:1fr}}
