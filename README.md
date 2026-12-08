@@ -1,17 +1,23 @@
-# OBJECT — 가상 쇼핑몰 데모
+# OBJECT — 쇼핑몰 테스트 데모
 
-고객용 쇼핑몰과 운영자용 관리자 페이지를 분리한 정적 프론트엔드 데모입니다.
+고객용 쇼핑몰과 관리자 페이지가 Firebase Firestore 및 Cloudinary에 연결된 정적 웹앱입니다.
 
 ## 페이지
-- `index.html`: 쇼핑몰 메인, 상품 카테고리/검색/정렬, 장바구니, 데모 주문
-- `admin.html`: 관리자 대시보드, 상품 등록·수정·삭제, 주문 상태 관리, 스토어 정보
-- `styles.css`: 반응형 디자인
-- `app.js`: 화면 동작 및 데모 데이터 관리
+- 쇼핑몰: https://cnstkal.github.io/Shoppingmall-test/
+- 관리자: https://cnstkal.github.io/Shoppingmall-test/admin.html
 
-## 실행
-GitHub Pages를 활성화하면 별도 빌드 없이 정적 페이지로 실행할 수 있습니다.
-- 쇼핑몰: `https://cnstkal.github.io/Shoppingmall-test/`
-- 관리자: `https://cnstkal.github.io/Shoppingmall-test/admin.html`
+## 최초 설정 (필수)
+1. Firebase Console에서 프로젝트 `fanfic-228b7`의 **Firestore Database**를 생성합니다.
+2. Firestore의 Rules 메뉴에서 저장소의 `firestore.rules` 내용을 붙여넣고 게시합니다.
+3. Cloudinary의 Upload Presets에서 `Everything`이 **Unsigned** 업로드를 허용하는지 확인합니다.
+4. GitHub Pages 배포가 완료되면 위 주소로 접속합니다.
 
-## 참고
-현재 데이터는 브라우저 Local Storage에 저장됩니다. 따라서 같은 브라우저에서만 데이터가 공유되며, 실제 회원 로그인·서버 데이터베이스·결제·실제 주문 연동은 포함하지 않은 UI 프로토타입입니다.
+## 저장 구조
+- `shoppingmall_products`: 상품 데이터
+- `shoppingmall_orders`: 테스트 주문 데이터
+- 상품 이미지는 Cloudinary에 업로드되고 이미지 URL이 Firestore 상품 문서에 저장됩니다.
+- 상품/주문 데이터는 Firestore 실시간 구독으로 고객 페이지와 관리자 페이지에 반영됩니다.
+- 장바구니는 각 브라우저의 Local Storage에 저장됩니다.
+
+## 주의
+현재는 로그인과 실제 결제를 생략한 테스트용 설정입니다. `firestore.rules`는 누구나 상품과 주문을 읽고 쓰도록 허용하므로 실제 운영/개인정보/실결제에 사용하면 안 됩니다. Firebase 프로젝트의 다른 데이터와 분리하기 위해 쇼핑몰 전용 컬렉션만 사용합니다.
