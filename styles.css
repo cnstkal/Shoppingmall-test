@@ -238,3 +238,21 @@ footer .wordmark span{color:#f09abb}
 .gacha-batch-item b{font-size:10px;margin-top:4px;overflow-wrap:anywhere}
 .gacha-batch-summary{font-size:11px;color:#9a8290;margin:18px 0}
 @media(max-width:600px){.gacha-batch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gacha-batch-art{width:76px;height:76px}.gacha-exchange{font-size:9px}}
+
+/* Gacha prize fulfillment, photo reviews and arrival schedule */
+.gacha-claim{width:100%;padding:8px 9px;border:1px solid #d8c0cb;border-radius:6px;background:#fff;color:#735263;font-size:10px;font-weight:800}
+.gacha-exchange{width:100%}
+.release-schedule{padding-top:34px;padding-bottom:34px}
+.release-count{font-size:10px;color:#bd6a8d;letter-spacing:1px;font-weight:800}
+.release-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.release-card{display:grid;grid-template-columns:90px 1fr;gap:12px;align-items:center;padding:10px;border:1px solid #f0e2e9;border-radius:10px;background:#fff}
+.release-image{width:90px;height:90px;border-radius:7px;background:#fbf0f5;display:grid;place-items:center;overflow:hidden;color:#c77d9b;font-size:12px;font-weight:900}
+.release-image img{width:100%;height:100%;object-fit:cover}
+.release-card>div:last-child{display:grid;gap:6px;min-width:0}
+.release-card small{font-size:10px;color:#bd6a8d}.release-card b{font-size:12px;overflow-wrap:anywhere}.release-card span{font-size:11px;color:#8e7a85}
+.review-photo{display:block;width:min(220px,100%);max-height:220px;object-fit:cover;border-radius:8px;margin:10px 0}
+.review-form{display:grid;gap:10px;margin-top:18px;padding:16px;background:#fff8fb;border:1px solid #f0e1e8;border-radius:9px}
+.review-form input,.review-form textarea,.review-form select{width:100%;padding:11px;border:1px solid #eadfe5;border-radius:5px;background:#fff;font:inherit}
+.review-form button{padding:12px;border:0;border-radius:6px;background:#d96e99;color:#fff;font-weight:800}
+@media(max-width:800px){.release-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.release-card{grid-template-columns:70px 1fr}.release-image{width:70px;height:70px}}
