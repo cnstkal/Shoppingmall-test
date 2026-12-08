@@ -1,49 +1,55 @@
-import { db } from "./firebase.js";
-import { collection, onSnapshot, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-
 const prizes=[
- {id:"p1",name:"핑크 토끼 캡슐",rarity:"SSR",emoji:"🐰",color:"#f5b7cf",weight:2,desc:"반짝이는 핑크 토끼 피규어"},
- {id:"p2",name:"딸기 우유 키링",rarity:"SR",emoji:"🍓",color:"#f7c3d1",weight:8,desc:"말랑한 딸기 우유 미니 키링"},
- {id:"p3",name:"하트 곰돌이",rarity:"SR",emoji:"🧸",color:"#eac5dc",weight:8,desc:"하트 리본을 단 작은 곰돌이"},
- {id:"p4",name:"별빛 고양이",rarity:"R",emoji:"🐱",color:"#d8c8f1",weight:17,desc:"별 장식이 달린 고양이"},
- {id:"p5",name:"체리 마카롱",rarity:"R",emoji:"🍒",color:"#f4c3b8",weight:17,desc:"체리 컬러의 미니 마카롱"},
- {id:"p6",name:"구름 오리",rarity:"N",emoji:"🐥",color:"#f5e4a8",weight:24,desc:"폭신폭신 구름 오리"},
- {id:"p7",name:"행운 네잎클로버",rarity:"N",emoji:"🍀",color:"#c9dfbd",weight:24,desc:"오늘의 행운을 가져다줄 클로버"}
+ {id:"p1",name:"핑크 토끼 캡슐",rarity:"SSR",shape:"rabbit",color:"#f5b7cf",weight:2,desc:"반짝이는 핑크 토끼 피규어"},
+ {id:"p2",name:"딸기 우유 키링",rarity:"SR",shape:"strawberry",color:"#f7c3d1",weight:8,desc:"말랑한 딸기 우유 미니 키링"},
+ {id:"p3",name:"하트 곰돌이",rarity:"SR",shape:"bear",color:"#eac5dc",weight:8,desc:"하트 리본을 단 작은 곰돌이"},
+ {id:"p4",name:"별빛 고양이",rarity:"R",shape:"cat",color:"#d8c8f1",weight:17,desc:"별 장식이 달린 고양이"},
+ {id:"p5",name:"체리 마카롱",rarity:"R",shape:"cherry",color:"#f4c3b8",weight:17,desc:"체리 컬러의 미니 마카롱"},
+ {id:"p6",name:"구름 오리",rarity:"N",shape:"duck",color:"#f5e4a8",weight:24,desc:"폭신폭신 구름 오리"},
+ {id:"p7",name:"행운 네잎클로버",rarity:"N",shape:"clover",color:"#c9dfbd",weight:24,desc:"오늘의 행운을 가져다줄 클로버"}
 ];
-const $=s=>document.querySelector(s);
-const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let tickets=get("object_gacha_tickets",5), inventory=get("object_gacha_collection",{}), busy=false;
+const $=s=>document.querySelector(s),get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let tickets=get("object_gacha_tickets",5),inventory=get("object_gacha_collection",{}),busy=false;
 const total=prizes.reduce((s,p)=>s+p.weight,0);
+function art(shape){
+ const common='fill="none" stroke="#86566e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"';
+ const shapes={
+ rabbit:'<path '+common+' d="M17 27C9 2 22 1 27 26M37 27C33 2 48 5 41 29"/><circle cx="30" cy="39" r="17" fill="#fff" stroke="#86566e" stroke-width="3"/><circle cx="24" cy="37" r="1.8" fill="#86566e"/><circle cx="36" cy="37" r="1.8" fill="#86566e"/><path '+common+' d="M27 45q3 3 6 0"/>' ,
+ strawberry:'<path d="M30 13q-13-12-17 1 7 5 17 1 10 4 17-1-4-13-17-1" fill="#79a879" stroke="#527e58" stroke-width="2"/><path d="M12 19q18 3 36 0l-5 25q-13 18-26 0Z" fill="#ed7797" stroke="#a84f70" stroke-width="3"/><path '+common+' d="M23 27l-2 3m13-3 2 3M28 38l-1 3"/>' ,
+ bear:'<circle cx="17" cy="19" r="9" fill="#d9a98c" stroke="#86566e" stroke-width="3"/><circle cx="43" cy="19" r="9" fill="#d9a98c" stroke="#86566e" stroke-width="3"/><circle cx="30" cy="34" r="20" fill="#d9a98c" stroke="#86566e" stroke-width="3"/><ellipse cx="30" cy="40" rx="10" ry="7" fill="#fff0e6"/><circle cx="24" cy="31" r="2" fill="#5f4050"/><circle cx="36" cy="31" r="2" fill="#5f4050"/><path '+common+' d="M28 38h4m-2 0v4"/>' ,
+ cat:'<path d="M12 27 10 8l16 10q5-2 9 0L51 8l-2 21q6 23-19 25Q7 51 12 27Z" fill="#c5b5e9" stroke="#765e9d" stroke-width="3"/><circle cx="23" cy="32" r="2" fill="#51415f"/><circle cx="37" cy="32" r="2" fill="#51415f"/><path '+common+' d="M27 40h6m-3 0-3 3m3-3 3 3"/>' ,
+ cherry:'<path d="M28 29Q18 2 37 7M29 27Q40 1 49 11" '+common+'/><circle cx="20" cy="37" r="13" fill="#d86c83" stroke="#8e405c" stroke-width="3"/><circle cx="42" cy="39" r="13" fill="#e98b9d" stroke="#8e405c" stroke-width="3"/><path d="M15 31q4-5 8-3" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>' ,
+ duck:'<path d="M10 38q0-19 20-19 17 0 20 18l8 4-9 5H18Q8 46 10 38Z" fill="#f1d98c" stroke="#987b3d" stroke-width="3"/><circle cx="37" cy="29" r="2" fill="#594a37"/><path d="m48 34 13 4-13 5" fill="#df986d" stroke="#987b3d" stroke-width="2"/><path d="M18 48v5m18-5v5" '+common+'/>' ,
+ clover:'<path d="M30 28C5 27 11 3 25 12q5 3 5 11 0-17 13-14 15 6-1 20 19-8 20 7-1 15-24 5 8 19-7 22-15 1-9-22-18 12-25-1-7-14 18-12-14-13-2-25 12-11 17 15Z" fill="#92bd8a" stroke="#557e57" stroke-width="3"/><path d="M30 37q-2 12 4 18" '+common+'/>'
+ };
+ return '<svg viewBox="0 0 64 64" aria-hidden="true" class="gacha-vector">'+(shapes[shape]||shapes.clover)+'</svg>';
+}
+const capsule=(shape)=>'<span class="capsule-art">'+art(shape)+'</span>';
 function choose(){let n=Math.random()*total;for(const p of prizes){n-=p.weight;if(n<=0)return p}return prizes.at(-1)}
 function render(){
  const count=$("#gachaTicketCount");if(count)count.textContent=tickets;
- const list=$("#gachaCollection");if(list){const entries=Object.entries(inventory).map(([id,n])=>({p:prizes.find(x=>x.id===id),n})).filter(x=>x.p);list.innerHTML=entries.length?entries.map(({p,n})=>'<article class="gacha-owned"><span style="background:'+p.color+'">'+p.emoji+'</span><div><b>'+p.name+'</b><small>'+p.rarity+' · '+n+'개 보유</small></div></article>').join(""):'<p class="gacha-empty">아직 모은 캡슐이 없어! 첫 번째 캡슐을 뽑아봐 ✨</p>'}
+ const list=$("#gachaCollection");if(list){const entries=Object.entries(inventory).map(([id,n])=>({p:prizes.find(x=>x.id===id),n})).filter(x=>x.p);list.innerHTML=entries.length?entries.map(({p,n})=>'<article class="gacha-owned"><span style="background:'+p.color+'">'+art(p.shape)+'</span><div><b>'+p.name+'</b><small>'+p.rarity+' · '+n+'개 보유</small></div></article>').join(""):'<p class="gacha-empty">아직 모은 캡슐이 없습니다. 첫 번째 캡슐을 뽑아보세요.</p>'}
  const unique=$("#gachaUnique");if(unique)unique.textContent=Object.keys(inventory).length+" / "+prizes.length;
 }
 function result(p){
  const modal=$("#gachaResult");if(!modal)return;
  modal.className="gacha-result show rarity-"+p.rarity.toLowerCase();
- modal.innerHTML='<div class="gacha-result-card"><button class="gacha-result-close" aria-label="닫기">×</button><p class="gacha-overline">YOU GOT A CAPSULE!</p><div class="gacha-prize-art" style="--prize-color:'+p.color+'"><span>'+p.emoji+'</span></div><span class="gacha-rarity">'+p.rarity+'</span><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>'+((inventory[p.id]||0)>1?"중복 획득! 컬렉션에 하나 더 추가됐어.":"컬렉션에 새로 추가됐어!")+'</small><button class="gacha-confirm">컬렉션 확인</button></div>';
+ modal.innerHTML='<div class="gacha-result-card"><button class="gacha-result-close" aria-label="닫기">×</button><p class="gacha-overline">YOU GOT A CAPSULE</p><div class="gacha-prize-art" style="--prize-color:'+p.color+'">'+art(p.shape)+'</div><span class="gacha-rarity">'+p.rarity+'</span><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>'+((inventory[p.id]||0)>1?"중복 획득! 컬렉션에 하나 더 추가됐습니다.":"컬렉션에 새로 추가됐습니다.")+'</small><button class="gacha-confirm">컬렉션 확인</button></div>';
  modal.querySelector(".gacha-result-close").onclick=()=>modal.classList.remove("show");
  modal.querySelector(".gacha-confirm").onclick=()=>{modal.classList.remove("show");$("#gachaCollectionSection")?.scrollIntoView({behavior:"smooth"})};
 }
 function spin(){
- if(busy)return;
- if(tickets<=0){$("#gachaMessage").textContent="체험용 티켓을 모두 사용했어!";return}
+ if(busy)return;if(tickets<=0){$("#gachaMessage").textContent="체험용 티켓을 모두 사용했습니다.";return}
  busy=true;tickets--;set("object_gacha_tickets",tickets);render();
- const machine=$("#gachaMachine"),capsule=$("#gachaOutput"),handle=$("#gachaHandle"),button=$("#gachaSpin");
- machine.classList.remove("is-spinning","is-release","is-opening");void machine.offsetWidth;
- machine.classList.add("is-spinning");handle.classList.add("turning");button.disabled=true;$("#gachaMessage").textContent="캡슐을 고르는 중...";
+ const machine=$("#gachaMachine"),capsuleEl=$("#gachaOutput"),handle=$("#gachaHandle"),button=$("#gachaSpin");
+ machine.classList.remove("is-spinning","is-release","is-opening");void machine.offsetWidth;machine.classList.add("is-spinning");handle.classList.add("turning");button.disabled=true;$("#gachaMessage").textContent="캡슐을 고르는 중입니다.";
  const p=choose();
- setTimeout(()=>{machine.classList.remove("is-spinning");machine.classList.add("is-release");capsule.hidden=false;capsule.style.setProperty("--prize-color",p.color);capsule.querySelector("span").textContent="●";},1500);
- setTimeout(()=>{machine.classList.remove("is-release");machine.classList.add("is-opening");capsule.querySelector("span").textContent=p.emoji;},2350);
- setTimeout(()=>{inventory[p.id]=(inventory[p.id]||0)+1;set("object_gacha_collection",inventory);render();result(p);machine.classList.remove("is-opening");capsule.hidden=true;handle.classList.remove("turning");button.disabled=false;busy=false;$("#gachaMessage").textContent="두근두근! 다음 캡슐도 도전해 봐 ✨";},3150);
+ setTimeout(()=>{machine.classList.remove("is-spinning");machine.classList.add("is-release");capsuleEl.hidden=false;capsuleEl.innerHTML=capsule(p.shape);},1500);
+ setTimeout(()=>{machine.classList.remove("is-release");machine.classList.add("is-opening");},2350);
+ setTimeout(()=>{inventory[p.id]=(inventory[p.id]||0)+1;set("object_gacha_collection",inventory);render();result(p);machine.classList.remove("is-opening");capsuleEl.hidden=true;handle.classList.remove("turning");button.disabled=false;busy=false;$("#gachaMessage").textContent="다음 캡슐도 도전해 보세요.";},3150);
 }
 function mount(){
  const root=$("#gachaSection");if(!root)return;
- root.innerHTML='<div class="gacha-heading"><div><p class="eyebrow">OBJECT CAPSULE CLUB</p><h2>오늘의 행운을 뽑아봐!</h2><p>어떤 캡슐이 나올지는 열어보기 전까지 비밀 ✦</p></div><div class="gacha-ticket"><span>MY TICKETS</span><b id="gachaTicketCount">5</b><small>DEMO TICKET</small></div></div><div class="gacha-play-area"><div class="gacha-machine-wrap"><div class="gacha-machine" id="gachaMachine"><div class="gacha-top"><div class="gacha-dome"><div class="gacha-dome-shine"></div><div class="gacha-capsule capsule-a">🐰</div><div class="gacha-capsule capsule-b">🍓</div><div class="gacha-capsule capsule-c">🐱</div><div class="gacha-capsule capsule-d">🐥</div><div class="gacha-capsule capsule-e">🍒</div><div class="gacha-capsule capsule-f">🍀</div></div></div><div class="gacha-body"><div class="gacha-brand">OBJECT<span>✳</span>CAPSULE</div><div class="gacha-window"><span>CAPSULE TOY</span><b>♥</b></div><div class="gacha-knob" id="gachaHandle"><i></i></div><div class="gacha-slot"><div class="gacha-slot-inner"></div></div><div class="gacha-output" id="gachaOutput" hidden><span>●</span></div></div><div class="gacha-foot"></div></div><div class="gacha-shadow"></div></div><div class="gacha-controls"><span class="gacha-step">01 — TURN THE HANDLE</span><h3>행운의 캡슐을 만나볼까?</h3><p>손잡이를 돌리면 랜덤 캡슐이 하나 나와!</p><button id="gachaSpin" class="gacha-spin-button">캡슐 뽑기 <span>↗</span></button><small id="gachaMessage">체험용 티켓 5장으로 시작해!</small><p class="gacha-demo-note">무료 체험용 가챠 · 실제 결제 및 상품 배송 없음</p></div></div><div class="gacha-prize-guide"><div><b>COLLECTION LINEUP</b><span>이번 캡슐 라인업</span></div>'+prizes.map(p=>'<article><span style="background:'+p.color+'">'+p.emoji+'</span><b>'+p.name+'</b><small>'+p.rarity+'</small></article>').join("")+'</div><section class="gacha-collection" id="gachaCollectionSection"><div class="gacha-collection-head"><div><p class="eyebrow">MY COLLECTION</p><h3>내가 모은 캡슐</h3></div><b id="gachaUnique">0 / 7</b></div><div class="gacha-collection-grid" id="gachaCollection"></div></section>';
- const resultModal=document.createElement("div");resultModal.id="gachaResult";resultModal.className="gacha-result";document.body.appendChild(resultModal);
- $("#gachaSpin").addEventListener("click",spin);render();
+ root.innerHTML='<div class="gacha-heading"><div><p class="eyebrow">OBJECT CAPSULE CLUB</p><h2>오늘의 행운을 뽑아보세요.</h2><p>어떤 캡슐이 나올지는 열어보기 전까지 비밀입니다.</p></div><div class="gacha-ticket"><span>MY TICKETS</span><b id="gachaTicketCount">5</b><small>DEMO TICKET</small></div></div><div class="gacha-play-area"><div class="gacha-machine-wrap"><div class="gacha-machine" id="gachaMachine"><div class="gacha-top"><div class="gacha-dome"><div class="gacha-dome-shine"></div><div class="gacha-capsule capsule-a">'+capsule("rabbit")+'</div><div class="gacha-capsule capsule-b">'+capsule("strawberry")+'</div><div class="gacha-capsule capsule-c">'+capsule("cat")+'</div><div class="gacha-capsule capsule-d">'+capsule("duck")+'</div><div class="gacha-capsule capsule-e">'+capsule("cherry")+'</div><div class="gacha-capsule capsule-f">'+capsule("clover")+'</div></div></div><div class="gacha-body"><div class="gacha-brand">OBJECT<span>✳</span>CAPSULE</div><div class="gacha-window"><span>CAPSULE TOY</span><b>♥</b></div><div class="gacha-knob" id="gachaHandle"><i></i></div><div class="gacha-slot"><div class="gacha-slot-inner"></div></div><div class="gacha-output" id="gachaOutput" hidden></div></div><div class="gacha-foot"></div></div><div class="gacha-shadow"></div></div><div class="gacha-controls"><span class="gacha-step">01 — TURN THE HANDLE</span><h3>행운의 캡슐을 만나볼까요?</h3><p>손잡이를 돌리면 랜덤 캡슐이 하나 나옵니다.</p><button id="gachaSpin" class="gacha-spin-button">캡슐 뽑기 <span>↗</span></button><small id="gachaMessage">체험용 티켓 5장으로 시작합니다.</small><p class="gacha-demo-note">무료 체험용 가챠 · 실제 결제 및 상품 배송 없음</p></div></div><div class="gacha-prize-guide"><div><b>COLLECTION LINEUP</b><span>이번 캡슐 라인업</span></div>'+prizes.map(p=>'<article><span style="background:'+p.color+'">'+art(p.shape)+'</span><b>'+p.name+'</b><small>'+p.rarity+'</small></article>').join("")+'</div><section class="gacha-collection" id="gachaCollectionSection"><div class="gacha-collection-head"><div><p class="eyebrow">MY COLLECTION</p><h3>내가 모은 캡슐</h3></div><b id="gachaUnique">0 / 7</b></div><div class="gacha-collection-grid" id="gachaCollection"></div></section>';
+ const modal=document.createElement("div");modal.id="gachaResult";modal.className="gacha-result";document.body.appendChild(modal);$("#gachaSpin").addEventListener("click",spin);render();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
