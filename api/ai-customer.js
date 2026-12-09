@@ -21,7 +21,7 @@ export default async function handler(req, res) {
     "customer: " + JSON.stringify(customer),
     "selected product: " + JSON.stringify(product),
     "available products: " + JSON.stringify(products)
-  ].join("\\n");
+  ].join("\n");
   try {
     const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
     const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), {
