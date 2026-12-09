@@ -8,3 +8,8 @@
 
 [data-page=product-detail] .mobile-bottom-nav{display:none!important}
 .pd-buybar{z-index:50}
+@media(min-width:821px){
+#productDetail{align-items:start}
+.product-image-gallery:empty,.product-image-gallery:not(:has(img)){display:none}
+.pd-panel,.product-detail-reviews{min-height:0!important}
+}
