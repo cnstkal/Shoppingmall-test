@@ -66,33 +66,3 @@ const miss=items.filter(([l])=>![...document.querySelectorAll("a,button")].some(
 const sec=document.createElement("section");sec.className="cs-sec";sec.innerHTML="<h2>고객 지원</h2>"+miss.map(([l,h])=>'<a class="cs-row" href="'+h+'">'+l+"</a>").join("");
 if(head){const root=head.closest("section")||head.parentElement;root.after(sec)}else(document.querySelector("main")||document.body).append(sec)};
 new MutationObserver(()=>put(false)).observe(document.body,{childList:true,subtree:true});put(false);setTimeout(()=>put(true),3000)})();
-
-/* 찜한 상품·주문 내역 칸 → 포인트·쿠폰 */
-(()=>{
-const isRow=p=>p.children.length>=3&&[...p.children].every(k=>k.querySelector("svg"));
-const find=t=>{const el=[...document.querySelectorAll("body *")].find(e=>!e.children.length&&e.textContent.trim()===t);if(!el)return null;let c=el;while(c.parentElement&&!isRow(c.parentElement))c=c.parentElement;return c.parentElement?c:null};
-const ICON={
-p:'<circle cx="12" cy="12" r="9"/><path d="M10 16V8h3a2.5 2.5 0 010 5h-3"/>',
-c:'<path d="M4 7h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4z"/><path d="M14 8v8" stroke-dasharray="2 2"/>'};
-const fill=(cell,ic,label,val)=>{
-const s=cell.querySelector("svg"),w=s.getAttribute("width")||Math.round(s.getBoundingClientRect().width)||36;
-s.outerHTML='<svg class="'+(s.getAttribute("class")||"")+'" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[ic]+'</svg>';
-const [a,b]=[...cell.querySelectorAll("*")].filter(e=>!e.closest("svg")&&!e.children.length);
-a.textContent=label;b.textContent=val};
-const today=()=>new Date().toISOString().slice(0,10);
-async function data(uid){
-const addr=JSON.parse(localStorage.getItem("object_addresses_"+uid)||"[]").at(-1),book=JSON.parse(localStorage.getItem("object_points")||"{}");
-const point=Number(book[String(addr?.phone||"").trim()]||0);
-let coupons=(await getDocs(collection(db,"shoppingmall_coupons"))).docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false&&(!c.expiresAt||c.expiresAt>=today())&&(!c.memberUid||c.memberUid===uid));
-const mine=(await getDocs(query(collection(db,"shoppingmall_member_coupons"),where("userId","==",uid)))).docs.map(d=>d.data());
-if(mine.length)coupons=coupons.filter(c=>mine.some(u=>u.couponId===c.id||u.code===c.code));
-return{point,coupon:coupons.length}}
-onAuthStateChanged(auth,async user=>{
-if(!user)return;
-let d;try{d=await data(user.uid)}catch(e){console.warn(e);d={point:0,coupon:0}}
-let n=0;const t=setInterval(()=>{
-const w=find("찜한 상품"),o=find("주문 내역");
-if(w)fill(w,"p","포인트",d.point.toLocaleString("ko-KR")+"P");
-if(o)fill(o,"c","쿠폰",d.coupon+"장");
-if(++n>60)clearInterval(t)},300)});
-})();
