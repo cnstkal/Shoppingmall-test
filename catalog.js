@@ -45,7 +45,7 @@ function drawGrid(items){
  $("#catGrid").innerHTML=list.length?list.map(card).join(""):'<p class="empty-state">'+(type==="wish"?"찜한 상품이 없어요.":q?"검색 결과가 없어요.":"등록된 상품이 없습니다.")+'</p>';
 }
 function card(p){
- const pr=price(p),off=pr<Number(p.price)?Math.round((1-pr/Number(p.price))*100):0,g=grp(p),n=Number(p.stock??0),href=g==="kuji"?"product.html?id="+encodeURIComponent(p.id):g==="gacha"?"gacha-play.html?id="+encodeURIComponent(p.id):"product.html?id="+encodeURIComponent(p.id);
+ const pr=price(p),off=pr<Number(p.price)?Math.round((1-pr/Number(p.price))*100):0,g=grp(p),n=Number(p.stock??0),href="product.html?id="+encodeURIComponent(p.id);
  return'<article class="cg-card"><a href="'+href+'"><div class="cg-img">'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'" loading="lazy">':'')+(g==="normal"&&n<=0?'<em class="cg-sold">품절</em>':'')+'</div><h3>'+esc(p.name)+'</h3>'+(off?'<del>'+money(p.price)+'</del>':'')+'<div class="cg-price">'+(off?'<b class="cg-off">'+off+'%</b> ':'')+money(pr)+'</div>'+(g==="normal"&&n>0&&n<=5?'<span class="cg-tag">품절 임박 · '+n+'개</span>':'')+'</a><button type="button" class="cg-wish'+(wl.includes(String(p.id))?" on":"")+'" data-wish="'+esc(p.id)+'" aria-label="찜"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M20.5 8.8c0 5.1-8.5 11-8.5 11s-8.5-5.9-8.5-11A4.5 4.5 0 0 1 12 6.2a4.5 4.5 0 0 1 8.5 2.6Z"/></svg></button></article>';
 }
 document.addEventListener("click",e=>{
