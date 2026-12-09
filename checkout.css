@@ -100,3 +100,20 @@ body[data-page=checkout]{background:#fff;color:#17182b;padding-bottom:24px}
 @media(min-width:761px){
   .checkout-aside{width:100%;max-width:none}
 }
+
+/* 쿠폰 선택 입력창 너비 확장 */
+.coupon-select-label select{
+  width:min(100%,340px);
+  max-width:340px;
+  flex:1 1 300px;
+}
+.coupon-select-label{
+  min-width:0;
+}
+@media(max-width:480px){
+  .coupon-select-label select{
+    width:100%;
+    max-width:none;
+    flex:1 1 auto;
+  }
+}
