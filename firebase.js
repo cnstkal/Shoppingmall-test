@@ -1,6 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB_KfQuJvnRdCcDzlHae8XcTRz0-dG3pi0",
@@ -14,4 +13,4 @@ const firebaseConfig = {
 // 쇼핑몰 전용 Firebase 앱
 const app = initializeApp(firebaseConfig, "shoppingmall-demo");
 export const db = getFirestore(app);
-export const auth = getAuth(app);
+export { auth } from "./localauth.js";
