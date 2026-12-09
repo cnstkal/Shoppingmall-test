@@ -32,7 +32,7 @@
 import {auth} from "./firebase.js";
 import {onAuthStateChanged,updateProfile,signOut} from "./localauth.js";
 const $=s=>document.querySelector(s);
-const mask=n=>{n=String(n||"회원");return n.length<=1?n+"*":n[0]+"*".repeat(Math.max(1,n.length-2))+n.at(-1)};
+const mask=n=>{n=String(n||"회원");return n.length<=2?n[0]+"*":n[0]+"*".repeat(n.length-2)+n.at(-1)};
 let U=null;
 const paint=()=>{$("#nm").textContent=mask(U.displayName||"회원")+"님";let ph="";try{ph=(JSON.parse(localStorage.getItem("object_addresses_"+U.uid)||"[]")[0]||{}).phone||""}catch{}const d=String(ph).replace(/\D/g,"");$("#sub").textContent=(U.email||"").split("@")[0]+(d.length>=8?" | "+d.slice(0,3)+"****"+d.slice(-4):"")};
 onAuthStateChanged(auth,u=>{if(!u){location.replace("account.html?next=settings.html");return}U=u;paint()});
