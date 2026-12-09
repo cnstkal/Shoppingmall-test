@@ -585,3 +585,9 @@ body.sp-sub .mobile-bottom-nav{display:none!important}
 .ad-jb{opacity:.55}
 .ad-entry{margin-top:12px!important;padding-top:12px;border-top:1px dotted rgba(128,128,128,.4)}
 .ad-entry span{opacity:.7}
+
+
+/* 화면 전환 페이드 제거 */
+@view-transition{navigation:none}
+html,body,main,.account-shell,.mypage-main,.product-detail-page,.ct-page{animation:none!important;transition:none!important;opacity:1!important}
+.auth-pending .mypage-main{visibility:visible!important}
