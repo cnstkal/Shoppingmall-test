@@ -675,3 +675,26 @@ details.pm-sec{padding-bottom:6px}
 .pm-preview img{width:100%;height:100%;object-fit:cover}
 .pm-bar{display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
 .pm-bar button{min-height:52px}
+
+/* 이미지 첨부 */
+.pm-drop{margin:0!important}
+.pm-drop .pm-preview{margin:0 0 16px;cursor:pointer;border:1.5px dashed #c9ccdb;font-size:15px;font-weight:700}
+.pm-drop .pm-preview:has(img){border:0}
+.pm-sub{margin:4px 0 8px;font-size:14px;font-weight:700}
+.pm-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.pm-thumbs:empty{display:none}
+.pm-th{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden}
+.pm-th img{width:100%;height:100%;object-fit:cover}
+.pm-th button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#000a;color:#fff;font-size:11px}
+.pm-add{display:flex;align-items:center;justify-content:center;min-height:48px;margin-bottom:16px;border:1px solid #c9ccdb;border-radius:10px;font-weight:700}
+
+/* 관리자 표 모바일 카드화 */
+@media(max-width:700px){
+.admin-table thead{display:none}
+.admin-table,.admin-table tbody,.admin-table tr,.admin-table td{display:block;width:100%}
+.admin-table tr{padding:14px 0;border-bottom:1px solid var(--line)}
+.admin-table td{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border:0;font-size:15px;text-align:right;overflow-wrap:anywhere}
+.admin-table td::before{content:attr(data-label);flex:none;color:var(--muted);font-size:13px;text-align:left}
+.admin-table td:empty{display:none}
+.panel .table-toolbar{flex-wrap:wrap}
+}
