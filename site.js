@@ -39,3 +39,4 @@ onAuthStateChanged(auth, user => {
   const my = nav.querySelector("[data-bottom-my]");
   if (my) my.href = user ? "mypage.html" : "account.html";
 });
+document.querySelectorAll("footer nav a").forEach(a=>{if(/^(배송·교환·반품|자주 묻는 질문|고객센터)$/.test(a.textContent.trim()))a.remove()});
