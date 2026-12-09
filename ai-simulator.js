@@ -30,7 +30,7 @@ panel.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:10000;width
 panel.innerHTML = `
   <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:15px">✦ 자율형 AI 고객 시뮬레이터</strong><button id="aiMin" style="background:#333;color:#fff;border:0;border-radius:8px;padding:4px 9px">접기</button></header>
   <div id="aiBody">
-    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">AI 시뮬레이터 접속 토큰</label><input id="aiToken" type="password" autocomplete="off" placeholder="Vercel 환경변수 AI_SIM_ACCESS_TOKEN" style="box-sizing:border-box;width:100%;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white">
+    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키</label><div style="display:flex;gap:6px"><input id="aiGeminiKey" type="password" autocomplete="off" placeholder="AIza..." style="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white"><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 11px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">이 브라우저에 저장돼. 공용 기기에서는 사용하지 마.</p><label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">AI 시뮬레이터 접속 토큰</label><input id="aiToken" type="password" autocomplete="off" placeholder="Vercel 환경변수 AI_SIM_ACCESS_TOKEN" style="box-sizing:border-box;width:100%;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white">
     <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
@@ -40,6 +40,8 @@ panel.innerHTML = `
     <div id="aiLog" style="max-height:190px;overflow:auto;border-top:1px solid #444;margin-top:8px;padding-top:8px;color:#ddd"></div>
   </div>`;
 document.body.appendChild(panel);
+$("#aiGeminiKey").value=localStorage.getItem("shoppingmall_gemini_api_key")||"";
+$("#aiSaveKey").onclick=()=>{const key=$("#aiGeminiKey").value.trim();if(key){localStorage.setItem("shoppingmall_gemini_api_key",key);log("Gemini API 키를 이 브라우저에 저장했어.");}else{localStorage.removeItem("shoppingmall_gemini_api_key");log("저장된 Gemini API 키를 삭제했어.");}};
 $("#aiMin").onclick=()=>{const b=$("#aiBody");b.hidden=!b.hidden;$("#aiMin").textContent=b.hidden?"펼치기":"접기";panel.style.width=b.hidden?"auto":"min(370px,calc(100vw - 28px))"};
 const log = message => { const entry={at:state.clock||Date.now(),message};state.logs.unshift(entry);state.logs=state.logs.slice(0,40);const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").prepend(el);while($("#aiLog").children.length>35)$("#aiLog").lastChild.remove(); };
 function render(){
@@ -108,8 +110,9 @@ function chooseProduct(c){
 async function askGemini(customer,product,stage){
  try{
   const token=$("#aiToken").value.trim();
-  if(!token)return null;
-  const response=await fetch("/api/ai-customer",{method:"POST",headers:{"Content-Type":"application/json","x-simulator-token":token},body:JSON.stringify({
+  const apiKey=$("#aiGeminiKey").value.trim();
+  if(!token||!apiKey)return null;
+  const response=await fetch("/api/ai-customer",{method:"POST",headers:{"Content-Type":"application/json","x-simulator-token":token},body:JSON.stringify({apiKey,
    customer:{name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0},
    product:product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null,
    stage,weather:{label:state.weather.label,effect:state.weather.effect,temperature:state.weather.temperature,precipitation:state.weather.precipitation,precipitationProbability:state.weather.probability},availableProducts:state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock}))
