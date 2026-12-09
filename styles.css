@@ -701,6 +701,8 @@ details.pm-sec{padding-bottom:6px}
 .admin-table td{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border:0;font-size:15px;text-align:right;overflow-wrap:anywhere}
 .admin-table td::before{content:attr(data-label);flex:none;color:var(--muted);font-size:13px;text-align:left}
 .admin-table td:empty{display:none}
+.admin-table td[data-label="관리"]{justify-content:flex-end;gap:8px;align-items:center}
+.admin-table td[data-label="관리"]::before{margin-right:auto}
 .panel .table-toolbar{flex-wrap:wrap}
 }
 
