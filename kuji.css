@@ -64,3 +64,19 @@
 @keyframes kPop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
 
 #kujiTearAll{background:#f58220!important;color:#fff!important}
+
+/* 고등급 뜸들이기 */
+.kuji-scratch-stage:has(.hype){animation:kBg .5s infinite alternate}
+@keyframes kBg{from{background:#101010ed}to{background:#3a0a0aef}}
+.kuji-tear-card.hype .kuji-paper-wrap{animation:kGrow 3.4s ease-in forwards}
+.kuji-tear-card.hype .kuji-paper-wrap:before{content:"";position:absolute;inset:-40px;z-index:-1;background:radial-gradient(#ff2d2da0,transparent 65%);animation:kPulse .35s infinite alternate}
+.kuji-tear-card.hype .kuji-paper-cover{animation:kShake .09s infinite}
+.kuji-tear-card.hype .kuji-tear-progress{color:#ff6b6b;font-size:16px;font-weight:900;animation:kPulse .35s infinite alternate}
+@keyframes kGrow{from{transform:scale(1)}to{transform:scale(1.14)}}
+@keyframes kShake{0%{transform:translate(2px,1px) rotate(.6deg)}50%{transform:translate(-2px,-1px) rotate(-.6deg)}100%{transform:translate(1px,-2px) rotate(.4deg)}}
+@keyframes kPulse{from{opacity:.35}to{opacity:1}}
+/* 공개 순간 황금 섬광 */
+.kuji-tear-card.flash .kuji-paper-wrap{animation:kFlash 1.3s ease-out}
+.kuji-tear-card.flash .kuji-paper-prize{box-shadow:0 0 0 3px #ffd54a,0 0 55px 14px #ffd54acc}
+.kuji-tear-card.flash .kuji-tear-progress{color:#ffd54a;font-size:16px;font-weight:900}
+@keyframes kFlash{0%{filter:brightness(4) saturate(0)}100%{filter:none}}
