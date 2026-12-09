@@ -5,3 +5,6 @@
 .product-detail-info{padding-bottom:10px!important}
 .pd-panel{padding-top:14px!important;min-height:0!important}
 .product-detail-page{min-height:0!important}
+
+[data-page=product-detail] .mobile-bottom-nav{display:none!important}
+.pd-buybar{z-index:50}
