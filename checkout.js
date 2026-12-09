@@ -4,7 +4,6 @@ const $=s=>document.querySelector(s),money=n=>Number(n||0).toLocaleString("ko-KR
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const memberPts=()=>Number(localStorage.getItem("object_member_points_"+(auth.currentUser?.uid||""))||0),spendMember=n=>{if(n>0)localStorage.setItem("object_member_points_"+(auth.currentUser?.uid||""),String(Math.max(0,memberPts()-n)))};
 let cart=get("object_cart",[]).filter(x=>x.selected!==false),products=[],coupons=[],userCoupons=[];
-if(cart.some(x=>x.adultOnly||x.type==="adult")&&(!auth.currentUser||localStorage.getItem("object_adult_verified_"+auth.currentUser.uid)!=="1")){alert("성인 전용 상품은 로그인 및 19세 본인인증 후 구매할 수 있어요.");location.href=auth.currentUser?"cart.html":"login.html";}
 const form=$("#checkoutForm"),today=()=>new Date().toISOString().slice(0,10);
 function subtotal(){return cart.reduce((s,x)=>s+Number(x.price||0)*Number(x.qty||1),0)}
 function shipping(){return subtotal()>0&&subtotal()<50000?3000:0}
