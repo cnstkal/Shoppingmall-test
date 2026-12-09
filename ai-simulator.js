@@ -42,7 +42,43 @@ panel.innerHTML = `
 document.body.appendChild(panel);
 $("#aiGeminiKey").value=localStorage.getItem("shoppingmall_gemini_api_key")||"";
 $("#aiSaveKey").onclick=()=>{const key=$("#aiGeminiKey").value.trim();if(key){localStorage.setItem("shoppingmall_gemini_api_key",key);log("Gemini API 키를 이 브라우저에 저장했어.");}else{localStorage.removeItem("shoppingmall_gemini_api_key");log("저장된 Gemini API 키를 삭제했어.");}};
-$("#aiMin").onclick=()=>{const b=$("#aiBody");b.hidden=!b.hidden;$("#aiMin").textContent=b.hidden?"펼치기":"접기";panel.style.width=b.hidden?"auto":"min(370px,calc(100vw - 28px))"};
+$("#aiMin").onclick=()=>{
+ const b=$("#aiBody"),collapsed=!b.hidden;
+ b.hidden=collapsed;
+ const head=panel.querySelector("header"),title=head.querySelector("strong"),btn=$("#aiMin");
+ btn.textContent=collapsed?"펼치기":"접기";
+ if(collapsed){
+  panel.style.width="max-content";
+  panel.style.maxWidth="calc(100vw - 24px)";
+  panel.style.padding="5px 8px";
+  panel.style.borderRadius="999px";
+  panel.style.maxHeight="none";
+  panel.style.overflow="hidden";
+  head.style.gap="6px";
+  head.style.whiteSpace="nowrap";
+  title.style.fontSize="11px";
+  title.style.lineHeight="1.2";
+  btn.style.fontSize="10px";
+  btn.style.lineHeight="1.2";
+  btn.style.padding="4px 7px";
+  btn.style.borderRadius="999px";
+ }else{
+  panel.style.width="min(370px,calc(100vw - 28px))";
+  panel.style.maxWidth="";
+  panel.style.padding="14px";
+  panel.style.borderRadius="16px";
+  panel.style.maxHeight="75vh";
+  panel.style.overflow="auto";
+  head.style.gap="8px";
+  head.style.whiteSpace="";
+  title.style.fontSize="15px";
+  title.style.lineHeight="";
+  btn.style.fontSize="";
+  btn.style.lineHeight="";
+  btn.style.padding="4px 9px";
+  btn.style.borderRadius="8px";
+ }
+};
 const log = message => { const entry={at:state.clock||Date.now(),message};state.logs.unshift(entry);state.logs=state.logs.slice(0,40);const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").prepend(el);while($("#aiLog").children.length>35)$("#aiLog").lastChild.remove(); };
 function render(){
  $("#aiStatus").textContent=state.running?"● 자율 영업 중":"○ 영업 대기";
