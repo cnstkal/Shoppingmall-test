@@ -39,9 +39,9 @@ function render(){
 function result(items){
  const modal=$("#gachaResult");if(!modal)return;
  modal.className="gacha-result show";
- modal.innerHTML='<div class="gacha-result-card gacha-batch-card"><button class="gacha-result-close" aria-label="닫기">×</button><h3>'+items.length+'회 뽑기 결과</h3><div class="gacha-batch-grid">'+items.map(p=>'<article class="gacha-batch-item rarity-'+p.rarity.toLowerCase()+'"><span class="gacha-batch-art" style="--prize-color:'+p.color+'">'+art(p.shape)+'</span><small>'+p.rarity+'</small><b>'+p.name+'</b></article>').join("")+'</div><p class="gacha-batch-summary">획득한 캡슐이 컬렉션에 담겼습니다.</p><button class="gacha-confirm">컬렉션 확인</button></div>';
+ modal.innerHTML='<div class="gacha-result-card gacha-batch-card"><button class="gacha-result-close" aria-label="닫기">×</button><h3>'+items.length+'회 뽑기 결과</h3><div class="gacha-batch-grid">'+items.map(p=>'<article class="gacha-batch-item rarity-'+p.rarity.toLowerCase()+'"><span class="gacha-batch-art" style="--prize-color:'+p.color+'">'+art(p.shape)+'</span><small>'+p.rarity+'</small><b>'+p.name+'</b></article>').join("")+'</div><p class="gacha-batch-summary">캡슐을 획득했어요!</p><button class="gacha-confirm">확인</button></div>';
  modal.querySelector(".gacha-result-close").onclick=()=>modal.classList.remove("show");
- modal.querySelector(".gacha-confirm").onclick=()=>{modal.classList.remove("show");$("#gachaCollectionSection")?.scrollIntoView({behavior:"smooth"})};
+ modal.querySelector(".gacha-confirm").onclick=()=>modal.classList.remove("show");
 }
 async function spin(){
  if(busy)return;
