@@ -329,3 +329,13 @@ body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bo
 
 /* 상품 상세 구매 버튼 너비 균등 */
 .pd-buybar>#detailAddToCart,.pd-buybar>#detailBuy{flex:1;min-width:0;width:0}
+
+/* 상품 상세 정보·후기·문의 탭: 화면 너비 전체 사용 */
+.pd-tabs{
+  width:calc(100% + 40px);
+  max-width:none;
+  margin:12px -20px 0;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  background:var(--soft);
+}
+.pd-tabs button{min-height:78px}
