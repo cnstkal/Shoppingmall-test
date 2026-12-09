@@ -190,7 +190,7 @@ async function recordActivity(c,action,details={}){
  await addDoc(collection(db,"shoppingmall_ai_activity"),{customerId:c.id,customerName:c.name,persona:c.type,action,details,createdAt:Date.now(),simulated:true});
 }
 async function saveProfile(c,patch){
- Object.assign(c,patch);if(c.id)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),patch);
+ Object.assign(c,patch);const stored=state.customers.find(x=>String(x.id)===String(c.id));if(stored)Object.assign(stored,patch);if(c.id)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),patch);
 }
 async function writeReview(c,p,question=false,decision={}){
  const text=String(decision.message||"").slice(0,500)||(question?"재입고 일정과 배송 관련해서 문의드려요.":"포장도 깔끔하고 마음에 들어요. 다음에도 구매할게요!");
