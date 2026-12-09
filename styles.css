@@ -274,3 +274,20 @@ body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bo
 .qa .qa-reply{margin-top:20px;padding:20px 0 0;border-top:1px solid var(--line);border-radius:0;background:none;font-size:14px}
 .qa .qa-reply p{margin:12px 0}
 .qa-reply time{color:var(--muted);font-size:13px}
+.pd-top{display:flex;align-items:center;gap:8px;font-size:14px}
+.pd-top a{margin-right:auto}
+.pd-top button{display:flex;padding:6px;border:0;background:none;color:var(--muted)}
+.pd-top svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6}
+#pdHeart[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
+.product-detail-info h1{font-size:18px;font-weight:500;margin:8px 0 12px}
+.pd-price strong{font-weight:800}
+.pd-badges{margin-top:10px}
+.pd-rating b::after{content:"|";margin:0 4px 0 8px;color:var(--line);font-weight:400}
+.pd-rating u{text-decoration:none}
+.pd-rows{display:grid;grid-template-columns:76px 1fr;gap:18px 8px;margin:16px -20px 0;padding:24px 20px;border-top:8px solid var(--soft);font-size:14px}
+.pd-rows dt{color:var(--muted)}
+.pd-rows dd{margin:0}
+.pd-select{border-top:1px solid var(--line);padding-top:12px}
+.pd-select label{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px;margin:8px 0;font-size:14px;font-weight:400;color:var(--muted)}
+.pd-select input,.pd-select select{width:100%;max-width:160px;min-height:40px;margin:0;color:var(--ink);font-size:16px}
+.pd-select .product-detail-stock{margin:4px 0;color:var(--muted);font-size:13px}
