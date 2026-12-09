@@ -76,3 +76,11 @@ onAuthStateChanged(auth, async u => {
     if (++n > 80) clearInterval(t);
   }, 250);
 });
+
+function addBenefitLinks(){
+ const profile=document.querySelector("#mp .mp-prof");
+ if(!profile||document.querySelector("#mp .mypage-benefits"))return;
+ profile.insertAdjacentHTML("afterend",'<section class="mypage-benefits"><a href="points.html"><span>포인트</span><b>보기 ›</b></a><a href="coupons.html"><span>쿠폰</span><b>보기 ›</b></a></section>');
+}
+new MutationObserver(addBenefitLinks).observe(document.querySelector("#mp")||document.body,{childList:true,subtree:true});
+addBenefitLinks();
