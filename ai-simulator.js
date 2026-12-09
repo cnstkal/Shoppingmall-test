@@ -112,7 +112,7 @@ async function askGemini(customer,product,stage){
   const apiKey=$("#aiGeminiKey").value.trim();
   if(!apiKey)return null;
   const model="gemini-2.5-flash";
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{parts:[{text:[
+  const prompt=[
    "너는 한국 온라인 굿즈 쇼핑몰을 실제 사람처럼 이용하는 가상 고객 에이전트야.",
    "고객 프로필과 최근 기억을 바탕으로 이번 방문에서 자연스럽고 일관된 행동 하나를 결정해.",
    "반드시 JSON 객체 하나만 반환해. 마크다운이나 설명은 쓰지 마.",
@@ -125,16 +125,16 @@ async function askGemini(customer,product,stage){
    "stage: "+stage,
    "today weather: "+JSON.stringify({label:state.weather.label,effect:state.weather.effect,temperature:state.weather.temperature,precipitation:state.weather.precipitation,precipitationProbability:state.weather.probability}),
    "customer: "+JSON.stringify({name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0}),
-   "selected product: "+JSON.stringify(product),
+   "selected product: "+JSON.stringify(product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null),
    "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock})))
-  ].join("\\n")}] }],generationConfig:{temperature:0.85,responseMimeType:"application/json"}});
-   customer:{name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0},
-   product:product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null,
-   stage,weather:{label:state.weather.label,effect:state.weather.effect,temperature:state.weather.temperature,precipitation:state.weather.precipitation,precipitationProbability:state.weather.probability},availableProducts:state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock}))
-  })});
-  if(!response.ok)throw Error("Gemini API 연결 실패");
-  state.aiCalls++;const data=await response.json();return data;
- }catch(error){console.warn("AI decision fallback:",error);return null;}
+  ].join("\\n");
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.85,responseMimeType:"application/json"}})});
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error?.message||"Gemini API 연결 실패");
+  const raw=data.candidates?.[0]?.content?.parts?.[0]?.text||"{}";
+  state.aiCalls++;
+  return JSON.parse(raw);
+ }catch(error){console.warn("AI decision fallback:",error);log("Gemini 오류 · "+(error.message||"응답 실패"));return null;}
 }
 function fallbackDecision(c,p){
  const affordable=p&&price(p)<=c.budget;
