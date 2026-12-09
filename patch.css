@@ -1,0 +1,7 @@
+.pd-tabs{margin-top:0!important}
+.pd-tabs button{height:44px!important;min-height:0!important;padding:0 8px!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:5px;font-size:14px;line-height:1}
+.pd-tabs button small{display:inline!important;margin:0!important;font-size:12px!important;line-height:1}
+.pd-select:empty{display:none}
+.product-detail-info{padding-bottom:10px!important}
+.pd-panel{padding-top:14px!important;min-height:0!important}
+.product-detail-page{min-height:0!important}
