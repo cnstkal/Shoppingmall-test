@@ -18,8 +18,8 @@
 <div class="pm-thumbs" id="pmThumbs"></div>
 <label class="pm-add">＋ 사진 추가<input id="pImagesFile" type="file" accept="image/*" multiple hidden></label></section>
 <section class="pm-sec"><h3>판매 설정</h3>
-<div class="pm-f"><span>판매 유형</span><select id="pType"><option value="normal">일반 상품</option><option value="preorder">예약 판매</option><option value="gacha">가챠</option><option value="kuji">쿠지</option></select></div>
-<div class="pm-two"><label>1인 구매 제한<input id="pLimit" type="number" inputmode="numeric" min="0" placeholder="제한 없음"></label><input id="pGroupGoal" type="hidden" value="0"></div>
+<div class="pm-f"><span>판매 유형</span><select id="pType"><option value="normal">일반 상품</option><option value="preorder">예약 판매</option><option value="limited">한정수량 판매</option><option value="gacha">가챠</option><option value="kuji">쿠지</option></select></div>
+<div id="limitedSettings" class="pm-sec" hidden style="padding:12px;background:#f7f7fa;border-radius:10px"><h4>한정수량 오픈 설정</h4><label>판매 오픈 일시<input id="pSaleOpenAt" type="datetime-local"></label><div class="pm-two"><label>인기도<select id="pDemand"><option value="low">낮음</option><option value="normal" selected>보통</option><option value="high">높음</option></select></label><label>희귀도<select id="pRarity"><option value="common" selected>일반 매물</option><option value="rare">희귀 매물</option></select></label></div><p class="pm-hint">인기도와 희귀도는 AI 고객 구매 경쟁에 반영돼. 수요가 낮으면 재고가 남을 수 있어.</p></div><div class="pm-two"><label>1인 구매 제한<input id="pLimit" type="number" inputmode="numeric" min="0" placeholder="제한 없음"></label><input id="pGroupGoal" type="hidden" value="0"></div>
 <div class="pm-two"><label>판매 종료일<input id="pEnd" type="date"></label><label>입고 예정일<input id="pReleaseDate" type="date"></label></div>
 <label>세트 구성 / 랜덤박스 안내<textarea id="pExtra" rows="2" placeholder="구성품, 랜덤 구성 안내 등"></textarea></label></section>
 <details class="pm-sec"><summary>옵션 · 옵션별 재고</summary>
