@@ -6,7 +6,7 @@ beat(ms){let t=0,iv=.8,p=[];while(t<ms/1000){tone(60,t,.14,"sine",.7);tone(48,t+
 pop(){tone(660,0,.15,"triangle");tone(880,.1,.2,"triangle");vib(30)},
 fan(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.5,"triangle",.25));tone(130,0,.8,"sawtooth",.15);vib([80,40,80,40,200])},
 stop(){c&&c.close().catch(()=>{});c=null;navigator.vibrate&&navigator.vibrate(0)},shuf(){for(let i=0;i<8;i++)tone(300+Math.random()*400,i*.07,.04,"square",.05);vib(30)}}})();
-import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {onAuthStateChanged} from "./localauth.js";
 import{doc,getDoc,setDoc,runTransaction,collection,addDoc,getDocs,query,where,onSnapshot}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),won=n=>Number(n||0).toLocaleString("ko-KR")+"원";
 const ref=doc(db,"shoppingmall_kuji_config","current");let config=null,busy=false;
