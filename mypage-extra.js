@@ -59,24 +59,6 @@ async function load(uid) {
   return { point, coupon: list.length };
 }
 
-onAuthStateChanged(auth, async u => {
-  if (!u) return;
-  let d = { point: 0, coupon: 0 };
-  try { d = await load(u.uid); } catch (e) { console.warn(e); }
-
-  let n = 0;
-  const t = setInterval(() => {
-    const w = deepest(/^찜한 상품\s*\d+개$/);
-    const o = deepest(/^주문 내역\s*\d+건$/);
-    const cw = w && cellOf(w);
-    const co = o && cellOf(o);
-
-    if (cw) fill(cw, w, "p", "포인트", d.point.toLocaleString("ko-KR") + "P");
-    if (co) fill(co, o, "c", "쿠폰", d.coupon + "장");
-    if (++n > 80) clearInterval(t);
-  }, 250);
-});
-
 function addBenefitLinks(){
  const profile=document.querySelector("#mp .mp-prof");
  if(!profile||document.querySelector("#mp .mypage-benefits"))return;
