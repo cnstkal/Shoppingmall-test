@@ -53,3 +53,5 @@ body{background:#fff}#mp{max-width:640px;margin:0 auto;padding-bottom:90px;color
 .mp-prof{align-items:center;padding-bottom:8px}
 
 @media(min-width:1024px){.mypage-main,.mp-pb{max-width:1160px}.mypage-main{margin-left:auto;margin-right:auto}}
+
+@media(min-width:1024px){.mp-head{display:none!important}}
