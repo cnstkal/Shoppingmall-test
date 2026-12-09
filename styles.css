@@ -233,3 +233,20 @@ body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bo
 .product-detail-reviews article .rv-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:12px 0 0}
 .product-detail-reviews article .rv-text.open{display:block}
 .rv-more{padding:0;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline}
+.pd-tabs{grid-template-columns:repeat(3,1fr);max-width:240px}
+[data-show=review] .qa,[data-show=question] .rv-count,.qa details[hidden],.qa-empty[hidden],.qa .review-form[hidden]{display:none!important}
+.qa-title h2{margin:0 0 14px;font-size:19px}
+.qa>select{width:100%;margin:0 0 4px}
+.qa details{border-bottom:1px solid var(--line);padding:16px 0}
+.qa summary{position:relative;display:grid;gap:4px;padding-right:28px;list-style:none;cursor:pointer}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"";position:absolute;right:6px;top:50%;width:8px;height:8px;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg)}
+.qa details[open] summary::after{transform:rotate(225deg)}
+.qa summary small,.qa summary span{color:var(--muted);font-size:13px}
+.qa summary b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}
+.qa details p{margin:12px 0 0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.qa .qa-reply{padding:12px;border-radius:8px;background:var(--soft)}
+.qa-reply b{display:block}
+.qa-empty{margin-top:12px}
+#qaOpen{width:100%;min-height:48px;margin-top:20px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-weight:700}
+.qa .review-form{margin-top:12px}
