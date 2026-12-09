@@ -1,47 +1,47 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>설정</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font-family:Pretendard,-apple-system,"Noto Sans KR",sans-serif;letter-spacing:-.02em}
-.hd{position:sticky;top:0;display:flex;align-items:center;height:56px;background:#fff;border-bottom:1px solid #eee;z-index:2}
-.hd button{position:absolute;left:12px;border:0;background:none;font-size:26px;padding:6px 10px}.hd b{margin:0 auto;font-size:17px}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font-family:Pretendard,-apple-system,"Noto Sans KR",sans-serif;letter-spacing:-.02em}button,input,select{font:inherit;color:inherit}
+.hd{position:sticky;top:0;display:flex;align-items:center;justify-content:center;height:56px;background:#fff;border-bottom:1px solid #eee;z-index:2}.hd button{position:absolute;left:8px;border:0;background:none;font-size:26px;padding:6px 12px}.hd b{font-size:17px}
 .me{padding:34px 20px 20px}.me h1{margin:0 0 10px;font-size:26px}.me p{margin:0;color:#9aa0a6;font-size:15px}
-.row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:18px 20px;border:0;background:none;text-align:left;font:inherit;font-size:17px;color:#111}
-.row small{display:block;margin-top:4px;color:#9aa0a6;font-size:14px}
-.row:after{content:"›";font-size:26px;color:#9aa0a6}.row.n:after{content:""}
-.gap{height:12px;background:#f6f7f9}
+.row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:18px 20px;border:0;background:none;text-align:left;font-size:17px}.row small{display:block;margin-top:4px;color:#9aa0a6;font-size:14px}.row:after{content:"›";font-size:26px;color:#9aa0a6}.row.n:after{content:""}
+.gap{height:12px;background:#f6f7f9}.pg{position:fixed;inset:0;background:#fff;z-index:10;overflow:auto;animation:pgin .22s ease-out}@keyframes pgin{from{transform:translateX(30%);opacity:0}to{transform:none;opacity:1}}
+.pb{padding:20px}.fld{margin-bottom:18px}.fld label{display:block;margin-bottom:8px;font-size:14px;color:#666}.fld input,.fld select{width:100%;height:50px;padding:0 14px;border:1px solid #ccc;border-radius:8px;background:#fff;font-size:16px}
+.hint{font-size:13px;color:#888;line-height:1.5;margin:0 0 18px}.pbtn{width:100%;height:54px;border:0;border-radius:8px;background:#111;color:#fff;font-size:17px;font-weight:700}.pbtn.line{background:#fff;color:#111;border:1px solid #ccc;margin-top:10px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 0;border-bottom:1px solid #f0f0f0}.tg b{display:block;font-size:16px;font-weight:600}.tg small{display:block;margin-top:4px;color:#999;font-size:13px;line-height:1.4}.tg input{display:none}.tg i{flex:none;width:50px;height:30px;border-radius:15px;background:#d5d8dc;position:relative;transition:.2s}.tg i:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.tg input:checked+i{background:#111}.tg input:checked+i:after{left:23px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #f0f0f0;font-size:15px}.li em{font-style:normal;color:#2f9e44;font-size:13px}.li small{display:block;color:#999;font-size:12px;margin-top:3px}.h3{margin:22px 0 4px;font-size:15px;font-weight:700}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);padding:12px 20px;border-radius:999px;background:#111e;color:#fff;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50}#toast.on{opacity:1;transform:translateX(-50%)}
 </style></head><body>
-<div class="hd"><button id="back" type="button" aria-label="뒤로">←</button><b>설정</b></div>
-<section class="me"><h1 id="nm">회원님</h1><p id="sub"></p></section>
-<button class="row" data-a="info" type="button">회원정보 수정<small>연락처, 이메일 등</small></button>
-<button class="row" data-a="profile" type="button">프로필 수정<small>닉네임 등</small></button>
-<button class="row" data-a="pw" type="button">비밀번호 변경</button>
-<button class="row" data-a="soon" type="button">로그인 설정<small>자동 로그인, SNS 계정 연결</small></button>
-<button class="row" data-a="soon" type="button">로그인 알림 및 기기 관리</button>
-<div class="gap"></div>
-<button class="row" data-a="soon" type="button">알림 설정</button>
-<button class="row" data-a="soon" type="button">위치권한 설정</button>
-<button class="row" data-a="soon" type="button">맞춤형 광고 설정</button>
-<div class="gap"></div>
-<button class="row n" data-a="none" type="button">버전 정보 3.61.0</button>
-<button class="row n" data-a="cache" type="button">캐시 데이터 삭제</button>
-<button class="row" data-a="soon" type="button">오픈소스 라이선스</button>
-<div class="gap"></div>
-<button class="row" data-a="out" type="button">회원탈퇴</button>
-<div style="height:60px"></div>
+<div class="hd"><button id="back" type="button">←</button><b>설정</b></div><section class="me"><h1 id="nm">회원님</h1><p id="sub"></p></section>
+<button class="row" data-a="info">회원정보 수정<small>연락처 등</small></button><button class="row" data-a="profile">프로필 수정<small>닉네임, 피부타입</small></button><button class="row" data-a="pw">비밀번호 변경</button><button class="row" data-a="login">로그인 설정<small>현재 데모 로그인 방식 안내</small></button><button class="row" data-a="device">로그인 알림 및 기기 관리</button>
+<div class="gap"></div><button class="row" data-a="noti">알림 설정</button><button class="row" data-a="loc">위치권한 설정</button><button class="row" data-a="ad">맞춤형 광고 설정</button>
+<div class="gap"></div><button class="row n" data-a="ver">버전 정보 3.61.0</button><button class="row n" data-a="cache">캐시 데이터 삭제</button><button class="row" data-a="oss">오픈소스 라이선스</button><div class="gap"></div><button class="row" data-a="out">로그아웃</button><div style="height:60px"></div><div id="toast"></div>
 <script type="module">
-import {auth} from "./firebase.js";
+import {auth,db} from "./firebase.js";
 import {onAuthStateChanged,updateProfile,signOut} from "./localauth.js";
-const $=s=>document.querySelector(s);
+import {doc,setDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let U=null,P={},prof={};const pk=()=>"object_prefs_"+U.uid,uk=()=>"object_profile_"+U.uid;
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),1800)};
+const saveProfile=async patch=>{Object.assign(prof,patch);localStorage.setItem(uk(),JSON.stringify(prof));try{await setDoc(doc(db,"shoppingmall_users",U.uid),patch,{merge:true})}catch(e){console.warn("프로필 서버 동기화 생략",e)}};
+const savePref=async(k,v)=>{P[k]=v;localStorage.setItem(pk(),JSON.stringify(P));toast("저장했어요")};
 const mask=n=>{n=String(n||"회원");return n.length<=2?n[0]+"*":n[0]+"*".repeat(n.length-2)+n.at(-1)};
-let U=null;
-const paint=()=>{$("#nm").textContent=mask(U.displayName||"회원")+"님";let ph="";try{ph=(JSON.parse(localStorage.getItem("object_addresses_"+U.uid)||"[]")[0]||{}).phone||""}catch{}const d=String(ph).replace(/\D/g,"");$("#sub").textContent=(U.email||"").split("@")[0]+(d.length>=8?" | "+d.slice(0,3)+"****"+d.slice(-4):"")};
-onAuthStateChanged(auth,u=>{if(!u){location.replace("account.html?next=settings.html");return}U=u;paint()});
+function paint(){$("#nm").textContent=mask(U.displayName||"회원")+"님";const d=String(prof.phone||"").replace(/\D/g,"");$("#sub").textContent=(U.email||"").split("@")[0]+(d.length>=8?" | "+d.slice(0,3)+"****"+d.slice(-4):"")}
+const tg=(k,l,d,def)=>'<label class="tg"><span><b>'+l+'</b><small>'+d+'</small></span><input type="checkbox" data-pref="'+k+'"'+((P[k]??def)?" checked":"")+'><i></i></label>';
+const open=(title,html,bind)=>{const p=document.createElement("div");p.className="pg";p.innerHTML='<div class="hd"><button class="bk" type="button">←</button><b>'+title+'</b></div><div class="pb">'+html+'</div>';document.body.append(p);p.querySelector(".bk").onclick=()=>p.remove();p.addEventListener("change",e=>{const k=e.target.dataset.pref;if(k)savePref(k,e.target.checked)});if(bind)bind(p)};
+const pages={
+info:()=>open("회원정보 수정",'<div class="fld"><label>연락처</label><input id="phone" inputmode="tel" value="'+esc(prof.phone||"")+'" placeholder="010-0000-0000"></div><p class="hint">현재 데모 계정은 이메일 주소 변경을 지원하지 않아. 연락처는 이 기기와 회원 프로필에 저장돼.</p><button class="pbtn" id="save">저장</button>',p=>p.querySelector("#save").onclick=async()=>{const phone=p.querySelector("#phone").value.trim(),digits=phone.replace(/\D/g,"");if(phone&&(digits.length<9||digits.length>11))return alert("연락처를 확인해 줘.");try{await saveProfile({phone});paint();toast("저장했어요")}catch{alert("저장에 실패했어.")}}),
+profile:()=>open("프로필 수정",'<div class="fld"><label>닉네임</label><input id="nick" maxlength="12" value="'+esc(U.displayName||"")+'"></div><div class="fld"><label>피부타입</label><select id="skin">'+["선택 안 함","건성","지성","복합성","민감성"].map(x=>'<option'+((prof.skinType||"선택 안 함")===x?" selected":"")+'>'+x+'</option>').join("")+'</select></div><button class="pbtn" id="save">저장</button>',p=>p.querySelector("#save").onclick=async()=>{const n=p.querySelector("#nick").value.trim();if(!n)return alert("닉네임을 입력해 줘.");try{await updateProfile(U,{displayName:n});U={...U,displayName:n};await saveProfile({skinType:p.querySelector("#skin").value});paint();toast("저장했어요")}catch{alert("저장에 실패했어.")}}),
+pw:()=>open("비밀번호 변경",'<p class="hint">현재 쇼핑몰 로그인은 브라우저에 저장되는 데모 계정 방식이야. 실제 비밀번호를 발급하거나 검증하지 않아서 비밀번호 변경 및 재설정 메일은 지원하지 않아.</p>'),
+login:()=>open("로그인 설정",'<p class="hint">현재는 이메일 주소를 식별자로 사용하는 로컬 데모 로그인 방식이야. 자동 로그인, Google 등 외부 계정 연결, 다른 기기 세션 관리는 아직 지원하지 않아.</p><div class="li"><span>로그인 계정<small>'+esc(U.email||"")+'</small></span><em>현재 계정</em></div>'),
+device:()=>{const ua=navigator.userAgent,os=/iPhone|iPad/.test(ua)?"iOS":/Android/.test(ua)?"Android":/Windows/.test(ua)?"Windows":/Mac/.test(ua)?"macOS":"기타",br=/Edg/.test(ua)?"Edge":/CriOS|Chrome/.test(ua)?"Chrome":/Safari/.test(ua)?"Safari":"브라우저";open("로그인 알림 및 기기 관리",'<div class="li"><span>'+os+' · '+br+'<small>현재 접속 중인 기기</small></span><em>현재 기기</em></div><p class="hint" style="margin-top:14px">데모 로그인은 서버 세션을 사용하지 않아 다른 기기 목록이나 원격 로그아웃 상태를 확인할 수 없어.</p>')},
+noti:()=>open("알림 설정",tg("nOrder","주문·배송 알림","주문 상태 변경 알림 설정",true)+tg("nEvent","혜택·이벤트 알림","쿠폰, 가챠, 쿠지 관련 알림 설정",false)+tg("nNight","야간 알림 허용","밤 9시~오전 8시 알림 설정",false)+'<div class="li" style="margin-top:8px"><span>브라우저 알림 권한<small id="np"></small></span></div><button class="pbtn line" id="ask">브라우저 알림 허용</button>',p=>{const status=()=>p.querySelector("#np").textContent=("Notification"in window?({granted:"허용됨",denied:"거부됨",default:"미설정"}[Notification.permission]):"지원 안 함");status();p.querySelector("#ask").onclick=async()=>{if(!("Notification"in window))return alert("이 브라우저는 알림을 지원하지 않아.");const v=await Notification.requestPermission();status();toast(v==="granted"?"알림을 허용했어":"허용되지 않았어")}}),
+loc:()=>open("위치권한 설정",'<div class="li"><span>브라우저 위치 권한<small id="ls">확인 중</small></span></div><button class="pbtn" id="ask">위치권한 요청</button><p class="hint" style="margin-top:14px">이미 거부했다면 브라우저의 사이트 설정에서 직접 허용해야 해.</p>',p=>{const status=async()=>{try{const r=await navigator.permissions.query({name:"geolocation"});p.querySelector("#ls").textContent=({granted:"허용됨",denied:"거부됨",prompt:"미설정"}[r.state]||r.state)}catch{p.querySelector("#ls").textContent="확인 불가"}};status();p.querySelector("#ask").onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(()=>{toast("위치권한을 허용했어");status()},()=>{toast("허용되지 않았어");status()}):alert("위치 기능을 지원하지 않아.")}),
+ad:()=>open("맞춤형 광고 설정",tg("adOn","맞춤형 광고","관심 상품 기반 광고 표시 설정",false)+'<p class="hint" style="margin-top:14px">이 설정은 선호값으로 저장돼. 실제 광고 노출 시스템과는 아직 연결되지 않았어.</p>'),
+oss:()=>open("오픈소스 라이선스",'<div class="li"><span>Firebase JS SDK<small>Apache License 2.0</small></span></div><div class="li"><span>Pretendard<small>SIL Open Font License 1.1</small></span></div>')
+};
+onAuthStateChanged(auth,async u=>{if(!u){location.replace("account.html?next=settings.html");return}U=u;prof=read(uk(),{});P=read(pk(),{});try{const {getDoc}=await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js");const s=await getDoc(doc(db,"shoppingmall_users",u.uid));if(s.exists()){prof={...s.data(),...prof};P={...s.data().prefs,...P}}}catch{}paint()});
 $("#back").onclick=()=>history.length>1?history.back():location.href="mypage.html";
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b||!U)return;const a=b.dataset.a;
- if(a==="soon"||a==="info")alert("준비 중이에요.");
- if(a==="profile"){const v=prompt("새 닉네임을 입력해 주세요",U.displayName||"");if(v&&v.trim()){try{await updateProfile(U,{displayName:v.trim()});U={...U,displayName:v.trim()};paint();alert("닉네임이 변경됐어요.")}catch{alert("변경에 실패했어요.")}}}
- if(a==="pw")alert("현재 데모 로그인은 비밀번호를 저장하거나 이메일 인증을 처리하지 않아 비밀번호 변경을 지원하지 않아요.");
- if(a==="cache"&&confirm("이 기기의 캐시 데이터를 삭제할까요?")){sessionStorage.clear();try{if("caches" in window){for(const k of await caches.keys())await caches.delete(k)}}catch{}alert("캐시 삭제를 요청했어요.")};
- if(a==="out"&&confirm("현재 데모 계정의 로컬 프로필을 삭제하고 로그아웃할까요? 서버 주문기록 등은 별도로 삭제되지 않아요.")){try{const p=JSON.parse(localStorage.getItem("object_local_profiles")||"{}");delete p[U.email];localStorage.setItem("object_local_profiles",JSON.stringify(p));localStorage.removeItem("object_addresses_"+U.uid);await signOut(auth);location.href="./"}catch{alert("처리하지 못했어요.")}}
-});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b||!U)return;const a=b.dataset.a;if(pages[a])return pages[a]();if(a==="ver")return toast("버전 3.61.0");if(a==="cache"&&confirm("이 기기의 캐시 데이터를 삭제할까?")){sessionStorage.clear();try{for(const k of await caches.keys())await caches.delete(k)}catch{}toast("캐시를 삭제했어")}if(a==="out"&&confirm("로그아웃할까?")){await signOut(auth);location.replace("account.html") }});
 </script></body></html>
