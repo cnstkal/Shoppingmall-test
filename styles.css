@@ -750,3 +750,34 @@ body[data-page="admin"]{width:100%;max-width:100vw;overflow-x:hidden}
 .pm-two>label{min-width:0;display:flex;flex-direction:column}
 .pm-two input[type=date],.pm-two input[type=number],.pm-two input[type=text],.pm-two select{width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block}
 .pm-two input[type=date]{min-height:48px;padding:0 10px;font-size:16px}
+
+/* 메인 히어로 슬라이더 */
+.hero-banner.hs-on{display:block;position:relative;padding:0;min-height:0;background:#eee;overflow:hidden}
+.hs-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.hs-track::-webkit-scrollbar{display:none}
+.hs-slide{flex:0 0 100%;scroll-snap-align:start;position:relative;display:block;aspect-ratio:16/7;max-height:420px;width:100%}
+.hs-slide img{width:100%;height:100%;object-fit:cover;display:block}
+.hs-cap{position:absolute;left:0;right:0;bottom:0;padding:28px 20px 34px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.5))}
+.hs-cap h2{margin:0 0 4px;font-size:clamp(20px,3.4vw,34px);font-weight:800;letter-spacing:-.03em}
+.hs-cap p{margin:0;font-size:clamp(13px,1.6vw,16px);opacity:.92}
+.hs-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:rgba(0,0,0,.38);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.hs-prev{left:10px}.hs-next{right:10px}
+.hs-dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}
+.hs-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);cursor:pointer}
+.hs-dots i.on{background:#fff;width:18px;border-radius:4px}
+@media(max-width:700px){.hs-slide{aspect-ratio:4/3}.hs-nav{display:none}}
+
+/* 관리자 히어로 목록 */
+.hero-form{display:grid;gap:10px}
+.hero-pv{max-width:100%;max-height:160px;border-radius:10px}
+.hero-item{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.hero-item>img{width:96px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+.hero-meta{display:grid;gap:4px;min-width:0}.hero-meta small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-btns{display:flex;flex-wrap:wrap;gap:6px}
+
+/* PC: 상품 카드 작게, 한 줄에 4~5개 */
+@media(min-width:1024px){
+.product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:28px 18px;max-width:1160px;margin-left:auto;margin-right:auto}
+.cat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 18px;max-width:1160px;margin:0 auto;padding:6px 20px 100px}
+}
+@media(min-width:1500px){.cat-grid{grid-template-columns:repeat(5,minmax(0,1fr));max-width:1320px}}
