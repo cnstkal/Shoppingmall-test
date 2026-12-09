@@ -66,7 +66,15 @@ if (sel && form) {
     if (t === "gacha") return { id: "p" + (i + 1), name: v("name").trim(), rarity: "N", shape: SHAPES[i % SHAPES.length], color: COLORS[i % COLORS.length], image, weight: Number(v("weight")) || 0, quantity, remaining, drawnCount: Math.max(0, quantity - remaining), desc: v("desc").trim() };
     return { id: v("tier").trim() || String(i + 1), tier: v("tier").trim(), name: v("name").trim(), description: v("description").trim(), image, quantity, remaining };
   }
-  const missing = r => { const has = r.querySelector('[data-f="file"]').files[0] || r.querySelector('[data-f="image"]').value; return !r.querySelector('[data-f="name"]').value.trim() || !has || !(Number(r.querySelector('[data-f="quantity"]').value) > 0); };
+  const missingFields = r => {
+    const name = r.querySelector('[data-f="name"]')?.value?.trim() || "";
+    const file = r.querySelector('[data-f="file"]')?.files?.[0];
+    const savedImage = r.querySelector('[data-f="image"]')?.value?.trim() || "";
+    const previewImage = r.querySelector(".pl-pv img")?.getAttribute("src") || "";
+    const quantity = Number(r.querySelector('[data-f="quantity"]')?.value);
+    return { name: !name, image: !(file || savedImage || previewImage), quantity: !(quantity >= 1) };
+  };
+  const missing = r => Object.values(missingFields(r)).some(Boolean);
 
   form.addEventListener("submit", async e => {
     const t = sel.value; if (t !== "gacha" && t !== "kuji") return;
@@ -74,8 +82,17 @@ if (sel && form) {
     e.preventDefault(); e.stopImmediatePropagation();
     const rowEls = [...box.querySelectorAll("#plRows .pl-row")], last = $("#plLast");
     if (!rowEls.length) return alert("경품을 한 개 이상 등록해 주세요.");
-    if (rowEls.some(missing)) return alert("모든 경품에 이름, 사진, 수량(1 이상)을 넣어주세요.");
-    if (t === "kuji" && (!last || missing(last))) return alert("라스트원상의 이름, 사진, 수량을 넣어주세요.");
+    const invalidRows = rowEls.map((row,index)=>({row,index,fields:missingFields(row)})).filter(x=>Object.values(x.fields).some(Boolean));
+    if (invalidRows.length) {
+      const first = invalidRows[0], tier = first.row.querySelector('[data-f="tier"]')?.value || (first.index+1)+"번째 경품";
+      const absent = [first.fields.name?"이름":"",first.fields.image?"사진":"",first.fields.quantity?"수량(1 이상)":""] .filter(Boolean).join("·");
+      return alert(tier+"에 "+absent+" 입력이 빠졌어. 해당 경품을 확인해 주세요.");
+    }
+    if (t === "kuji" && (!last || missing(last))) {
+      const fields = last ? missingFields(last) : {name:true,image:true,quantity:true};
+      const absent = [fields.name?"이름":"",fields.image?"사진":"",fields.quantity?"수량(1 이상)":""] .filter(Boolean).join("·");
+      return alert("라스트원상에 "+absent+" 입력이 빠졌어. 라스트원상 항목을 확인해 주세요.");
+    }
     const btn = e.submitter, label = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = "사진 업로드 중..."; }
     try {
       const price = Number($("#pSalePrice")?.value) || Number($("#pPrice").value) || 0;
