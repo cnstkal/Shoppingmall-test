@@ -1,7 +1,57 @@
 import{db}from"./firebase.js";import{collection,onSnapshot,getDocs}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-if(document.querySelector("#catalogProducts")&&new URLSearchParams(location.search).get("type")!=="wish"){
-const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const type=new URLSearchParams(location.search).get("type")||"normal";const cfg={normal:{title:"일반 상품",desc:"문구, 키링, 패션잡화와 생활소품을 만나보세요."},gacha:{title:"가챠",desc:"다양한 캡슐 토이와 랜덤 굿즈를 확인해 보세요."},kuji:{title:"쿠지",desc:"경품 라인업을 확인하고 원하는 쿠지에 참여해 보세요."},wish:{title:"찜한 상품",desc:"마음에 담아 둔 상품이에요."}}[type]||{title:"일반 상품",desc:""};$("#catalogTitle").textContent=new URLSearchParams(location.search).get("q")?"검색 결과":cfg.title;$("#catalogDescription").textContent=cfg.desc;document.querySelector('[data-tab="'+type+'"]')?.classList.add("active");const money=n=>Number(n||0).toLocaleString("ko-KR")+"원";function card(p){const image=p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'">':'<span class="art-placeholder"><svg viewBox="0 0 160 160"><rect x="18" y="18" width="124" height="124" rx="22" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="80" cy="68" r="25" fill="none" stroke="currentColor" stroke-width="3"/></svg></span>';const n=Number(p.stock??0),stockLabel=n<=0?"품절":"";const url=type==="kuji"?"kuji.html":type==="gacha"?"gacha-play.html":"product.html?id="+encodeURIComponent(p.id);return'<article class="product-card"><a href="'+url+'"><div class="product-image">'+image+'</div><div class="product-info"><h3>'+esc(p.name)+'</h3><p>'+esc(p.desc||"")+'</p><div class="product-price">'+money(p.salePrice||p.price)+'</div><p class="catalog-note">'+(stockLabel?'<span class="catalog-stock soldout">품절</span>':'')+'</p></div></a></article>'}const wl=(()=>{try{return JSON.parse(localStorage.getItem("object_wishlist"))||[]}catch{return[]}})().map(String),qs=(new URLSearchParams(location.search).get("q")||"").trim().toLowerCase();onSnapshot(collection(db,"shoppingmall_products"),snap=>{const items=snap.docs.map(d=>({...d.data(),id:d.id})).filter(p=>{const g=p.category==="가챠"||p.type==="gacha",k=p.category==="쿠지"||p.type==="kuji";if(type==="wish")return wl.includes(String(p.id));return type==="gacha"?g:type==="kuji"?k:!g&&!k}).filter(p=>!p.endDate||p.endDate>=new Date().toISOString().slice(0,10)).filter(p=>!qs||(p.name+" "+(p.desc||"")).toLowerCase().includes(qs));const feat=!qs&&(type==="gacha"||type==="kuji")?'<article class="product-card"><a href="'+(type==="gacha"?"gacha-play.html":"kuji.html")+'"><div class="product-image"><span class="art-placeholder">'+(type==="gacha"?"CAPSULE":"KUJI")+'</span></div><div class="product-info"><h3>'+(type==="gacha"?"OBJECT 캡슐 뽑기":"벚꽃 문구점 쿠지 (테스트)")+'</h3><p>'+(type==="gacha"?"캡슐을 돌려 랜덤 굿즈를 뽑아보세요":"티켓을 골라 경품에 도전하세요")+'</p><div class="product-price">'+(type==="gacha"?"티켓 1장 / 1회":"3,000원 / 1회")+'</div></div></a></article>':"";$("#catalogProducts").innerHTML=(feat+items.map(card).join(""))||'<p class="empty-state">'+(type==="wish"?"찜한 상품이 없어요.":qs?"검색 결과가 없어요.":"등록된 상품이 없습니다.")+'</p>'},e=>{$("#catalogProducts").innerHTML='<p class="empty-state">상품을 불러오지 못했습니다.</p>';console.error(e)});
+if(document.querySelector("#catRoot")){
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>Number(n||0).toLocaleString("ko-KR")+"원";
+const rd=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
+const P=new URLSearchParams(location.search),type=P.get("type"),cat=P.get("cat")||"",q=(P.get("q")||"").trim().toLowerCase(),isList=P.has("type")||P.has("q");
+const GROUPS=[{key:"normal",name:"일반 상품"},{key:"gacha",name:"가챠"},{key:"kuji",name:"쿠지"}];
+const today=()=>new Date().toISOString().slice(0,10);
+const grp=p=>p.category==="가챠"||p.type==="gacha"?"gacha":p.category==="쿠지"||p.type==="kuji"?"kuji":"normal";
+const sub=p=>grp(p)==="normal"?(p.category||"기타"):(p.theme||"");
+const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
+const url=(t,c)=>"categories.html?type="+t+(c?"&cat="+encodeURIComponent(c):"");
+const SORT={popular:(a,b)=>Number(b.sold||0)-Number(a.sold||0),new:(a,b)=>Number(b.createdAt||b.id||0)-Number(a.createdAt||a.id||0),low:(a,b)=>price(a)-price(b),high:(a,b)=>price(b)-price(a)};
+let live=[],shown=[],sel=sessionStorage.getItem("cat_sel")||"normal",brand="",sort="popular",wl=rd("object_wishlist",[]).map(String);
+const cc=rd("object_cart",[]).reduce((s,x)=>s+Number(x.qty||0),0);if(cc){$("#catCartCount").hidden=false;$("#catCartCount").textContent=cc}
+$("#browseView").hidden=isList;$("#listView").hidden=!isList;
+$("#catBack").onclick=()=>isList?(history.length>1?history.back():location.href="categories.html"):(location.href="./");
+$("#catSearch").onclick=()=>document.querySelector("#siteSearchBtn")?.click();
+$("#catTitle").onclick=()=>{if($("#catCaret").hidden)return;const open=$("#catDrop").hidden;$("#catDrop").hidden=!open;$("#catTitle").classList.toggle("open",open)};
+$("#fBrand").onchange=e=>{brand=e.target.value;drawGrid()};
+$("#fSort").onchange=e=>{sort=e.target.value;drawGrid()};
+function renderBrowse(){
+ $("#catLeft").innerHTML=GROUPS.map(g=>'<button type="button" data-g="'+g.key+'" class="'+(g.key===sel?"on":"")+'">'+g.name+'</button>').join("");
+ const items=live.filter(p=>grp(p)===sel),subs=[...new Set(items.map(sub).filter(Boolean))],g=GROUPS.find(x=>x.key===sel),thumb=items.find(p=>p.image)?.image;
+ $("#catRight").innerHTML='<a class="cat-group-head" href="'+url(sel)+'"><span class="cat-thumb">'+(thumb?'<img src="'+esc(thumb)+'" alt="">':'')+'</span>'+g.name+' ›</a><div class="cat-sub"><a href="'+url(sel)+'">전체</a>'+subs.map(s=>'<a href="'+url(sel,s)+'">'+esc(s)+'</a>').join("")+'</div>';
 }
+function renderList(){
+ const t=type||"normal",special=type==="wish"||!!q;
+ const base=live.filter(p=>type==="wish"?wl.includes(String(p.id)):q?(p.name+" "+(p.desc||"")).toLowerCase().includes(q):grp(p)===t);
+ const subs=special?[]:[...new Set(base.map(sub).filter(Boolean))],cur=subs.includes(cat)?cat:"",gname=(GROUPS.find(g=>g.key===t)||GROUPS[0]).name;
+ $("#catTitleText").textContent=q?"검색 결과":type==="wish"?"찜한 상품":gname;
+ $("#catCaret").hidden=!subs.length;$("#catTabs").hidden=!subs.length;
+ const links=[["","전체"],...subs.map(s=>[s,s])],html=links.map(([v,l])=>'<a class="'+(v===cur?"on":"")+'" href="'+url(t,v)+'">'+esc(l)+'</a>').join("");
+ $("#catTabs").innerHTML=html;$("#catDrop").innerHTML=html;$("#catTabs .on")?.scrollIntoView({inline:"center",block:"nearest"});
+ const brands=[...new Set(base.map(p=>p.brand).filter(Boolean))];
+ $("#fBrand").hidden=!brands.length;$("#fBrand").innerHTML='<option value="">브랜드</option>'+brands.map(b=>'<option>'+esc(b)+'</option>').join("");$("#fBrand").value=brand;
+ drawGrid(base.filter(p=>!cur||sub(p)===cur));
+}
+function drawGrid(items){
+ if(items)shown=items;
+ const list=shown.filter(p=>!brand||p.brand===brand).sort(SORT[sort]);
+ $("#catCount").textContent="총 "+list.length+"개";
+ $("#catGrid").innerHTML=list.length?list.map(card).join(""):'<p class="empty-state">'+(type==="wish"?"찜한 상품이 없어요.":q?"검색 결과가 없어요.":"등록된 상품이 없습니다.")+'</p>';
+}
+function card(p){
+ const pr=price(p),off=pr<Number(p.price)?Math.round((1-pr/Number(p.price))*100):0,g=grp(p),n=Number(p.stock??0),href=g==="kuji"?"kuji.html":g==="gacha"?"gacha-play.html":"product.html?id="+encodeURIComponent(p.id);
+ return'<article class="cg-card"><a href="'+href+'"><div class="cg-img">'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'" loading="lazy">':'')+(g==="normal"&&n<=0?'<em class="cg-sold">품절</em>':'')+'</div><h3>'+esc(p.name)+'</h3>'+(off?'<del>'+money(p.price)+'</del>':'')+'<div class="cg-price">'+(off?'<b class="cg-off">'+off+'%</b> ':'')+money(pr)+'</div>'+(g==="normal"&&n>0&&n<=5?'<span class="cg-tag">품절 임박 · '+n+'개</span>':'')+'</a><button type="button" class="cg-wish'+(wl.includes(String(p.id))?" on":"")+'" data-wish="'+esc(p.id)+'" aria-label="찜"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M20.5 8.8c0 5.1-8.5 11-8.5 11s-8.5-5.9-8.5-11A4.5 4.5 0 0 1 12 6.2a4.5 4.5 0 0 1 8.5 2.6Z"/></svg></button></article>';
+}
+document.addEventListener("click",e=>{
+ const w=e.target.closest("[data-wish]");if(w){const id=w.dataset.wish;wl=wl.includes(id)?wl.filter(x=>x!==id):[...wl,id];localStorage.setItem("object_wishlist",JSON.stringify(wl));w.classList.toggle("on");if(type==="wish")renderList()}
+ const g=e.target.closest("[data-g]");if(g){sel=g.dataset.g;sessionStorage.setItem("cat_sel",sel);renderBrowse()}
+});
+onSnapshot(collection(db,"shoppingmall_products"),snap=>{live=snap.docs.map(d=>({...d.data(),id:d.id})).filter(p=>!p.endDate||p.endDate>=today());isList?renderList():renderBrowse()},e=>{console.error(e);($("#catGrid")||$("#catRight")).innerHTML='<p class="empty-state">상품을 불러오지 못했습니다.</p>'});
+}
+
 if(document.querySelector("#campaignProducts")){
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),won=n=>Number(n||0).toLocaleString("ko-KR")+"원";
 let products=[],type=new URLSearchParams(location.search).get("type")||"new",filter="";
