@@ -3,9 +3,9 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const accessToken = process.env.AI_SIM_ACCESS_TOKEN;
   if (!accessToken || req.headers["x-simulator-token"] !== accessToken) return res.status(401).json({ error: "시뮬레이터 인증이 필요합니다." });
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return res.status(503).json({ error: "GEMINI_API_KEY 환경변수가 설정되지 않았습니다." });
   const body = req.body || {};
+  const key = String(body.apiKey || process.env.GEMINI_API_KEY || "").trim();
+  if (!key) return res.status(400).json({ error: "관리자 페이지에 Gemini API 키를 입력해주세요." });
   const customer = body.customer || {};
   const products = Array.isArray(body.availableProducts) ? body.availableProducts.slice(0, 20) : [];
   const stage = String(body.stage || "shopping");
