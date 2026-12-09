@@ -1,5 +1,5 @@
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
-:root{--ink:#17182b;--muted:#5f6278;--line:#e2e4ee;--soft:#f4f5fa;--blue:#2740c9;--yellow:#ffd338;--red:#c93434;--line-strong:var(--line-strong);--star:var(--star);--scrim:var(--scrim)}
+:root{--ink:#17182b;--muted:#5f6278;--line:#e2e4ee;--soft:#f4f5fa;--blue:#2740c9;--yellow:#ffd338;--red:#c93434;--line-strong:#c9ccdb;--star:#f5a800;--scrim:#0f102299}
 *{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth;scroll-padding-top:80px}
 body{margin:0;background:#fff;color:var(--ink);font:15px/1.6 'Pretendard Variable',Pretendard,-apple-system,'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:break-word}
 a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}button:disabled{opacity:.4;cursor:default}
