@@ -3,7 +3,7 @@
 <div class="pm-body"><input type="hidden" id="editId">
 <section class="pm-sec"><h3>기본 정보</h3>
 <label>상품명<input id="pName" required placeholder="상품명을 입력하세요"></label>
-<label>카테고리 (직접 입력 가능 · 가챠/쿠지는 그대로 입력)<input id="pCategory" list="catList" required placeholder="예: 문구"><datalist id="catList"><option value="가챠"><option value="쿠지"><option value="키링"><option value="문구"><option value="패션잡화"><option value="생활소품"><option value="기타"></datalist></label>
+<div class="pm-two"><label>장르 (예: 리락쿠마, 치이카와)<input id="pGenre" list="genreList" placeholder="예: 치이카와"><datalist id="genreList"><option value="리락쿠마"><option value="치이카와"><option value="산리오"><option value="스누피"><option value="디즈니"><option value="기타"></datalist></label><label>상품 종류 (예: 인형, 피규어, 팬시)<input id="pCategory" list="catList" required placeholder="예: 인형"><datalist id="catList"><option value="인형"><option value="피규어"><option value="팬시"><option value="문구"><option value="키링"><option value="생활소품"><option value="패션잡화"><option value="가챠"><option value="쿠지"><option value="기타"></datalist></label></div>
 <label>상품 설명<textarea id="pDesc" rows="3" placeholder="상품을 소개해주세요"></textarea></label></section>
 <section class="pm-sec"><h3>가격 · 재고</h3>
 <div class="pm-two"><label>정가 (원)<input id="pPrice" required type="number" inputmode="numeric" min="0" placeholder="0"></label><label>할인가 (원)<input id="pSalePrice" type="number" inputmode="numeric" min="0" placeholder="미적용"></label></div>
