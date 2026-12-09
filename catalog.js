@@ -6,17 +6,19 @@ const P=new URLSearchParams(location.search),type=P.get("type"),cat=P.get("cat")
 const GROUPS=[{key:"normal",name:"일반 상품"},{key:"gacha",name:"가챠"},{key:"kuji",name:"쿠지"}];
 const today=()=>new Date().toISOString().slice(0,10);
 const grp=p=>p.category==="가챠"||p.type==="gacha"?"gacha":p.category==="쿠지"||p.type==="kuji"?"kuji":"normal";
-const sub=p=>grp(p)==="normal"?(p.category||"기타"):(p.theme||"");
+const sub=p=>grp(p)==="normal"?(p.genre||"기타"):(p.theme||"");
 const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
 const url=(t,c)=>"categories.html?type="+t+(c?"&cat="+encodeURIComponent(c):"");
 const SORT={popular:(a,b)=>Number(b.sold||0)-Number(a.sold||0),new:(a,b)=>Number(b.createdAt||b.id||0)-Number(a.createdAt||a.id||0),low:(a,b)=>price(a)-price(b),high:(a,b)=>price(b)-price(a)};
-let live=[],shown=[],sel=sessionStorage.getItem("cat_sel")||"normal",brand="",sort="popular",wl=rd("object_wishlist",[]).map(String);
+let live=[],shown=[],sel=sessionStorage.getItem("cat_sel")||"normal",brand="",genre="",productKind="",sort="popular",wl=rd("object_wishlist",[]).map(String);
 const cc=rd("object_cart",[]).reduce((s,x)=>s+Number(x.qty||0),0);if(cc){$("#catCartCount").hidden=false;$("#catCartCount").textContent=cc}
 $("#browseView").hidden=isList;$("#listView").hidden=!isList;
 $("#catBack").onclick=()=>isList?(history.length>1?history.back():location.href="categories.html"):(location.href="./");
 $("#catSearch").onclick=()=>document.querySelector("#siteSearchBtn")?.click();
 $("#catTitle").onclick=()=>{if($("#catCaret").hidden)return;const open=$("#catDrop").hidden;$("#catDrop").hidden=!open;$("#catTitle").classList.toggle("open",open)};
 $("#fBrand").onchange=e=>{brand=e.target.value;drawGrid()};
+$("#fGenre").onchange=e=>{genre=e.target.value;drawGrid()};
+$("#fProduct").onchange=e=>{productKind=e.target.value;drawGrid()};
 $("#fSort").onchange=e=>{sort=e.target.value;drawGrid()};
 function renderBrowse(){
  $("#catLeft").innerHTML=GROUPS.map(g=>'<button type="button" data-g="'+g.key+'" class="'+(g.key===sel?"on":"")+'">'+g.name+'</button>').join("");
@@ -31,13 +33,15 @@ function renderList(){
  $("#catCaret").hidden=!subs.length;$("#catTabs").hidden=!subs.length;
  const links=[["","전체"],...subs.map(s=>[s,s])],html=links.map(([v,l])=>'<a class="'+(v===cur?"on":"")+'" href="'+url(t,v)+'">'+esc(l)+'</a>').join("");
  $("#catTabs").innerHTML=html;$("#catDrop").innerHTML=html;$("#catTabs .on")?.scrollIntoView({inline:"center",block:"nearest"});
- const brands=[...new Set(base.map(p=>p.brand).filter(Boolean))];
- $("#fBrand").hidden=!brands.length;$("#fBrand").innerHTML='<option value="">브랜드</option>'+brands.map(b=>'<option>'+esc(b)+'</option>').join("");$("#fBrand").value=brand;
- drawGrid(base.filter(p=>!cur||sub(p)===cur));
+ const genres=[...new Set(base.map(p=>p.genre).filter(Boolean))],kinds=[...new Set(base.map(p=>p.category).filter(Boolean))],brands=[...new Set(base.map(p=>p.brand).filter(Boolean))];
+ $("#fGenre").hidden=!genres.length;$("#fGenre").innerHTML='<option value="">전체 장르</option>'+genres.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");$("#fGenre").value=genre;
+ $("#fProduct").hidden=!kinds.length;$("#fProduct").innerHTML='<option value="">전체 상품</option>'+kinds.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");$("#fProduct").value=productKind;
+ $("#fBrand").hidden=!brands.length;$("#fBrand").innerHTML='<option value="">브랜드</option>'+brands.map(b=>'<option value="'+esc(b)+'">'+esc(b)+'</option>').join("");$("#fBrand").value=brand;
+ drawGrid(base.filter(p=>(!cur||sub(p)===cur)&&(!genre||!p.genre||p.genre===genre)&&(!productKind||p.category===productKind)));
 }
 function drawGrid(items){
  if(items)shown=items;
- const list=shown.filter(p=>!brand||p.brand===brand).sort(SORT[sort]);
+ const list=shown.filter(p=>(!brand||p.brand===brand)&&(!genre||!p.genre||p.genre===genre)&&(!productKind||p.category===productKind)).sort(SORT[sort]);
  $("#catCount").textContent="총 "+list.length+"개";
  $("#catGrid").innerHTML=list.length?list.map(card).join(""):'<p class="empty-state">'+(type==="wish"?"찜한 상품이 없어요.":q?"검색 결과가 없어요.":"등록된 상품이 없습니다.")+'</p>';
 }
