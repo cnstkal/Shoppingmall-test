@@ -1,4 +1,4 @@
-import { db, auth } from "./firebase.js";
+import { db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),won=n=>Number(n||0).toLocaleString("ko-KR")+"원";
@@ -11,15 +11,6 @@ async function init(){
  try{
   const snap=await getDoc(doc(db,"shoppingmall_products",String(id)));if(!snap.exists()){root.textContent="상품을 찾을 수 없습니다.";return}
   let p={...snap.data(),id:snap.id};
-  if(p.adultOnly||p.type==="adult"){
-    const uid=auth.currentUser?.uid;
-    if(!uid){root.innerHTML='<section class="adult-gate"><h2>성인 전용 상품</h2><p>로그인 후 본인인증을 완료해야 볼 수 있어요.</p><a class="dark-button" href="login.html?return='+encodeURIComponent(location.href)+'">로그인하기</a></section>';return}
-    const key="object_adult_verified_"+uid;
-    if(localStorage.getItem(key)!=="1"){
-      root.innerHTML='<section class="adult-gate"><h2>19세 이상 본인인증</h2><p>성인 전용 상품이에요. 본인인증을 완료해 주세요.</p><button type="button" id="adultVerify" class="dark-button">본인인증하기</button><p class="adult-note">실제 신원 확인이나 외부 인증기관 연결은 없는 테스트용 인증이에요.</p></section>';
-      $("#adultVerify").onclick=()=>{const birth=prompt("생년월일 8자리를 입력해 주세요. (예: 20000101)");if(!birth||!/^\\d{8}$/.test(birth)){alert("생년월일 8자리를 입력해 주세요.");return}const y=Number(birth.slice(0,4)),m=Number(birth.slice(4,6)),d=Number(birth.slice(6,8)),now=new Date(),age=now.getFullYear()-y-((now.getMonth()+1<m)||(now.getMonth()+1===m&&now.getDate()<d)?1:0);if(m<1||m>12||d<1||d>31||age<19){alert("만 19세 이상만 이용할 수 있어요.");return}localStorage.setItem(key,"1");location.reload()};return;
-    }
-  }
   const recent=localGet("object_recent",[]).map(String).filter(x=>x!==String(snap.id));recent.unshift(String(snap.id));localSet("object_recent",recent.slice(0,50));onSnapshot(doc(db,"shoppingmall_products",String(id)),live=>{if(!live.exists())return;p={...live.data(),id:live.id};refreshLiveStock()},err=>console.error("stock listener",err));document.title=p.name+" · OBJECT CAPSULE CLUB";$("#detailCategory").textContent=p.category||"GOODS";
   const options=(p.options||[]).length?"":(p.options||[]).map((o,i)=>'<label>'+esc(o.name)+'<select data-opt="'+i+'">'+(o.values||[]).map(v=>'<option>'+esc(v)+'</option>').join("")+'</select></label>').join("");
   const wish=localGet("object_wishlist",[]).includes(String(id)),saleOpensAt=()=>p.type==="limited"&&p.saleOpenAt?new Date(p.saleOpenAt).getTime():0,limitedClosed=()=>!!saleOpensAt()&&Date.now()<saleOpensAt();
