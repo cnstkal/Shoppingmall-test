@@ -595,42 +595,47 @@ html,body,main,.account-shell,.mypage-main,.product-detail-page,.ct-page{animati
 /* 히어로 모서리 */
 .hero-banner{border-radius:0!important}
 
-/* 찜 페이지 */
+/* 찜 페이지 (사이트 공통 톤) */
 .ws-head,.ws-tabs,.ws-filter,.ws-grid{letter-spacing:-.02em}
-.ws-head{display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 20px;background:#f5f5f5}
+.ws-head{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;height:56px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line)}
 .ws-title{display:flex;align-items:center;gap:12px}
-.ws-title button{font-size:21px;font-weight:700;color:#9a9a9a}
-.ws-title button.on{color:#111}
-.ws-title i{width:1px;height:14px;background:#d4d4d4}
-.ws-ico{display:flex;align-items:center;gap:22px}
-.ws-ico button,.ws-ico a{position:relative;display:flex;color:#111}
-.ws-ico svg{width:30px;height:30px}
-.ws-ico b{position:absolute;top:-8px;right:-10px;min-width:20px;height:20px;border-radius:10px;background:#2b4eea;color:#fff;font-size:12px;line-height:20px;text-align:center}
-.ws-tabs{display:flex;padding:0 20px;background:#f5f5f5}
-.ws-tabs button{padding:16px 0 12px;font-size:18px;font-weight:700;border-bottom:3px solid #111}
-.ws-filter{display:flex;align-items:center;gap:14px;padding:14px 16px;background:#f5f5f5;font-size:15px;color:#777}
-.ws-sw{position:relative;display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:400;color:#777;white-space:nowrap}
+.ws-title button{font-size:20px;font-weight:800;color:#a3a7bd}
+.ws-title button.on{color:var(--ink)}
+.ws-title i{width:1px;height:12px;background:var(--line)}
+.ws-ico{display:flex;align-items:center;gap:18px}
+.ws-ico button,.ws-ico a{position:relative;display:flex;color:var(--ink)}
+.ws-ico svg{width:24px;height:24px}
+.ws-ico b{position:absolute;top:-7px;right:-10px;min-width:20px;border-radius:10px;background:var(--yellow);color:var(--ink);font-size:12px;line-height:20px;text-align:center}
+.ws-tabs{padding:0 20px;background:#fff}
+.ws-tabs button{padding:14px 0 10px;font-size:15px;font-weight:800;border-bottom:2px solid var(--ink)}
+.ws-tabs em{font-style:normal;color:var(--blue)}
+.ws-filter{display:flex;align-items:center;gap:14px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.ws-sw{position:relative;display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
 .ws-sw input{position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0}
-.ws-sw span{position:relative;width:40px;height:24px;border-radius:12px;background:#d9d9d9}
-.ws-sw span::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff}
-.ws-sw input:checked+span{background:#111}
+.ws-sw span{position:relative;width:38px;height:22px;border-radius:11px;background:var(--line)}
+.ws-sw span::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.ws-sw input:checked+span{background:var(--blue)}
 .ws-sw input:checked+span::after{left:18px}
-.ws-filter select{width:auto;margin-left:auto;padding:0 2px;border:0;background:none;font-size:15px;color:#777}
-.ws-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #eee;padding-bottom:20px}
-.ws-card{padding-bottom:22px}
+.ws-sw:has(input:checked){color:var(--ink)}
+.ws-filter select{width:auto;margin-left:auto;padding:6px 30px 6px 12px;border:1px solid var(--line);border-radius:20px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%2317182b' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/12px;-webkit-appearance:none;appearance:none;font-size:13px;font-weight:600;color:var(--ink)}
+.ws-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 10px;padding:20px 16px}
+.ws-card{min-width:0}
 .ws-top{position:relative}
-.ws-img{position:relative;aspect-ratio:1/1.15;background:#f7f7f7;display:grid;place-items:center;overflow:hidden}
+.ws-img{position:relative;aspect-ratio:1;border-radius:12px;background:var(--soft);display:grid;place-items:center;overflow:hidden}
 .ws-img img{width:100%;height:100%;object-fit:cover}
-.ws-ph{width:50%;color:#b8bccc}.ws-ph svg{width:100%}
-.ws-img em{position:absolute;left:8px;bottom:8px;padding:3px 8px;background:#d33030;color:#fff;font-size:12px;font-style:normal;font-weight:700}
-.ws-heart{position:absolute;right:8px;bottom:8px;display:flex;color:#e5322d}
-.ws-heart svg{width:28px;height:28px}
-.ws-info{display:block;padding:14px 10px 0}
-.ws-info b{display:block;font-size:15px}
-.ws-info p{margin:4px 0 8px;font-size:15px;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.ws-price{font-size:17px;font-weight:700}
-.ws-price span{margin-right:5px;color:#d33030}
-.ws-tag{display:inline-block;margin-top:8px;padding:3px 8px;border-radius:3px;background:#f0f0f0;color:#777;font-size:13px;font-style:normal}
+.ws-ph{width:50%;color:#a3a7bd}.ws-ph svg{width:100%}
+.ws-img em{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:5px;background:#fff;color:var(--ink);font-size:11px;font-style:normal;font-weight:700}
+.ws-heart{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;color:var(--red)}
+.ws-heart svg{width:18px;height:18px}
+.ws-info{display:block;padding-top:10px}
+.ws-info small{display:block;font-size:12px}
+.ws-info h3{margin:2px 0 6px;font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ws-price del{display:block;color:var(--muted);font-size:12px}
+.ws-price b{font-size:15px;font-weight:800}
+.ws-price span{margin-right:3px;color:var(--red)}
+.ws-tag{display:block;margin-top:6px;font-size:12px;font-style:normal;font-weight:600}
+.ws-tag.low{color:#c56b32}
+.ws-tag.out{color:#b44b55}
 
 /* 상품 목록 */
 .pl,#productModal{letter-spacing:-.02em}
