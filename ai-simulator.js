@@ -30,7 +30,7 @@ panel.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:10000;width
 panel.innerHTML = `
   <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:15px">✦ 자율형 AI 고객 시뮬레이터</strong><button id="aiMin" style="background:#333;color:#fff;border:0;border-radius:8px;padding:4px 9px">접기</button></header>
   <div id="aiBody">
-    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>
+    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">AI 시뮬레이터 접속 토큰</label><input id="aiToken" type="password" autocomplete="off" placeholder="Vercel 환경변수 AI_SIM_ACCESS_TOKEN" style="box-sizing:border-box;width:100%;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white">
     <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
@@ -82,7 +82,7 @@ function chooseProduct(c){
 }
 async function askGemini(customer,product,stage){
  try{
-  const response=await fetch("/api/ai-customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+  const token=$("#aiToken").value.trim();\n  if(!token)return null;\n  const response=await fetch("/api/ai-customer",{method:"POST",headers:{"Content-Type":"application/json","x-simulator-token":token},body:JSON.stringify({
    customer:{name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0},
    product:product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null,
    stage,availableProducts:state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock}))
@@ -121,7 +121,7 @@ async function createOrder(c,p,decision){
  if(!failed){await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;c.favoriteProductIds=[...new Set([...(c.favoriteProductIds||[]),String(p.id)])];log("💳 "+c.name+" "+p.name+" "+money(total)+" 구매");}
  else{state.stats.failures++;log("⚠️ "+c.name+" 결제 실패 · "+p.name);}
  await recordActivity(c,failed?"payment_failed":"purchase",{orderId:ref.id,productId:String(p.id),total:failed?0:total});
- await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,favoriteProductIds:c.favoriteProductIds,lastVisit:Date.now(),visits:(c.visits||0)+1,memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
+ await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,favoriteProductIds:c.favoriteProductIds,lastVisit:Date.now(),memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
  if(!failed&&chance(.22)){const review=await askGemini(c,p,"review");await writeReview(c,p,false,review||{});}
 }
 async function visit(){
