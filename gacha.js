@@ -1,5 +1,5 @@
 import { auth, db } from "./firebase.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged } from "./localauth.js";
 import { doc, getDoc, setDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 let prizes=[
  {id:"p1",name:"핑크 토끼 캡슐",rarity:"SSR",shape:"rabbit",color:"#f5b7cf",weight:2,desc:"반짝이는 핑크 토끼 피규어",quantity:5,remaining:5},
