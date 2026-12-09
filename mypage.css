@@ -61,3 +61,5 @@ body{background:#fff}#mp{max-width:640px;margin:0 auto;padding-bottom:90px;color
 @media(min-width:1024px){.mypage-main,.mp-pb{padding-left:0!important;padding-right:0!important}}
 
 @media(min-width:1024px){.mypage-main,.mp-pb,#mp{padding-left:0!important;padding-right:0!important}#mp{box-sizing:border-box;width:100%!important;max-width:1160px!important;margin:0 auto!important;padding:0 48px!important}}
+
+@media(min-width:1024px){.mp-panel{top:64px!important;bottom:0!important;left:50%!important;right:auto!important;width:100%!important;max-width:1160px!important;transform:translateX(-50%);box-sizing:border-box;padding:0 48px}.cs-sec{max-width:1160px;margin-left:auto!important;margin-right:auto!important;padding-left:48px;padding-right:48px;box-sizing:border-box}}
