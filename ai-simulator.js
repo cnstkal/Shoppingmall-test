@@ -198,7 +198,7 @@ async function tick(){
 $("#aiStart").onclick=async()=>{
  if(state.running){state.running=false;clearTimeout(state.timer);clearInterval(state.weatherTimer);log("영업 종료");render();return;}
  $("#aiStart").disabled=true;
- try{await loadData();if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
+ try{await loadData();await refreshWeather();if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
  ensureRealDay();
  state.running=true;log("현실 시간 동기화 시작 · 하루 50~100명");render();tick();state.weatherTimer=setInterval(refreshWeather,30*60*1000);
  }catch(e){log("초기화 실패: "+e.message);}finally{$("#aiStart").disabled=false;render();}
