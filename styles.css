@@ -268,3 +268,9 @@ body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bo
 .qa-bottom button{min-height:48px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-weight:700}
 .qa-bottom [type=submit]{border-color:var(--ink);background:var(--ink);color:#fff}
 .qa-bottom [type=submit]:disabled{border-color:var(--soft);background:var(--soft);color:#b4b6c4}
+.qa .qa-detail{margin:16px -20px -16px;padding:20px;background:var(--soft)}
+.qa .qa-detail p{margin:0}
+.qa .qa-detail .qa-product{margin-bottom:10px;color:var(--muted)}
+.qa .qa-reply{margin-top:20px;padding:20px 0 0;border-top:1px solid var(--line);border-radius:0;background:none;font-size:14px}
+.qa .qa-reply p{margin:12px 0}
+.qa-reply time{color:var(--muted);font-size:13px}
