@@ -88,3 +88,24 @@
 .kuji-last-banner{grid-column:1/-1;text-align:center;font-weight:900;font-size:13px;padding:9px;border-radius:4px;background:#2a0a0a;color:#ffd54a;animation:kPulse .6s infinite alternate}
 .kuji-ticket-grid.lastone .kuji-ticket{animation:kShuf .7s var(--d,0s) cubic-bezier(.2,.8,.3,1.2) backwards,kGlow 1s .9s infinite alternate}
 @keyframes kGlow{from{box-shadow:0 0 4px #ffd54a55}to{box-shadow:0 0 14px 3px #ffd54a}}
+
+/* 건너뛰기 */
+.kuji-tear-actions .kuji-skip{background:transparent;color:#bbb;border:1px solid #666}
+/* 드래그 뜯기 */
+.kuji-paper-cover{touch-action:none;user-select:none;cursor:grab}
+.kuji-paper-cover:after{transform:translate(calc(var(--p,0)*60px),calc(var(--p,0)*-26px)) rotate(calc(var(--p,0)*32deg));transition:transform .25s}
+.kuji-paper-cover:before{transform:rotateX(calc(var(--p,0)*-18deg));transition:transform .25s}
+.kuji-paper-cover.dragging:before,.kuji-paper-cover.dragging:after{transition:none}
+@keyframes kStrip{0%{transform:translate(calc(var(--p,0)*60px),calc(var(--p,0)*-26px)) rotate(calc(var(--p,0)*32deg))}100%{transform:translate(110px,-90px) rotate(55deg);opacity:0}}
+@keyframes kFlap{0%{transform:rotateX(calc(var(--p,0)*-18deg))}100%{transform:rotateX(-115deg) translateY(-10px);opacity:0}}
+/* 경품 상세 팝업 */
+.kuji-prize-card{cursor:pointer;transition:transform .15s}.kuji-prize-card:hover{transform:translateY(-3px)}
+.kuji-detail{position:fixed;inset:0;z-index:140;background:#000a;display:grid;place-items:center;padding:16px}
+.kuji-detail-card{position:relative;width:min(420px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;padding:18px;animation:kPop .3s}
+.kuji-detail-x{position:absolute;right:10px;top:6px;font-size:28px;z-index:1;width:36px;height:36px}
+.kuji-detail-img{height:240px;background:#f1efeb;border-radius:10px;overflow:hidden;display:grid;place-items:center;margin-bottom:14px}
+.kuji-detail-img img{width:100%;height:100%;object-fit:contain}.kuji-detail-img .kuji-prize-placeholder{width:60%;height:60%}
+.kuji-detail-card h2{margin:4px 0 6px;font-size:22px}.kuji-detail-card p{font-size:13px;color:#666;margin:0}
+.kuji-detail .kuji-eyebrow{color:#b58a5b}
+.kuji-detail-info{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid #eee;font-size:12px;color:#777}
+.kuji-detail-info b{display:block;font-size:16px;color:#222;margin-top:3px}
