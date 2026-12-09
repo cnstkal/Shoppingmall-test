@@ -81,18 +81,6 @@ if (sel && form) {
     if (ok) { ok = false; return; }
     e.preventDefault(); e.stopImmediatePropagation();
     const rowEls = [...box.querySelectorAll("#plRows .pl-row")], last = $("#plLast");
-    if (!rowEls.length) return alert("경품을 한 개 이상 등록해 주세요.");
-    const invalidRows = rowEls.map((row,index)=>({row,index,fields:missingFields(row)})).filter(x=>Object.values(x.fields).some(Boolean));
-    if (invalidRows.length) {
-      const first = invalidRows[0], tier = first.row.querySelector('[data-f="tier"]')?.value || (first.index+1)+"번째 경품";
-      const absent = [first.fields.name?"이름":"",first.fields.image?"사진":"",first.fields.quantity?"수량(1 이상)":""] .filter(Boolean).join("·");
-      return alert(tier+"에 "+absent+" 입력이 빠졌어. 해당 경품을 확인해 주세요.");
-    }
-    if (t === "kuji" && (!last || missing(last))) {
-      const fields = last ? missingFields(last) : {name:true,image:true,quantity:true};
-      const absent = [fields.name?"이름":"",fields.image?"사진":"",fields.quantity?"수량(1 이상)":""] .filter(Boolean).join("·");
-      return alert("라스트원상에 "+absent+" 입력이 빠졌어. 라스트원상 항목을 확인해 주세요.");
-    }
     const btn = e.submitter, label = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = "사진 업로드 중..."; }
     try {
       const price = Number($("#pSalePrice")?.value) || Number($("#pPrice").value) || 0;
