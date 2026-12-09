@@ -326,3 +326,6 @@ body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bo
 .ct-bar .dark-button{min-height:52px;background:var(--ink)}
 .ct-bar .dark-button:disabled{opacity:.35}
 .ct-empty{display:grid;justify-items:center;gap:16px;padding:100px 20px;color:var(--muted)}
+
+/* 상품 상세 구매 버튼 너비 균등 */
+.pd-buybar>#detailAddToCart,.pd-buybar>#detailBuy{flex:1;min-width:0;width:0}
