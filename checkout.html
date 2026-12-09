@@ -1,14 +1,36 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><title>주문서 · OBJECT</title><link rel="stylesheet" href="styles.css?v=202612091310"><link rel="stylesheet" href="checkout.css"></head>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><title>주문/결제 · OBJECT</title><link rel="stylesheet" href="styles.css?v=202612091320"><link rel="stylesheet" href="checkout.css?v=202612091330"></head>
 <body data-page="checkout">
-<header class="site-header"><a class="wordmark" href="./">OBJECT</a><nav class="main-nav"><a href="./">쇼핑 계속하기</a></nav><div class="header-actions"><a href="mypage.html" data-member-link>마이페이지</a></div></header>
-<main class="checkout-page"><div class="checkout-heading"><p class="checkout-kicker">ORDER / CHECKOUT</p><h1>주문서 작성</h1><p>주문 정보를 확인하고 테스트 주문을 완료해 줘.</p></div>
+<header class="pd-header checkout-top"><a href="cart.html" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></a><h1>주문/결제</h1><a class="push" href="./" aria-label="홈"><svg viewBox="0 0 24 24"><path d="M4 10 12 3l8 7v11H4zM12 21v-5"/></svg></a></header>
+<main class="checkout-page">
 <form id="checkoutForm" class="checkout-layout">
 <div class="checkout-main">
-<section class="checkout-section"><div class="checkout-section-title"><span>01</span><h2>주문 상품</h2></div><div id="checkoutItems"></div></section>
-<section class="checkout-section"><div class="checkout-section-title"><span>02</span><h2>배송 정보</h2></div><div class="checkout-fields"><label>받는 사람<input name="customerName" required autocomplete="name"></label><label>연락처<input name="phone" required autocomplete="tel" placeholder="010-0000-0000"></label><div class="checkout-address-row"><label>우편번호<input name="postcode" required></label><label>기본 주소<input name="address" required></label></div><label>상세 주소<input name="addressDetail" required></label><label>배송 요청사항<textarea name="memo" rows="2" placeholder="배송 시 요청사항 (선택)"></textarea></label></div></section>
-<section class="checkout-section"><div class="checkout-section-title"><span>03</span><h2>할인 및 적립금</h2></div><label>쿠폰<select name="coupon"><option value="">쿠폰 선택 안 함</option></select></label><p id="couponHint" class="form-note">사용 가능한 일반 쇼핑몰 쿠폰만 표시돼.</p><label>사용할 적립금<input name="usePoints" type="number" min="0" step="1" value="0"></label><p id="pointsHint" class="form-note"></p></section>
-<section class="checkout-section"><div class="checkout-section-title"><span>04</span><h2>결제 방법</h2></div><label>결제 수단<select name="paymentMethod"><option value="virtual_card">가상 카드 결제</option><option value="virtual_account">가상 계좌 이체</option><option value="bank_transfer">무통장 입금 (테스트)</option></select></label><label>테스트 결과<select name="paymentResult"><option value="success">성공</option><option value="failed">실패</option></select></label><p class="form-note">실제 결제는 발생하지 않는 가상 결제 시뮬레이션이야.</p></section>
+<section class="checkout-section delivery-section"><div class="checkout-section-title"><h2>배송지</h2><button type="button" id="addressChange" class="text-action">변경</button></div><div class="checkout-address-display"><b id="addressRecipient">받는 사람을 입력해 주세요.</b><span class="default-address">기본 배송지</span><p id="addressText">배송지 주소를 입력해 주세요.</p><p id="addressPhone"></p></div><div class="checkout-fields checkout-address-fields">
+<label>받는 사람<input name="customerName" required autocomplete="name" placeholder="받는 사람 이름"></label><label>연락처<input name="phone" required autocomplete="tel" placeholder="010-0000-0000"></label>
+<div class="checkout-address-row"><label>우편번호<input name="postcode" required placeholder="우편번호"></label><label>기본 주소<input name="address" required placeholder="주소"></label></div><label>상세 주소<input name="addressDetail" required placeholder="상세 주소를 입력해 주세요."></label>
+</div></section>
+<section class="checkout-section"><div class="checkout-section-title"><h2>배송 요청사항</h2><span class="section-chevron">⌄</span></div><p class="checkout-helper">배송 메시지를 선택해 주세요.</p><label><select name="memoSelect" id="memoSelect"><option value="">배송 시 요청사항 선택</option><option>문 앞에 놓아주세요.</option><option>경비실에 맡겨주세요.</option><option>배송 전에 연락해 주세요.</option><option value="직접 입력">직접 입력</option></select></label><textarea name="memo" id="deliveryMemo" rows="2" placeholder="배송 요청사항을 입력해 주세요." hidden></textarea></section>
+<section class="checkout-section"><div class="checkout-section-title"><h2>주문상품</h2><button type="button" class="section-toggle" data-toggle="checkoutItems">⌄</button></div><div id="checkoutItems"></div></section>
+<section class="checkout-section"><div class="checkout-section-title"><h2>쿠폰할인</h2><span class="section-chevron">⌄</span></div><div class="coupon-line"><label class="coupon-select-label">쿠폰<select name="coupon"><option value="">보유 쿠폰 선택</option></select></label><b id="couponValue">0원</b></div><p id="couponHint" class="form-note">사용 가능한 쿠폰을 선택해 주세요.</p></section>
+<section class="checkout-section"><div class="checkout-section-title"><h2>포인트/적립금</h2><span class="point-balance" id="pointsBalance">0P</span></div><div class="point-entry"><input name="usePoints" type="number" min="0" step="1" value="0" placeholder="사용할 포인트"><button type="button" id="useAllPoints">전액사용</button></div><p id="pointsHint" class="form-note"></p></section>
+<section class="checkout-section payment-section"><div class="checkout-section-title"><h2>결제수단</h2><button type="button" class="text-action" id="paymentNotice">유의사항</button></div>
+<div class="payment-group"><h3>간편결제</h3><div class="payment-grid">
+<label class="payment-choice"><input type="radio" name="paymentMethod" value="naver_pay" checked><span>네이버페이</span></label>
+<label class="payment-choice"><input type="radio" name="paymentMethod" value="kakao_pay"><span>카카오페이</span></label>
+<label class="payment-choice"><input type="radio" name="paymentMethod" value="toss_pay"><span>토스페이</span></label>
+<label class="payment-choice"><input type="radio" name="paymentMethod" value="payco"><span>PAYCO</span></label>
+</div></div>
+<div class="payment-group"><h3>일반결제</h3><div class="payment-grid">
+<label class="payment-choice"><input type="radio" name="paymentMethod" value="credit_card"><span>신용카드</span></label>
+<label class="payment-choice"><input type="radio" name="paymentMethod" value="virtual_account"><span>계좌이체</span></label>
+<label class="payment-choice"><input type="radio" name="paymentMethod" value="mobile"><span>휴대폰결제</span></label>
+<label class="payment-choice"><input type="radio" name="paymentMethod" value="bank_transfer"><span>무통장입금</span></label>
+</div></div>
+<div class="test-result-row"><label>테스트 결제 결과<select name="paymentResult"><option value="success">결제 성공</option><option value="failed">결제 실패</option></select></label><p>실제 결제는 발생하지 않는 가상 결제 시뮬레이션입니다.</p></div>
+</section>
 </div>
-<aside class="checkout-aside"><h2>결제 금액</h2><div id="checkoutSummary"></div><button class="dark-button full" id="submitOrder" type="submit">테스트 주문 접수</button><a class="checkout-back" href="./">장바구니로 돌아가기</a><p class="form-note">데모 쇼핑몰 · 실제 결제 및 배송 없음</p></aside>
-</form></main><div class="toast" id="toast"></div><script type="module" src="checkout.js?v=202612091310"></script></body></html>
+<aside class="checkout-aside"><h2>최종 결제금액</h2><div id="checkoutSummary"></div><button class="dark-button full" id="submitOrder" type="submit">결제하기</button><p class="form-note">본 쇼핑몰은 테스트용으로 실제 결제 및 배송이 진행되지 않습니다.</p></aside>
+</form>
+</main>
+<dialog id="addressDialog" class="address-dialog"><div class="address-dialog-head"><h2>배송지 변경</h2><button type="button" id="addressDialogClose" aria-label="닫기">×</button></div><div id="savedAddressList"></div></dialog>
+<div class="toast" id="toast"></div><script type="module" src="checkout.js?v=202612091330"></script></body></html>
