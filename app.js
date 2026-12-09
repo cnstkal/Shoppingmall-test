@@ -105,7 +105,10 @@ function setupProductTaxonomy(p){
  fill("pGenre",genres);
  const refreshCategories=(preferred="")=>{
   const genre=productTaxonomyValue("pGenre");
-  const categories=[...new Set(products.filter(x=>!genre||String(x.genre||"").trim()===genre).map(x=>String(x.category||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko"));
+  const allCategories=[...new Set(products.map(x=>String(x.category||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko"));
+  const genreCategories=[...new Set(products.filter(x=>String(x.genre||"").trim()===genre).map(x=>String(x.category||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko"));
+  // 새 장르처럼 아직 연결된 상품 종류가 없으면 기존 종류 전체를 보여줘서 재입력하지 않게 함
+  const categories=genre&&!genreCategories.length?allCategories:(!genre?allCategories:genreCategories);
   fill("pCategory",categories);
   const cat=$("#pCategory"),input=$("#pCategoryNew"),v=String(preferred||"");
   if(v&&[...cat.options].some(o=>o.value===v)){cat.value=v;input.hidden=true;input.required=false;input.value="";}
