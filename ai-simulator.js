@@ -30,7 +30,7 @@ panel.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:10000;width
 panel.innerHTML = `
   <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:15px">✦ 자율형 AI 고객 시뮬레이터</strong><button id="aiMin" style="background:#333;color:#fff;border:0;border-radius:8px;padding:4px 9px">접기</button></header>
   <div id="aiBody">
-    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키</label><div style="display:flex;gap:6px"><input id="aiGeminiKey" type="password" autocomplete="off" placeholder="AIza..." style="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white"><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 11px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">이 브라우저에 저장돼. 공용 기기에서는 사용하지 마.</p><label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">AI 시뮬레이터 접속 토큰</label><input id="aiToken" type="password" autocomplete="off" placeholder="Vercel 환경변수 AI_SIM_ACCESS_TOKEN" style="box-sizing:border-box;width:100%;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white">
+    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키</label><div style="display:flex;gap:6px"><input id="aiGeminiKey" type="password" autocomplete="off" placeholder="AIza..." style="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white"><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 11px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">이 브라우저에 저장돼. 공용 기기에서는 사용하지 마.</p>
     <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
@@ -109,10 +109,25 @@ function chooseProduct(c){
 }
 async function askGemini(customer,product,stage){
  try{
-  const token=$("#aiToken").value.trim();
   const apiKey=$("#aiGeminiKey").value.trim();
-  if(!token||!apiKey)return null;
-  const response=await fetch("/api/ai-customer",{method:"POST",headers:{"Content-Type":"application/json","x-simulator-token":token},body:JSON.stringify({apiKey,
+  if(!apiKey)return null;
+  const model="gemini-2.5-flash";
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{parts:[{text:[
+   "너는 한국 온라인 굿즈 쇼핑몰을 실제 사람처럼 이용하는 가상 고객 에이전트야.",
+   "고객 프로필과 최근 기억을 바탕으로 이번 방문에서 자연스럽고 일관된 행동 하나를 결정해.",
+   "반드시 JSON 객체 하나만 반환해. 마크다운이나 설명은 쓰지 마.",
+   "허용 action: purchase, cart, leave, browse, question, review, payment_failed.",
+   "구매 가능 여부는 예산, 상품 가격, 성격, 이전 구매 기억을 고려해. 항상 구매하지 말고 현실적인 확률로 결정해.",
+   "question/review일 때는 자연스러운 한국어 구어체 한두 문장으로 message를 작성해. 과장된 광고 문구는 금지.",
+   "날씨 효과는 구매 행동에 반영해. 비 오는 날에는 평소보다 구매·장바구니 선택을 약 30%p 더 적극적으로 하고, 맑고 쨍쨍한 날에는 구매·장바구니 선택을 약 15%p 줄여.",
+   "quantity는 1~3 정수, rating은 1~5 정수로 반환해.",
+   "JSON 형식: {\\"action\\":\\"purchase\\",\\"quantity\\":1,\\"rating\\":5,\\"message\\":\\"\\",\\"reason\\":\\"\\"}",
+   "stage: "+stage,
+   "today weather: "+JSON.stringify({label:state.weather.label,effect:state.weather.effect,temperature:state.weather.temperature,precipitation:state.weather.precipitation,precipitationProbability:state.weather.probability}),
+   "customer: "+JSON.stringify({name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0}),
+   "selected product: "+JSON.stringify(product),
+   "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock})))
+  ].join("\\n")}] }],generationConfig:{temperature:0.85,responseMimeType:"application/json"}});
    customer:{name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0},
    product:product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null,
    stage,weather:{label:state.weather.label,effect:state.weather.effect,temperature:state.weather.temperature,precipitation:state.weather.precipitation,precipitationProbability:state.weather.probability},availableProducts:state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock}))
