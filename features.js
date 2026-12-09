@@ -71,7 +71,7 @@ function showPopup(){
 
 function mountAdmin(){
   const nav=$(".admin-sidebar nav"), main=$("#adminContent");if(!nav||!main)return;
-  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["stock","재입고 알림"],["kujiLog","쿠지 당첨 기록"],["claims","취소·교환·반품"]];
+  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["kujiLog","쿠지 당첨 기록"],["claims","취소·교환·반품"]];
   entries.forEach(([key,label])=>{const a=document.createElement("a");a.href="#"+key;a.dataset.extraView=key;a.textContent=label;nav.appendChild(a)});
   const panel=document.createElement("section");panel.id="extraAdminPanel";panel.hidden=true;main.after(panel);
   nav.addEventListener("click",e=>{const a=e.target.closest("[data-extra-view]");if(!a)return;e.preventDefault();extraView=a.dataset.extraView;nav.querySelectorAll("a").forEach(x=>x.classList.toggle("selected",x===a));main.hidden=true;panel.hidden=false;renderExtra()});
@@ -87,9 +87,6 @@ async function renderExtra(){
   }else if(extraView==="analytics"){
     const valid=orders.filter(o=>!["취소","환불 완료"].includes(o.status)),sales=valid.reduce((s,o)=>s+Number(o.total||0),0),qty={};valid.forEach(o=>(o.items||[]).forEach(i=>qty[i.name]=(qty[i.name]||0)+Number(i.qty||0)));
     panel.innerHTML='<div class="stat-grid"><div class="stat-card"><span>전체 주문</span><strong>'+orders.length+'건</strong></div><div class="stat-card"><span>유효 주문액</span><strong>'+won(sales)+'</strong></div><div class="stat-card"><span>평균 주문액</span><strong>'+won(valid.length?sales/valid.length:0)+'</strong></div><div class="stat-card"><span>취소 요청</span><strong>'+orders.filter(o=>o.cancelRequested).length+'건</strong></div></div><div class="panel"><h3>상품별 판매량</h3><table class="admin-table"><thead><tr><th>상품</th><th>판매량</th><th>현재 재고</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+Number(qty[p.name]||0)+'개</td><td>'+Number(p.stock||0)+'개</td></tr>').join("")+'</tbody></table></div>';
-  }else if(extraView==="stock"){
-    panel.innerHTML='<div class="panel"><h3>재입고 알림 신청 ('+restocks.length+')</h3><table class="admin-table"><thead><tr><th>상품</th><th>연락처</th><th>신청일</th><th>상태</th><th></th></tr></thead><tbody>'+restocks.map(r=>'<tr><td>'+esc(r.productName)+'</td><td>'+esc(r.phone)+'</td><td>'+new Date(r.createdAt||0).toLocaleDateString("ko-KR")+'</td><td>'+esc(r.status)+'</td><td><button class="small-btn" data-restock="'+esc(r.id)+'">처리 완료</button></td></tr>').join("")+'</tbody></table></div>';
-    panel.querySelectorAll("[data-restock]").forEach(b=>b.onclick=()=>updateDoc(doc(db,"shoppingmall_restock",b.dataset.restock),{status:"처리 완료"}));
   }else if(extraView==="promotions"){
     panel.innerHTML='<div class="panel"><h3>팝업 / 기획전 등록</h3><form id="extraPromoForm"><label>제목<input name="title" required></label><label>내용<textarea name="text" required></textarea></label><label>노출 유형<select name="kind"><option value="popup">접속 팝업</option><option value="banner">메인 배너</option><option value="notice">공지사항</option></select></label><button class="primary-btn">등록하기</button></form><p class="form-note">팝업은 방문 세션당 한 번 표시돼요.</p></div>';
     $("#extraPromoForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await addDoc(collection(db,"shoppingmall_notices"),{title:f.get("title"),text:f.get("text"),kind:f.get("kind"),active:true,createdAt:Date.now()});e.target.reset();alert("등록했어요.")};
