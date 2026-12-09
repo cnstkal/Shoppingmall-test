@@ -1,0 +1,167 @@
+import { db } from "./firebase.js";
+import { collection, getDocs, getDoc, addDoc, updateDoc, doc, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const $ = (s) => panel.querySelector(s);
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const chance = p => Math.random()<p;
+const money = n => Number(n||0).toLocaleString("ko-KR")+"원";
+const dayMs = 86400000;
+const surnames = "김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민".split("");
+const given = ["서윤","민지","지우","하늘","수아","예은","유나","지안","도윤","하린","시우","나연","현우","은채","채원","유찬","소율","준호","태양","다은","재민","세린","민서","건우"];
+const personas = [
+  {type:"취향 수집가",job:"대학생",budget:35000,patience:0.85,impulse:0.25,price:0.8,interests:["문구","키링","생활소품"]},
+  {type:"충동 구매형",job:"직장인",budget:90000,patience:0.25,impulse:0.9,price:0.3,interests:["패션잡화","키링","가챠"]},
+  {type:"가격 비교형",job:"대학생",budget:22000,patience:0.9,impulse:0.15,price:0.95,interests:["문구","생활소품"]},
+  {type:"선물 구매형",job:"회사원",budget:75000,patience:0.6,impulse:0.65,price:0.45,interests:["생활소품","패션잡화"]},
+  {type:"랜덤박스 수집가",job:"프리랜서",budget:60000,patience:0.4,impulse:0.8,price:0.4,interests:["가챠","쿠지","키링"]},
+  {type:"미니멀 소비형",job:"대학원생",budget:30000,patience:0.95,impulse:0.1,price:0.85,interests:["문구","생활소품"]},
+  {type:"단골 VIP",job:"디자이너",budget:150000,patience:0.8,impulse:0.7,price:0.2,interests:["문구","패션잡화","생활소품"]},
+  {type:"후기 꼼꼼형",job:"사무직",budget:45000,patience:0.9,impulse:0.35,price:0.65,interests:["문구","키링","생활소품"]},
+  {type:"새벽 쇼핑형",job:"교대 근무자",budget:50000,patience:0.45,impulse:0.6,price:0.5,interests:["패션잡화","가챠"]},
+  {type:"대량 구매형",job:"소품샵 운영자",budget:250000,patience:0.75,impulse:0.55,price:0.35,interests:["문구","생활소품","패션잡화"]}
+];
+const PAY = ["가상 카드 결제","카카오페이","네이버페이","토스페이","계좌이체","PAYCO"];
+const state = {running:false,timer:null,products:[],coupons:[],customers:[],clock:0,dayKey:"",dailyTarget:0,dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},speed:120,aiCalls:0,logs:[]};
+
+const panel = document.createElement("section");
+panel.id = "autonomousAiPanel";
+panel.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:10000;width:min(370px,calc(100vw - 28px));max-height:75vh;overflow:auto;background:#171717;color:#fff;border:1px solid #444;border-radius:16px;padding:14px;font:13px/1.55 system-ui;box-shadow:0 8px 32px #0005";
+panel.innerHTML = `
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:15px">✦ 자율형 AI 고객 시뮬레이터</strong><button id="aiMin" style="background:#333;color:#fff;border:0;border-radius:8px;padding:4px 9px">접기</button></header>
+  <div id="aiBody">
+    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>
+    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
+    <div style="display:flex;gap:7px;margin-top:10px">
+      <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
+      <select id="aiSpeed" style="background:#fff;color:#111;border:0;border-radius:8px;padding:7px"><option value="30">30배</option><option value="120" selected>120배</option><option value="300">300배</option></select>
+    </div>
+    <p style="font-size:11px;color:#999;margin:8px 0">하루 50~100명 · 가상 주문 · 가상 배송지 · 실결제 없음</p>
+    <div id="aiLog" style="max-height:190px;overflow:auto;border-top:1px solid #444;margin-top:8px;padding-top:8px;color:#ddd"></div>
+  </div>`;
+document.body.appendChild(panel);
+$("#aiMin").onclick=()=>{const b=$("#aiBody");b.hidden=!b.hidden;$("#aiMin").textContent=b.hidden?"펼치기":"접기";panel.style.width=b.hidden?"auto":"min(370px,calc(100vw - 28px))"};
+const log = message => { const entry={at:state.clock||Date.now(),message};state.logs.unshift(entry);state.logs=state.logs.slice(0,40);const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").prepend(el);while($("#aiLog").children.length>35)$("#aiLog").lastChild.remove(); };
+function render(){
+ $("#aiStatus").textContent=state.running?"● 자율 영업 중":"○ 영업 대기";
+ $("#aiStats").innerHTML="오늘 방문 <b>"+state.dailyCount+"/"+state.dailyTarget+"</b>명 · 누적 방문 "+state.stats.visits+"<br>주문 "+state.stats.orders+"건 · 장바구니 "+state.stats.carts+"건 · 이탈 "+state.stats.abandoned+"건<br>매출 <b>"+money(state.stats.sales)+"</b> · 문의 "+state.stats.questions+" · 후기 "+state.stats.reviews+"<br>Gemini 호출 "+state.aiCalls+"회";
+ $("#aiStart").textContent=state.running?"영업 종료":"시뮬레이션 시작";
+}
+async function loadData(){
+ const [ps,cs,us]=await Promise.all([
+  getDocs(collection(db,"shoppingmall_products")),getDocs(collection(db,"shoppingmall_coupons")),
+  getDocs(collection(db,"shoppingmall_ai_customers"))
+ ]);
+ state.products=ps.docs.map(d=>({id:d.id,...d.data()}));
+ state.coupons=cs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false);
+ state.customers=us.docs.map(d=>({id:d.id,...d.data()}));
+}
+function createPersona(){
+ const p=pick(personas),name=pick(surnames)+pick(given);
+ return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:Date.now(),lastVisit:0,simulated:true};
+}
+async function getCustomer(){
+ if(state.customers.length&&chance(0.32)){
+  const c=pick(state.customers);return {...c,isReturning:true};
+ }
+ const c=createPersona(),ref=await addDoc(collection(db,"shoppingmall_ai_customers"),c);c.id=ref.id;state.customers.push(c);return c;
+}
+const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
+function rankProduct(c,p){
+ let score=1;
+ if(c.interests?.includes(p.category)||c.interests?.includes(p.type))score+=3;
+ if((c.favoriteProductIds||[]).includes(String(p.id)))score+=2;
+ const ratio=price(p)/Math.max(1,c.budget||30000);
+ score+=ratio<0.45?2:ratio<0.8?1:ratio>1.5?-3:-1;
+ if(Number(p.stock)<=0)score=-100;
+ return score;
+}
+function chooseProduct(c){
+ const pool=state.products.filter(p=>Number(p.stock)>0&&(!p.endDate||p.endDate>=new Date().toISOString().slice(0,10)));
+ return pool.sort((a,b)=>rankProduct(c,b)-rankProduct(c,a)).slice(0,Math.min(5,pool.length))[0]||null;
+}
+async function askGemini(customer,product,stage){
+ try{
+  const response=await fetch("/api/ai-customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+   customer:{name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0},
+   product:product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null,
+   stage,availableProducts:state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock}))
+  })});
+  if(!response.ok)throw Error("Gemini API 연결 실패");
+  state.aiCalls++;const data=await response.json();return data;
+ }catch(error){console.warn("AI decision fallback:",error);return null;}
+}
+function fallbackDecision(c,p){
+ const affordable=p&&price(p)<=c.budget;
+ const buyChance=Math.max(.08,Math.min(.92,.22+c.impulse*.42+c.patience*.08-(c.priceSensitivity*.18)+(affordable?.18:-.3)));
+ return {action:!p?"browse":chance(buyChance)?"purchase":chance(.5)?"cart":"leave",message:"",quantity:1,rating:chance(.75)?5:4};
+}
+async function recordActivity(c,action,details={}){
+ await addDoc(collection(db,"shoppingmall_ai_activity"),{customerId:c.id,customerName:c.name,persona:c.type,action,details,createdAt:Date.now(),simulated:true});
+}
+async function saveProfile(c,patch){
+ Object.assign(c,patch);if(c.id)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),patch);
+}
+async function writeReview(c,p,question=false,decision={}){
+ const text=String(decision.message||"").slice(0,500)||(question?"재입고 일정과 배송 관련해서 문의드려요.":"포장도 깔끔하고 마음에 들어요. 다음에도 구매할게요!");
+ await addDoc(collection(db,"shoppingmall_reviews"),{title:question?"상품 문의":"구매 후기",option:"",images:[],productId:String(p.id),productName:p.name,type:question?"question":"review",category:question?"상품":"후기",name:c.name,text,rating:question?0:Number(decision.rating||5),image:"",createdAt:Date.now(),status:"미답변",simulated:true,aiCustomerId:c.id});
+ if(question)state.stats.questions++;else state.stats.reviews++;
+ await recordActivity(c,question?"question":"review",{productId:String(p.id),text});
+ log((question?"❓ ":"⭐ ")+c.name+" "+(question?"문의":"후기")+" · "+p.name);
+}
+async function createOrder(c,p,decision){
+ const qty=Math.max(1,Math.min(3,Number(decision.quantity)||1,Number(p.stock)||1));
+ const subtotal=price(p)*qty,coupon=state.coupons.length&&chance(.18)?pick(state.coupons):null;
+ let discount=0;
+ if(coupon){const val=Number(coupon.value||coupon.amount||0);discount=coupon.kind==="percent"?Math.floor(subtotal*val/100):Math.min(subtotal,val);if(coupon.minimumOrder&&subtotal<Number(coupon.minimumOrder))discount=0;if(coupon.maxDiscount)discount=Math.min(discount,Number(coupon.maxDiscount));}
+ const shipping=subtotal-discount>=50000?0:3000,total=subtotal-discount+shipping;
+ const failed=decision.action==="payment_failed"||chance(.025);
+ const order={userId:null,items:[{id:p.id,name:p.name,price:price(p),qty,optionText:"기본",variantKey:"",image:p.image||"",kind:"goods"}],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*.01),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":"결제 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date().toLocaleString("ko-KR"),createdAt:Date.now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,cancelRequested:!failed&&chance(.035)};
+ const ref=await addDoc(collection(db,"shoppingmall_orders"),order);
+ if(!failed){await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;c.favoriteProductIds=[...new Set([...(c.favoriteProductIds||[]),String(p.id)])];log("💳 "+c.name+" "+p.name+" "+money(total)+" 구매");}
+ else{state.stats.failures++;log("⚠️ "+c.name+" 결제 실패 · "+p.name);}
+ await recordActivity(c,failed?"payment_failed":"purchase",{orderId:ref.id,productId:String(p.id),total:failed?0:total});
+ await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,favoriteProductIds:c.favoriteProductIds,lastVisit:Date.now(),visits:(c.visits||0)+1,memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
+ if(!failed&&chance(.22)){const review=await askGemini(c,p,"review");await writeReview(c,p,false,review||{});}
+}
+async function visit(){
+ const c=await getCustomer();state.stats.visits++;state.dailyCount++;
+ const p=chooseProduct(c);await saveProfile(c,{lastVisit:Date.now(),visits:(c.visits||0)+1});
+ await recordActivity(c,"visit",{returning:!!c.isReturning});
+ if(!p){state.stats.abandoned++;log(c.name+" · 둘러볼 상품이 없어 이탈");return;}
+ log((c.isReturning?"↩ ":"👤 ")+c.name+" ("+c.age+"세 "+c.job+" · "+c.type+") 방문");
+ const decision=await askGemini(c,p,"shopping");
+ const d=decision||fallbackDecision(c,p);
+ const action=["purchase","cart","leave","browse","question","review","payment_failed"].includes(d.action)?d.action:fallbackDecision(c,p).action;
+ await recordActivity(c,"view_product",{productId:String(p.id),productName:p.name});
+ if(action==="question"||action==="review"){await writeReview(c,p,action==="question",d);return;}
+ if(action==="leave"||action==="browse"){state.stats.abandoned++;await recordActivity(c,"leave",{productId:String(p.id)});log(c.name+" · "+p.name+" 구경 후 이탈");return;}
+ if(action==="cart"){state.stats.carts++;await recordActivity(c,"add_to_cart",{productId:String(p.id),productName:p.name});log("🛒 "+c.name+" · "+p.name+" 장바구니 담고 이탈");await saveProfile(c,{memory:[...(c.memory||[]),p.name+" 장바구니 보관"].slice(-20)});return;}
+ if(action==="purchase"||action==="payment_failed"){await createOrder(c,p,{...d,action});return;}
+}
+function nextDelay(){
+ const now=new Date(state.clock),key=now.toISOString().slice(0,10);
+ if(key!==state.dayKey){state.dayKey=key;state.dailyCount=0;state.dailyTarget=rand(50,100);log("📅 새 영업일 · 목표 고객 "+state.dailyTarget+"명");}
+ const remaining=Math.max(1,state.dailyTarget-state.dailyCount);
+ const minsLeft=Math.max(1,(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime()-state.clock)/60000);
+ const avg=minsLeft/remaining;
+ const gap=avg*(.35+Math.random()*1.3);
+ state.clock+=gap*60000;
+ return Math.max(1200,Math.min(60000,gap*60000/state.speed));
+}
+async function tick(){
+ if(!state.running)return;
+ if(state.dailyCount>=state.dailyTarget){state.clock=Math.floor(state.clock/dayMs)*dayMs+dayMs+rand(8*3600000,10*3600000);state.dayKey="";}
+ try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
+ render();if(state.running)state.timer=setTimeout(tick,nextDelay());
+}
+$("#aiSpeed").onchange=e=>state.speed=Number(e.target.value);
+$("#aiStart").onclick=async()=>{
+ if(state.running){state.running=false;clearTimeout(state.timer);log("영업 종료");render();return;}
+ $("#aiStart").disabled=true;
+ try{await loadData();if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
+ if(!state.clock)state.clock=Date.now();
+ state.running=true;log("자율형 AI 고객 영업 시작 · 하루 50~100명");render();tick();
+ }catch(e){log("초기화 실패: "+e.message);}finally{$("#aiStart").disabled=false;render();}
+};
+render();
