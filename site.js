@@ -1,5 +1,5 @@
 import { auth } from "./firebase.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged } from "./localauth.js";
 const path = location.pathname.split("/").pop() || "index.html", type = new URLSearchParams(location.search).get("type");
 const icon = n => '<svg class="i ni" width="22" height="22" aria-hidden="true"><use href="icons.svg#i-' + n + '"/></svg>';
 const link = (href, ic, label, on, extra = "") => '<a href="' + href + '"' + (on ? ' aria-current="page"' : "") + extra + '>' + icon(ic) + label + '</a>';
