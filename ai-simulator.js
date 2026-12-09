@@ -50,11 +50,15 @@ function render(){
 async function loadData(){
  const [ps,cs,us,clockSnap]=await Promise.all([
   getDocs(collection(db,"shoppingmall_products")),getDocs(collection(db,"shoppingmall_coupons")),
-  getDocs(collection(db,"shoppingmall_ai_customers"))
+  getDocs(collection(db,"shoppingmall_ai_customers")),getDoc(doc(db,"shoppingmall_ai_clock","current"))
  ]);
  state.products=ps.docs.map(d=>({id:d.id,...d.data()}));
  state.coupons=cs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false);
  state.customers=us.docs.map(d=>({id:d.id,...d.data()}));
+ const today=localDayKey(Date.now());
+ const saved=clockSnap.exists()?clockSnap.data():null;
+ if(saved?.dayKey===today){state.dayKey=today;state.dailyCount=Number(saved.dailyCount)||0;state.dailyTarget=Number(saved.dailyTarget)||rand(50,100);}
+ else{state.dayKey=today;state.dailyCount=0;state.dailyTarget=rand(50,100);await persistClock();}
 }
 function createPersona(){
  const p=pick(personas),name=pick(surnames)+pick(given);
@@ -82,7 +86,9 @@ function chooseProduct(c){
 }
 async function askGemini(customer,product,stage){
  try{
-  const token=$("#aiToken").value.trim();\n  if(!token)return null;\n  const response=await fetch("/api/ai-customer",{method:"POST",headers:{"Content-Type":"application/json","x-simulator-token":token},body:JSON.stringify({
+  const token=$("#aiToken").value.trim();
+  if(!token)return null;
+  const response=await fetch("/api/ai-customer",{method:"POST",headers:{"Content-Type":"application/json","x-simulator-token":token},body:JSON.stringify({
    customer:{name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0},
    product:product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null,
    stage,availableProducts:state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock}))
@@ -172,8 +178,8 @@ $("#aiStart").onclick=async()=>{
  if(state.running){state.running=false;clearTimeout(state.timer);log("영업 종료");render();return;}
  $("#aiStart").disabled=true;
  try{await loadData();if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
- if(!state.clock)state.clock=Date.now();
- state.running=true;log("자율형 AI 고객 영업 시작 · 하루 50~100명");render();tick();
+ ensureRealDay();
+ state.running=true;log("현실 시간 동기화 시작 · 하루 50~100명");render();tick();
  }catch(e){log("초기화 실패: "+e.message);}finally{$("#aiStart").disabled=false;render();}
 };
 render();
