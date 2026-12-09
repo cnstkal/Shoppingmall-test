@@ -73,4 +73,4 @@ $("#bShip").onclick=async()=>{const L=chosen();if(!L.length||!confirm(L.length+"
 $("#bEx").onclick=async()=>{const L=chosen(),sum=L.reduce((s,u)=>s+u.pt,0);if(!L.length||!confirm(L.length+"개를 "+sum.toLocaleString("ko-KR")+"P로 교환할까요?\n교환한 상품은 되돌릴 수 없어요."))return;consume(L,"point");setPts(pts()+sum);const ok=await persist();sel.clear();toast(ok?sum.toLocaleString("ko-KR")+"P가 적립됐어요":"포인트는 이 기기에 저장됐어요. 계정 동기화는 실패했어요.");await load()};
 $("#back").onclick=()=>history.length>1?history.back():location.href="mypage.html";
 onAuthStateChanged(auth,u=>{if(!u){location.replace("account.html?next=collection.html");return}U=u;load()});
-</script><script src="pc-header.js?v=202612091805"></script></body></html>
+</script><script src="pc-header.js?v=202612091815"></script></body></html>
