@@ -8,7 +8,7 @@ const deepest = re => {
   let hit = null;
   document.querySelectorAll("body *").forEach(e => {
     if (hit || e.closest("svg,nav,script,style")) return;
-    if (re.test(norm(e.textContent)) && ![...e.children].some(c => re.test(norm(c.textContent)))) hit = e;
+    if (re.test(norm(e.innerText || e.textContent)) && ![...e.children].some(c => re.test(norm(c.innerText || c.textContent)))) hit = e;
   });
   return hit;
 };
