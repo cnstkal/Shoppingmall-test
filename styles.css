@@ -169,3 +169,45 @@ html,body{touch-action:pan-x pan-y}
 .review-stars input:checked~label{color:#f5a800}
 .review-tabs input:focus-visible+span,.review-stars input:focus-visible+label{outline:2px solid var(--blue)}
 .review-form .form-note:empty{display:none}
+/* 상품 상세: 앱형 레이아웃 */
+[data-page=product-detail] .mobile-bottom-nav{display:none!important}
+body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.pd-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;height:56px;padding:0 16px;background:#fff}
+.pd-header .push{margin-left:auto}
+.pd-header a{position:relative;display:flex}
+.pd-header svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.7}
+.pd-header b{position:absolute;top:-6px;right:-8px;min-width:18px;border-radius:9px;background:var(--blue);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.pd-header b[hidden],.pd-panel[hidden],.product-detail-reviews[hidden]{display:none!important}
+.pd-crumb{margin:0;color:var(--muted);font-size:13px}
+.product-detail-info h1{margin:6px 0 10px;font-size:21px;line-height:1.4}
+.pd-badges{display:flex;gap:4px}
+.pd-badges span{padding:3px 8px;border-radius:4px;background:var(--soft);color:var(--muted);font-size:12px}
+.pd-badges .hot{background:var(--red);color:#fff}
+.pd-rating{display:block;margin:12px 0;padding:0;border:0;background:none;color:var(--ink);font-size:14px}
+.pd-rating b::first-letter{color:#f5a800}
+.pd-options{margin:12px 0}
+.product-detail-info del{color:var(--muted);font-size:14px}
+.pd-price{display:flex;gap:8px;font-size:25px}
+.pd-price em{font-style:normal;font-weight:800;color:var(--red)}
+.pd-box{padding:4px 16px 16px;border:1px solid var(--line);border-radius:10px}
+.pd-tabs{grid-column:1/-1;position:sticky;top:56px;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:var(--soft)}
+.pd-tabs button{min-height:54px;border:0;background:none;color:var(--muted);font-size:15px}
+.pd-tabs small{display:block;font-size:12px}
+.pd-tabs button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:800;box-shadow:inset 0 -2px var(--ink)}
+.pd-panel,.product-detail-reviews{grid-column:1/-1;min-height:40vh}
+.product-detail-reviews{border:0;padding-top:0}
+.pd-panel dl{display:grid;grid-template-columns:96px 1fr;gap:14px 8px;margin:0;font-size:14px}
+.pd-panel dt{color:var(--muted)}
+.pd-panel dd{margin:0}
+.pd-rec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;align-content:start;font-size:13px}
+.pd-rec a{display:grid;gap:4px;align-content:start}
+.pd-rec span{aspect-ratio:1;border-radius:8px;overflow:hidden}
+.pd-rec img{width:100%;height:100%;object-fit:cover}
+.review-tabs,[data-show=review] [data-type=question],[data-show=question] [data-type=review]{display:none!important}
+.pd-buybar{position:fixed;z-index:18;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px max(16px,calc(50% - 500px)) calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.pd-buybar button{min-height:52px}
+.pd-buybar .light-button{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.pd-buybar .dark-button{flex:1;background:var(--ink)}
+#detailWish{display:grid;justify-items:center;align-content:center;width:48px;border:0;background:none;color:var(--ink);font-size:12px}
+#detailWish svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
+#detailWish[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
