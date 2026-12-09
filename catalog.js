@@ -6,7 +6,7 @@ const P=new URLSearchParams(location.search),type=P.get("type"),cat=P.get("cat")
 const GROUPS=[{key:"normal",name:"일반 상품"},{key:"gacha",name:"가챠"},{key:"kuji",name:"쿠지"}];
 const today=()=>new Date().toISOString().slice(0,10);
 const grp=p=>p.category==="가챠"||p.type==="gacha"?"gacha":p.category==="쿠지"||p.type==="kuji"?"kuji":"normal";
-const sub=p=>grp(p)==="normal"?(p.genre||"기타"):(p.theme||"");
+const sub=p=>grp(p)==="normal"?(p.genre||p.category||"기타"):(p.theme||"");
 const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
 const url=(t,c)=>"categories.html?type="+t+(c?"&cat="+encodeURIComponent(c):"");
 const SORT={popular:(a,b)=>Number(b.sold||0)-Number(a.sold||0),new:(a,b)=>Number(b.createdAt||b.id||0)-Number(a.createdAt||a.id||0),low:(a,b)=>price(a)-price(b),high:(a,b)=>price(b)-price(a)};
