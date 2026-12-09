@@ -123,7 +123,8 @@ async function askGemini(customer,product,stage){
 }
 function fallbackDecision(c,p){
  const affordable=p&&price(p)<=c.budget;
- const baseChance=.22+c.impulse*.42+c.patience*.08-(c.priceSensitivity*.18)+(affordable?.18:-.3);\n const buyChance=Math.max(.08,Math.min(.92,baseChance+state.weather.effect));
+ const baseChance=.22+c.impulse*.42+c.patience*.08-(c.priceSensitivity*.18)+(affordable?.18:-.3);
+ const buyChance=Math.max(.08,Math.min(.92,baseChance+state.weather.effect));
  return {action:!p?"browse":chance(buyChance)?"purchase":chance(.5)?"cart":"leave",message:"",quantity:1,rating:chance(.75)?5:4};
 }
 async function recordActivity(c,action,details={}){
