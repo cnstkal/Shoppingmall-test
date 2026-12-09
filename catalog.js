@@ -21,12 +21,12 @@ document.querySelector("main").innerHTML='<header class="ws-head"><div class="ws
 const $=s=>document.querySelector(s),price=p=>Number(p.salePrice)>0&&Number(p.salePrice)<Number(p.price)?Number(p.salePrice):Number(p.price);
 let all=[],src="object_wishlist";
 const card=(p,wl)=>{const pr=price(p),base=Number(p.price),off=pr<base?Math.round((1-pr/base)*100):0,n=Number(p.stock??0),u="product.html?id="+encodeURIComponent(p.id);
-return'<article class="ws-card"><div class="ws-top"><a href="'+u+'"><div class="ws-img">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':ph)+(off?'<em>SALE</em>':'')+'</div></a><button class="ws-heart" data-id="'+esc(p.id)+'" aria-label="찜">'+heart(wl.includes(String(p.id)))+'</button></div><a class="ws-info" href="'+u+'"><b>'+esc(p.brand||"OBJECT")+'</b><p>'+esc(p.name)+'</p><div class="ws-price">'+(off?'<span>'+off+'%</span>':'')+won(pr)+'</div>'+(n<=0?'<i class="ws-tag">품절</i>':n<=5?'<i class="ws-tag">품절 임박</i>':'')+'</a></article>'};
+return'<article class="ws-card"><div class="ws-top"><a href="'+u+'"><div class="ws-img">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':ph)+(off?'<em>SALE</em>':'')+'</div></a><button class="ws-heart" data-id="'+esc(p.id)+'" aria-label="찜">'+heart(wl.includes(String(p.id)))+'</button></div><a class="ws-info" href="'+u+'"><small>'+esc(p.brand||"OBJECT")+'</small><h3>'+esc(p.name)+'</h3><div class="ws-price">'+(off?'<del>'+won(base)+'</del>':'')+'<b>'+(off?'<span>'+off+'%</span>':'')+won(pr)+'</b></div>'+(n<=0?'<i class="ws-tag out">품절</i>':n<=5?'<i class="ws-tag low">품절 임박 · '+n+'개 남음</i>':'')+'</a></article>'};
 function render(){
 const wl=rd("object_wishlist").map(String),today=new Date().toISOString().slice(0,10);
 let l=rd(src).map(String).map(id=>all.find(p=>String(p.id)===id)).filter(p=>p&&(!p.endDate||p.endDate>=today));
 if(src==="object_wishlist")l.reverse();
-$("#wsCount").textContent="상품 "+l.length;
+$("#wsCount").innerHTML="상품 <em>"+l.length+"</em>";
 if($("#wsSale").checked)l=l.filter(p=>price(p)<Number(p.price));
 if($("#wsOn").checked)l=l.filter(p=>Number(p.stock)>0);
 const s=$("#wsSort").value;if(s==="low")l.sort((a,b)=>price(a)-price(b));if(s==="high")l.sort((a,b)=>price(b)-price(a));
