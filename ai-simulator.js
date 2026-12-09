@@ -22,7 +22,7 @@ const personas = [
   {type:"대량 구매형",job:"소품샵 운영자",budget:250000,patience:0.75,impulse:0.55,price:0.35,interests:["문구","생활소품","패션잡화"]}
 ];
 const PAY = ["가상 카드 결제","카카오페이","네이버페이","토스페이","계좌이체","PAYCO"];
-const state = {running:false,timer:null,products:[],coupons:[],customers:[],clock:0,dayKey:"",dailyTarget:0,dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},speed:120,aiCalls:0,logs:[]};
+const state = {running:false,timer:null,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyTarget:0,dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},speed:120,aiCalls:0,logs:[]};
 
 const panel = document.createElement("section");
 panel.id = "autonomousAiPanel";
@@ -34,9 +34,9 @@ panel.innerHTML = `
     <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
-      <select id="aiSpeed" style="background:#fff;color:#111;border:0;border-radius:8px;padding:7px"><option value="30">30배</option><option value="120" selected>120배</option><option value="300">300배</option></select>
+      <span style="align-self:center;color:#bbb;font-size:11px;padding:0 6px">실시간 1배속</span>
     </div>
-    <p style="font-size:11px;color:#999;margin:8px 0">하루 50~100명 · 가상 주문 · 가상 배송지 · 실결제 없음</p>
+    <p style="font-size:11px;color:#999;margin:8px 0">현실 시간 동기화 · 하루 50~100명 · 가상 주문 · 실결제 없음</p>
     <div id="aiLog" style="max-height:190px;overflow:auto;border-top:1px solid #444;margin-top:8px;padding-top:8px;color:#ddd"></div>
   </div>`;
 document.body.appendChild(panel);
@@ -139,23 +139,35 @@ async function visit(){
  if(action==="cart"){state.stats.carts++;await recordActivity(c,"add_to_cart",{productId:String(p.id),productName:p.name});log("🛒 "+c.name+" · "+p.name+" 장바구니 담고 이탈");await saveProfile(c,{memory:[...(c.memory||[]),p.name+" 장바구니 보관"].slice(-20)});return;}
  if(action==="purchase"||action==="payment_failed"){await createOrder(c,p,{...d,action});return;}
 }
+function localDayKey(timestamp){const d=new Date(timestamp);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function nextMidnightDelay(now=Date.now()){const d=new Date(now);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()-now+1000;}
+async function persistClock(){
+ await setDoc(doc(db,"shoppingmall_ai_clock","current"),{dayKey:state.dayKey,dailyCount:state.dailyCount,dailyTarget:state.dailyTarget,updatedAt:Date.now()},{merge:true});
+}
+function ensureRealDay(){
+ const now=Date.now(),key=localDayKey(now);
+ state.clock=now;
+ if(key!==state.dayKey){state.dayKey=key;state.dailyCount=0;state.dailyTarget=rand(50,100);log("📅 새 날짜 · 목표 고객 "+state.dailyTarget+"명");persistClock().catch(console.error);}
+}
 function nextDelay(){
- const now=new Date(state.clock),key=now.toISOString().slice(0,10);
- if(key!==state.dayKey){state.dayKey=key;state.dailyCount=0;state.dailyTarget=rand(50,100);log("📅 새 영업일 · 목표 고객 "+state.dailyTarget+"명");}
+ const now=Date.now(),today=localDayKey(now);
+ if(today!==state.dayKey){ensureRealDay();}
+ if(state.dailyCount>=state.dailyTarget)return nextMidnightDelay(now);
+ const midnight=new Date(new Date(now).getFullYear(),new Date(now).getMonth(),new Date(now).getDate()+1).getTime();
+ const msLeft=Math.max(1000,midnight-now);
  const remaining=Math.max(1,state.dailyTarget-state.dailyCount);
- const minsLeft=Math.max(1,(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime()-state.clock)/60000);
- const avg=minsLeft/remaining;
- const gap=avg*(.35+Math.random()*1.3);
- state.clock+=gap*60000;
- return Math.max(1200,Math.min(60000,gap*60000/state.speed));
+ const average=msLeft/remaining;
+ const jitter=.75+Math.random()*.5;
+ return Math.max(30000,Math.min(msLeft,Math.round(average*jitter)));
 }
 async function tick(){
  if(!state.running)return;
- if(state.dailyCount>=state.dailyTarget){state.clock=Math.floor(state.clock/dayMs)*dayMs+dayMs+rand(8*3600000,10*3600000);state.dayKey="";}
+ ensureRealDay();
+ if(state.dailyCount>=state.dailyTarget){render();state.timer=setTimeout(tick,nextDelay());return;}
  try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
+ try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
  render();if(state.running)state.timer=setTimeout(tick,nextDelay());
 }
-$("#aiSpeed").onchange=e=>state.speed=Number(e.target.value);
 $("#aiStart").onclick=async()=>{
  if(state.running){state.running=false;clearTimeout(state.timer);log("영업 종료");render();return;}
  $("#aiStart").disabled=true;
