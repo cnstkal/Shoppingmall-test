@@ -49,3 +49,5 @@ body{background:#fff}#mp{max-width:640px;margin:0 auto;padding-bottom:90px;color
 .mp-orow strong{font-size:17px;margin-top:4px}
 .mp-obtn{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .mp-obtn button{min-height:48px;border:1px solid #ddd;border-radius:8px;background:#fff;font-weight:600;font-size:15px}
+
+.mp-prof{align-items:center;padding-bottom:8px}
