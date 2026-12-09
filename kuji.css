@@ -229,3 +229,10 @@
 .kuji-history-row b{font-size:16px;line-height:1.3}
 .kuji-history-row small{margin-top:4px;font-size:13px;line-height:1.45;word-break:keep-all}
 .kuji-history-row>strong{grid-column:2;justify-self:start;padding:4px 10px;border-radius:999px;background:#eef0ff;color:#2339d0;font-size:12px;font-weight:700}
+
+/* 추첨 결과 이미지 영역 확대 */
+.kj-modal.kj-result{width:min(520px,94vw);min-height:420px;padding:34px 22px 28px;}
+.kj-result img,.kj-result .kj-ph{width:min(250px,68vw);height:220px;object-fit:contain;margin:10px auto 16px;background:#f7f7f7;border-radius:8px;}
+.kj-result b{font-size:18px;}
+.kj-result small{font-size:14px;}
+@media(max-width:560px){.kj-modal.kj-result{min-height:400px;padding:30px 16px 24px}.kj-result img,.kj-result .kj-ph{width:min(230px,70vw);height:205px;}}
