@@ -744,3 +744,9 @@ body[data-page="admin"]{width:100%;max-width:100vw;overflow-x:hidden}
 .admin-main .panel{overflow-x:hidden}
 .admin-main pre,.admin-main code{white-space:pre-wrap;word-break:break-all}
 }
+
+/* 상품 등록 날짜칸: 2열 안에서 밖으로 안 나가게 */
+.pm-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pm-two>label{min-width:0;display:flex;flex-direction:column}
+.pm-two input[type=date],.pm-two input[type=number],.pm-two input[type=text],.pm-two select{width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block}
+.pm-two input[type=date]{min-height:48px;padding:0 10px;font-size:16px}
