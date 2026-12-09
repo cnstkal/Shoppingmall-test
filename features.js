@@ -71,7 +71,7 @@ function showPopup(){
 
 function mountAdmin(){
   const nav=$(".admin-sidebar nav"), main=$("#adminContent");if(!nav||!main)return;
-  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["stock","재입고 알림"],["promotions","팝업·기획전"],["gacha","가챠 라인업 관리"],["kujiManage","쿠지 관리"],["kujiLog","쿠지 당첨 기록"],["claims","취소·교환·반품"]];
+  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["stock","재입고 알림"],["kujiLog","쿠지 당첨 기록"],["claims","취소·교환·반품"]];
   entries.forEach(([key,label])=>{const a=document.createElement("a");a.href="#"+key;a.dataset.extraView=key;a.textContent=label;nav.appendChild(a)});
   const panel=document.createElement("section");panel.id="extraAdminPanel";panel.hidden=true;main.after(panel);
   nav.addEventListener("click",e=>{const a=e.target.closest("[data-extra-view]");if(!a)return;e.preventDefault();extraView=a.dataset.extraView;nav.querySelectorAll("a").forEach(x=>x.classList.toggle("selected",x===a));main.hidden=true;panel.hidden=false;renderExtra()});
