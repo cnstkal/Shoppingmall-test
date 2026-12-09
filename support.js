@@ -30,3 +30,8 @@ f.addEventListener("submit", async e => {
     f.reset();
   } catch { msg.textContent = "문의 등록에 실패했어요. 잠시 후 다시 시도해 주세요." } finally { b.disabled = false }
 });
+
+
+const VIEWS=["notice","faq","lookup","inquiry","terms","privacy","shipping"];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:"hub";document.querySelectorAll("[data-v]").forEach(s=>s.hidden=s.dataset.v!==v);document.body.classList.toggle("sp-sub",v!=="hub");scrollTo(0,0)}
+addEventListener("hashchange",route);route();
