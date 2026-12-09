@@ -25,7 +25,7 @@ let U=null,P={},prof={};const pk=()=>"object_prefs_"+U.uid,uk=()=>"object_profil
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),1800)};
 const saveProfile=async patch=>{Object.assign(prof,patch);localStorage.setItem(uk(),JSON.stringify(prof));try{await setDoc(doc(db,"shoppingmall_users",U.uid),patch,{merge:true})}catch(e){console.warn("프로필 서버 동기화 생략",e)}};
-const savePref=async(k,v)=>{P[k]=v;localStorage.setItem(pk(),JSON.stringify(P));toast("저장했어요")};
+const savePref=async(k,v)=>{P[k]=v;localStorage.setItem(pk(),JSON.stringify(P));try{await setDoc(doc(db,"shoppingmall_users",U.uid),{prefs:P},{merge:true})}catch(e){console.warn("설정 서버 동기화 생략",e)}toast("저장했어요")};
 const mask=n=>{n=String(n||"회원");return n.length<=2?n[0]+"*":n[0]+"*".repeat(n.length-2)+n.at(-1)};
 function paint(){$("#nm").textContent=mask(U.displayName||"회원")+"님";const d=String(prof.phone||"").replace(/\D/g,"");$("#sub").textContent=(U.email||"").split("@")[0]+(d.length>=8?" | "+d.slice(0,3)+"****"+d.slice(-4):"")}
 const tg=(k,l,d,def)=>'<label class="tg"><span><b>'+l+'</b><small>'+d+'</small></span><input type="checkbox" data-pref="'+k+'"'+((P[k]??def)?" checked":"")+'><i></i></label>';
