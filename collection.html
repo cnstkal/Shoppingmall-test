@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>내 컬렉션</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font-family:Pretendard,-apple-system,"Noto Sans KR",sans-serif;letter-spacing:-.02em;padding-bottom:110px}
+button{font:inherit;color:inherit}
+.hd{position:sticky;top:0;display:flex;align-items:center;justify-content:center;height:56px;background:#fff;border-bottom:1px solid #eee;z-index:3}
+.hd button{position:absolute;left:8px;border:0;background:none;font-size:26px;padding:6px 12px}.hd b{font-size:18px}
+.pt{padding:22px 20px;background:#f4f5f7}.pt small{color:#777;font-size:13px}.pt b{display:block;margin:4px 0 8px;font-size:28px}.pt p{margin:0;font-size:12px;color:#888}
+.tabs{display:flex;border-bottom:1px solid #eee}.tabs button{flex:1;padding:15px 0;border:0;background:none;font-size:16px;color:#999}.tabs button.on{color:#111;font-weight:700;box-shadow:inset 0 -3px 0 #111}.tabs i{font-style:normal;font-size:13px}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font-size:14px;color:#666}
+.bar label{display:flex;align-items:center;gap:8px;color:#111}.bar input{width:20px;height:20px;accent-color:#111}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;padding:0 20px}
+.tile{border:0;background:none;padding:0;text-align:left}
+.th{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:12px;overflow:hidden;border:2px solid transparent}
+.th img{width:100%;height:100%;object-fit:cover}.th em{font-style:normal;font-weight:900;font-size:20px;color:#3a302c}
+.ck{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#0003}
+.tile.on .th{border-color:#111}.tile.on .ck{background:#111}.tile.on .ck:after{content:"✓";position:absolute;inset:0;color:#fff;font-size:13px;line-height:18px;text-align:center;font-style:normal}
+.tile b{display:block;margin-top:8px;font-size:13px;line-height:1.3}.tile small{display:block;margin-top:3px;font-size:11px;color:#999}
+.empty{grid-column:1/-1;padding:80px 0;text-align:center;color:#999}
+.act{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #eee;z-index:5}
+.act button{flex:1;height:54px;border-radius:10px;font-size:16px;font-weight:700;border:1px solid #ccc;background:#fff}.act #bShip{background:#111;color:#fff;border-color:#111}.act button:disabled{opacity:.35}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);padding:12px 20px;border-radius:999px;background:#111e;color:#fff;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50}#toast.on{opacity:1;transform:translateX(-50%)}
+</style></head><body>
+<div class="hd"><button id="back" type="button" aria-label="뒤로">←</button><b>내 컬렉션</b></div>
+<div class="pt"><small>보유 포인트</small><b id="pts">0P</b><p>포인트는 이 사이트 결제에서만 사용할 수 있어요</p></div>
+<div class="tabs"><button class="on" data-t="all">전체 <i id="c_all">0</i></button><button data-t="gacha">가챠 <i id="c_gacha">0</i></button><button data-t="kuji">쿠지 <i id="c_kuji">0</i></button></div>
+<div class="bar"><label><input type="checkbox" id="selAll"> 전체 선택</label><span id="cnt">0개 선택</span></div>
+<div id="grid" class="grid"><p class="empty">불러오는 중...</p></div>
+<div class="act"><button id="bShip" disabled>배송 신청</button><button id="bEx" disabled>포인트 교환</button></div><div id="toast"></div>
+<script type="module">
+import {auth,db} from "./firebase.js";
+import {onAuthStateChanged} from "./localauth.js";
+import {doc,getDoc,setDoc,getDocs,collection,query,where} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+/* 교환 포인트: 등급별 지급량 */
+const GP={N:500,R:1000,SR:2000,SSR:5000},KP={A:5000,B:3000,C:2000,D:1000,E:500,"LAST ONE":8000};
+const gname={p1:["핑크 토끼 캡슐","SSR","#f5b7cf"],p2:["딸기 우유 키링","SR","#f7c3d1"],p3:["하트 곰돌이","SR","#eac5dc"],p4:["별빛 고양이","R","#d8c8f1"],p5:["체리 마카롱","R","#f4c3b8"],p6:["구름 오리","N","#f5e4a8"],p7:["행운 네잎클로버","N","#c9dfbd"]};
+let U=null,units=[],inventory={},kujiDone={},sel=new Set(),tab="all";
+const ptKey=()=>"object_member_points_"+U.uid,doneKey=()=>"object_kuji_done_"+U.uid,pts=()=>Number(localStorage.getItem(ptKey())||0),setPts=n=>localStorage.setItem(ptKey(),String(Math.max(0,n)));
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),1800)};
+async function load(){
+ let inv=get("object_gacha_collection",{}),done=get(doneKey(),{});
+ try{const s=await getDoc(doc(db,"shoppingmall_gacha",U.uid));if(s.exists()){const d=s.data();inv={...(d.inventory||{}),...inv};done={...(d.kujiDone||{}),...done}}}catch(e){console.warn("컬렉션 동기화 생략",e)}
+ try{const c=await getDoc(doc(db,"shoppingmall_gacha_config","current"));if(c.exists())(c.data().prizes||[]).forEach(x=>gname[x.id]=[x.name,x.rarity||"N",x.color||"#eee"])}catch(e){console.warn("가챠 상품 정보 불러오기 실패",e)}
+ inventory=inv;kujiDone=done;units=[];
+ Object.entries(inv).forEach(([id,n])=>{const g=gname[id]||[id,"N","#eee"];for(let i=0;i<Number(n||0);i++)units.push({key:"g:"+id+":"+i,type:"gacha",id,name:g[0],tag:g[1],color:g[2],img:"",pt:GP[g[1]]||500})});
+ try{const s=await getDocs(query(collection(db,"shoppingmall_kuji_draws"),where("userId","==",U.uid)));
+  s.docs.sort((a,b)=>Number(b.data().createdAt||0)-Number(a.data().createdAt||0)).forEach(d=>{const x=d.data();
+   (x.wins||[]).forEach((w,i)=>{const k=d.id+":"+i;if(!done[k])units.push({key:"k:"+k,type:"kuji",ref:k,name:w.name,tag:w.tier||"쿠지",color:"#e9d4ca",img:w.image||"",pt:KP[String(w.tier||"").replace(/상$/,"")]||500})});
+   if(x.lastOne){const k=d.id+":L";if(!done[k])units.push({key:"k:"+k,type:"kuji",ref:k,name:x.lastOne.name,tag:"LAST ONE",color:"#efe2d1",img:x.lastOne.image||"",pt:KP["LAST ONE"]})}})
+ }catch(e){console.error(e);toast("쿠지 당첨 내역을 불러오지 못했어요")}
+ draw()}
+function draw(){
+ sel=new Set([...sel].filter(k=>units.some(u=>u.key===k)));
+ const L=units.filter(u=>tab==="all"||u.type===tab);
+ $("#grid").innerHTML=L.length?L.map(u=>'<button type="button" class="tile'+(sel.has(u.key)?" on":"")+'" data-k="'+esc(u.key)+'"><span class="th" style="background:'+u.color+'">'+(u.img?'<img src="'+esc(u.img)+'" alt="">':'<em>'+esc(u.tag)+'</em>')+'<i class="ck"></i></span><b>'+esc(u.name)+'</b><small>'+(u.type==="kuji"?"쿠지 · ":"가챠 · ")+esc(u.tag)+'</small></button>').join(""):'<p class="empty">컬렉션이 비어 있어요</p>';
+ $("#c_all").textContent=units.length;$("#c_gacha").textContent=units.filter(u=>u.type==="gacha").length;$("#c_kuji").textContent=units.filter(u=>u.type==="kuji").length;
+ $("#pts").textContent=pts().toLocaleString("ko-KR")+"P";bar(L)}
+function bar(L){L=L||units.filter(u=>tab==="all"||u.type===tab);const c=chosen(),sum=c.reduce((s,u)=>s+u.pt,0);$("#cnt").textContent=c.length+"개 선택";$("#selAll").checked=L.length>0&&L.every(u=>sel.has(u.key));$("#bShip").disabled=!c.length;$("#bEx").disabled=!c.length;$("#bEx").textContent=c.length?"포인트 교환 +"+sum.toLocaleString("ko-KR")+"P":"포인트 교환"}
+const chosen=()=>units.filter(u=>sel.has(u.key));
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;tab=b.dataset.t;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));draw()};
+$("#grid").onclick=e=>{const t=e.target.closest("[data-k]");if(!t)return;const k=t.dataset.k;sel.has(k)?sel.delete(k):sel.add(k);t.classList.toggle("on");bar()};
+$("#selAll").onchange=e=>{const L=units.filter(u=>tab==="all"||u.type===tab);L.forEach(u=>e.target.checked?sel.add(u.key):sel.delete(u.key));draw()};
+async function persist(){set("object_gacha_collection",inventory);set(doneKey(),kujiDone);try{await setDoc(doc(db,"shoppingmall_gacha",U.uid),{uid:U.uid,inventory,kujiDone,updatedAt:Date.now()},{merge:true});return true}catch(e){console.error(e);return false}}
+function consume(L,mode){L.forEach(u=>{if(u.type==="gacha")inventory[u.id]=Math.max(0,Number(inventory[u.id]||0)-1);else kujiDone[u.ref]=mode})}
+$("#bShip").onclick=async()=>{const L=chosen();if(!L.length||!confirm(L.length+"개를 장바구니에 담고 배송을 신청할까요?"))return;const cart=get("object_cart",[]);
+ L.forEach(u=>{if(u.type==="gacha"){const key="gacha_"+u.id,old=cart.find(x=>x.cartKey===key);if(old)old.qty=Number(old.qty||1)+1;else cart.push({id:key,cartKey:key,name:u.name,price:0,qty:1,optionText:"가챠 당첨 상품",kind:"gachaPrize",symbol:"O",image:""})}else{const key="kuji_"+u.ref.replace(":","_");cart.push({id:key,cartKey:key,name:u.tag+" "+u.name,price:0,qty:1,optionText:"쿠지 당첨 상품",kind:"gachaPrize",symbol:"O",image:u.img})}});
+ set("object_cart",cart);consume(L,"ship");const ok=await persist();if(!ok)toast("이 기기에 저장했어요. 계정 동기화는 실패했어요.");location.href="cart.html"};
+$("#bEx").onclick=async()=>{const L=chosen(),sum=L.reduce((s,u)=>s+u.pt,0);if(!L.length||!confirm(L.length+"개를 "+sum.toLocaleString("ko-KR")+"P로 교환할까요?\n교환한 상품은 되돌릴 수 없어요."))return;consume(L,"point");setPts(pts()+sum);const ok=await persist();sel.clear();toast(ok?sum.toLocaleString("ko-KR")+"P가 적립됐어요":"포인트는 이 기기에 저장됐어요. 계정 동기화는 실패했어요.");await load()};
+$("#back").onclick=()=>history.length>1?history.back():location.href="mypage.html";
+onAuthStateChanged(auth,u=>{if(!u){location.replace("account.html?next=collection.html");return}U=u;load()});
+</script></body></html>
