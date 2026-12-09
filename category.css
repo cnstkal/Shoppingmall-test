@@ -30,8 +30,9 @@
 .cat-tools{display:flex;gap:8px;padding:14px 16px 0;overflow-x:auto}
 .cat-chip{height:40px;padding:0 14px;border:1px solid #d9dce1;border-radius:20px;background:#fff;font-size:14px;color:#374151}
 .cat-chip[hidden]{display:none}
-.cat-meta{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;font-size:15px}
-.cat-meta select{border:0;background:none;font-size:15px;font-weight:600}
+.cat-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;font-size:15px}
+.cat-meta span{flex:none;white-space:nowrap}
+.cat-meta select{flex:none;width:auto;min-width:0;margin:0;padding-right:24px;border:0;background-color:transparent;font-size:15px;font-weight:600}
 .cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px;padding:6px 16px 100px}
 .cat-grid .empty-state{grid-column:1/-1}
 .cg-card{position:relative}
