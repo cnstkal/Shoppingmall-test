@@ -78,7 +78,7 @@ if (sel && form) {
 
   form.addEventListener("submit", async e => {
     const t = sel.value; if (t !== "gacha" && t !== "kuji") return;
-    if (t === "kuji" && !$("#editId").value) $("#editId").value = String(Date.now());
+    if ((t === "kuji" || t === "gacha") && !$("#editId").value) $("#editId").value = String(Date.now());
     if (ok) { ok = false; return; }
     e.preventDefault(); e.stopImmediatePropagation();
     const rowEls = [...box.querySelectorAll("#plRows .pl-row")], last = $("#plLast");
