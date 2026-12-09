@@ -49,11 +49,11 @@ if (sel && form) {
     cur = t;
     const cat = $("#pCategory");
     if (on) {
-      cat.value = CFG[t][1]; cat.readOnly = true;
+      if (t === "kuji") { cat.value = ""; cat.required = false; } else { cat.value = CFG[t][1]; cat.required = true; }
       let data = {};
       try { const s = await getDoc(doc(db, CFG[t][0], "current")); if (s.exists()) data = s.data(); } catch { }
       if (cur === t) frame(t, data);
-    } else { cat.readOnly = false; if (["가챠", "쿠지"].includes(cat.value)) cat.value = ""; box.innerHTML = ""; }
+    } else { cat.required = true; if (["가챠", "쿠지"].includes(cat.value)) cat.value = ""; box.innerHTML = ""; }
   }
   setInterval(sync, 300);
 
