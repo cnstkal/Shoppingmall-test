@@ -441,3 +441,24 @@ h1,h2{font-weight:800;letter-spacing:-.04em}
 .gacha-play-area :focus-visible{outline-color:#fff}
 
 .low-stock-tag{display:none}
+
+
+.sp{max-width:640px;margin:0 auto;padding:0 20px 90px}
+.sp-title{margin:40px 0 6px;font-size:30px;font-weight:800}
+.sp-sub{margin:0 0 28px;color:var(--muted)}
+.sp-grp{margin:40px 0 4px;font-size:15px;font-weight:600;color:var(--muted)}
+.sp-list{display:grid}
+.sp-list a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
+.sp-list a::after{content:"›";grid-row:1/3;grid-column:2;font-size:26px;color:var(--muted)}
+.sp-list b{font-size:17px}
+.sp-list small{color:var(--muted);font-size:14px}
+.sp-head{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:4px;height:56px;margin:0 -20px;padding:0 8px;background:#fff;border-bottom:1px solid var(--line)}
+.sp-head h1{margin:0;font-size:18px}
+.sp-back{display:grid;place-items:center;width:44px;height:44px;font-size:30px;line-height:1}
+.sp-body{padding-top:12px}
+.sp-body form{margin-top:12px}
+.sp-body details{padding:18px 0;border-bottom:1px solid var(--line)}
+.sp-body summary{font-weight:700;cursor:pointer}
+.sp-body details p{margin:12px 0 0;color:var(--muted);line-height:1.75}
+.sp-text{margin:12px 0 0;line-height:1.8;font-size:15px}
+body.sp-sub .site-header{display:none}
