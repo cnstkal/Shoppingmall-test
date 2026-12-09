@@ -22,7 +22,7 @@ const personas = [
   {type:"대량 구매형",job:"소품샵 운영자",budget:250000,patience:0.75,impulse:0.55,price:0.35,interests:["문구","생활소품","패션잡화"]}
 ];
 const PAY = ["가상 카드 결제","카카오페이","네이버페이","토스페이","계좌이체","PAYCO"];
-const state = {running:false,timer:null,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},weather:{label:"날씨 확인 중",effect:0,code:null,updatedAt:0,location:"인천"},aiCalls:0,logs:[]};
+const state = {running:false,timer:null,nextVisitAt:0,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},weather:{label:"날씨 확인 중",effect:0,code:null,updatedAt:0,location:"인천"},aiCalls:0,logs:[]};
 
 const panel = document.createElement("section");
 panel.id = "autonomousAiPanel";
@@ -103,7 +103,7 @@ async function loadData(){
  for(const entry of state.logs){const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+entry.message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").append(el);}
  const today=localDayKey(Date.now());
  const saved=clockSnap.exists()?clockSnap.data():null;
- if(saved?.dayKey===today){state.dayKey=today;state.dailyCount=Number(saved.dailyCount)||0;}
+ if(saved?.dayKey===today){state.dayKey=today;state.dailyCount=Number(saved.dailyCount)||0;state.nextVisitAt=Number(saved.nextVisitAt)||0;}
  else{state.dayKey=today;state.dailyCount=0;await persistClock();}
  render();
 }
@@ -236,7 +236,7 @@ async function visit(){
 }
 function localDayKey(timestamp){const d=new Date(timestamp);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 async function persistClock(){
- await setDoc(doc(db,"shoppingmall_ai_clock","current"),{dayKey:state.dayKey,dailyCount:state.dailyCount,updatedAt:Date.now()},{merge:true});
+ await setDoc(doc(db,"shoppingmall_ai_clock","current"),{dayKey:state.dayKey,dailyCount:state.dailyCount,nextVisitAt:state.nextVisitAt||0,updatedAt:Date.now()},{merge:true});
 }
 function ensureRealDay(){
  const now=Date.now(),key=localDayKey(now);
@@ -251,8 +251,9 @@ async function tick(){
  if(!state.running)return;
  ensureRealDay();
  try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
+ state.nextVisitAt=Date.now()+nextDelay();
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
- render();if(state.running)state.timer=setTimeout(tick,nextDelay());
+ render();if(state.running)state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
 }
 async function startSimulation(){
  if(state.running)return;
@@ -264,7 +265,10 @@ async function startSimulation(){
   ensureRealDay();
   state.running=true;
   localStorage.setItem("shoppingmall_ai_simulator_enabled","1");
-  log("현실 시간 동기화 시작 · 방문 간격 완전 랜덤");render();tick();
+  if(!state.nextVisitAt||state.nextVisitAt<=Date.now())state.nextVisitAt=Date.now()+nextDelay();
+  await persistClock();
+  log("영업 재개 · 다음 고객 방문까지 "+Math.ceil((state.nextVisitAt-Date.now())/60000)+"분");render();
+  state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
   clearInterval(state.weatherTimer);state.weatherTimer=setInterval(refreshWeather,3*60*60*1000);
  }catch(e){log("초기화 실패: "+e.message);if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"&&$("#aiGeminiKey").value.trim())state.timer=setTimeout(startSimulation,30000);}
  finally{$("#aiStart").disabled=false;render();}
