@@ -32,8 +32,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 document.querySelectorAll(".header-actions [data-member-link]").forEach(a => a.remove());
 const cartSvg = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M5 8h14v13H5zM9 8V6a3 3 0 0 1 6 0v2"/></svg>';
 document.querySelectorAll(".cart-button").forEach(a => { const b = a.querySelector("b"); a.setAttribute("aria-label", "장바구니"); a.innerHTML = cartSvg; if (b) a.append(b); a.style.cssText += "display:inline-flex;align-items:center;gap:6px"; });
-const cc=document.querySelector("#cartCount");
-if(cc){try{cc.textContent=JSON.parse(localStorage.getItem("object_cart")||"[]").reduce((s,x)=>s+Number(x.qty||0),0)}catch{cc.textContent="0"}}
+document.addEventListener("click",e=>{const a=e.target.closest('a[aria-label="검색"],#searchToggle');if(a){e.preventDefault();open()}});
+const cc=document.querySelector("#cartCount");if(cc)cc.textContent=cartN();
 onAuthStateChanged(auth, user => {
   document.querySelectorAll("[data-member-link]").forEach(a => { a.href = user ? "mypage.html" : "account.html"; a.textContent = user ? "마이페이지" : "로그인" });
   const my = nav.querySelector("[data-bottom-my]");
