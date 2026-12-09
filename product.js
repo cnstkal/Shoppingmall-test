@@ -9,7 +9,7 @@ async function init(){
  const root=$("#productDetail");if(!id){root.textContent="상품 정보가 없습니다.";return}
  try{
   const snap=await getDoc(doc(db,"shoppingmall_products",String(id)));if(!snap.exists()){root.textContent="상품을 찾을 수 없습니다.";return}
-  let p={...snap.data(),id:snap.id};onSnapshot(doc(db,"shoppingmall_products",String(id)),live=>{if(!live.exists())return;p={...live.data(),id:live.id};refreshLiveStock()},err=>console.error("stock listener",err));document.title=p.name+" · OBJECT CAPSULE CLUB";$("#detailCategory").textContent=p.category||"GOODS";
+  let p={...snap.data(),id:snap.id};const recent=localGet("object_recent",[]).map(String).filter(x=>x!==String(snap.id));recent.unshift(String(snap.id));localSet("object_recent",recent.slice(0,50));onSnapshot(doc(db,"shoppingmall_products",String(id)),live=>{if(!live.exists())return;p={...live.data(),id:live.id};refreshLiveStock()},err=>console.error("stock listener",err));document.title=p.name+" · OBJECT CAPSULE CLUB";$("#detailCategory").textContent=p.category||"GOODS";
   const options=(p.options||[]).map((o,i)=>'<label>'+esc(o.name)+'<select data-opt="'+i+'">'+(o.values||[]).map(v=>'<option>'+esc(v)+'</option>').join("")+'</select></label>').join("");
   const wish=localGet("object_wishlist",[]).includes(String(id));
   const sale=Number(p.salePrice)>0&&Number(p.salePrice)<Number(p.price),price=sale?p.salePrice:p.price,soldOut=Number(p.stock)<=0?"disabled":"",typeName={normal:"일반 상품",preorder:"예약 판매",random:"랜덤 상품",bundle:"세트 상품",group:"공동구매"}[p.type]||"일반 상품";
