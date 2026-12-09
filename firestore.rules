@@ -14,6 +14,6 @@ service cloud.firestore {
     match /shoppingmall_gacha_config/{id} { allow read, write: if true; }
     match /shoppingmall_kuji_config/{id} { allow read, write: if true; }
     match /shoppingmall_kuji_draws/{id} { allow read, write: if true; }
-    match /shoppingmall_ai_customers/{id} { allow read, write: if true; }\n    match /shoppingmall_ai_activity/{id} { allow read, write: if true; }\n    match /shoppingmall_gacha/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+    match /shoppingmall_ai_customers/{id} { allow read, write: if true; }\n    match /shoppingmall_ai_activity/{id} { allow read, write: if true; }\n    match /shoppingmall_ai_clock/{id} { allow read, write: if true; }\n    match /shoppingmall_gacha/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
   }
 }
