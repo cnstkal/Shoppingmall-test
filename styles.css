@@ -703,3 +703,18 @@ details.pm-sec{padding-bottom:6px}
 .admin-table td:empty{display:none}
 .panel .table-toolbar{flex-wrap:wrap}
 }
+
+/* 관리자 입력 = 페이지 */
+#productModal{padding:0!important;background:var(--soft)}
+#productModal .product-modal{max-width:760px;height:100dvh;max-height:none;border-radius:0}
+.pm-head{justify-content:flex-start;gap:8px}
+.pm-back{width:36px;height:36px;font-size:26px;line-height:1}
+.panel.fp{max-width:640px;overflow:visible}
+.fp-back{margin-bottom:12px;color:var(--blue);font-weight:700;font-size:14px}
+.fp-info{padding:12px 14px;border-radius:10px;background:var(--soft);color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.fp label{margin:16px 0 0;font-size:14px;font-weight:700}
+.fp input,.fp select,.fp textarea{min-height:50px;margin-top:6px;font-size:16px;font-weight:400;border-radius:10px}
+.fp textarea{min-height:0}
+.fp-bar{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:20px -20px -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.fp-bar .fp-back{margin:0;color:var(--ink);font-size:inherit}
+.admin-table select{width:auto;min-height:40px;padding:4px 10px}
