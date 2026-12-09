@@ -13,3 +13,7 @@
 .product-image-gallery:empty,.product-image-gallery:not(:has(img)){display:none}
 .pd-panel,.product-detail-reviews{min-height:0!important}
 }
+@media(min-width:1024px){
+.ct-page{max-width:1160px;padding-left:20px;padding-right:20px;box-sizing:border-box}
+.ct-bar{max-width:1160px;padding-left:20px;padding-right:20px}
+}
