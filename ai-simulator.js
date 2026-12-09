@@ -48,7 +48,7 @@ function render(){
  $("#aiStart").textContent=state.running?"영업 종료":"시뮬레이션 시작";
 }
 async function loadData(){
- const [ps,cs,us]=await Promise.all([
+ const [ps,cs,us,clockSnap]=await Promise.all([
   getDocs(collection(db,"shoppingmall_products")),getDocs(collection(db,"shoppingmall_coupons")),
   getDocs(collection(db,"shoppingmall_ai_customers"))
  ]);
