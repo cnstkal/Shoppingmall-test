@@ -6,7 +6,7 @@ const won=n=>Number(n||0).toLocaleString("ko-KR")+"원";
 const load=()=>{try{return JSON.parse(localStorage.getItem("object_cart"))||[]}catch{return []}};
 let cart=load().map(x=>({...x,cartKey:x.cartKey||String(x.id)+"_기본",qty:Number(x.qty)||1})),products=[];
 const save=()=>localStorage.setItem("object_cart",JSON.stringify(cart));
-const isOn=x=>x.selected!==false;
+const isOn=x=>x.selected!==false;const closed=x=>x.type==="limited"&&x.saleOpenAt&&Date.now()<new Date(x.saleOpenAt).getTime();
 const stockOf=x=>{if(x.kind==="gachaPrize")return x.qty;const p=products.find(p=>String(p.id)===String(x.id));if(!p)return Infinity;return Number(p.variantStock?.[x.variantKey]??p.stock??0)};
 const limitOf=x=>{const p=products.find(p=>String(p.id)===String(x.id));return Number(p?.limit||0)};
 const productQty=id=>cart.filter(x=>String(x.id)===String(id)&&x.kind!=="gachaPrize").reduce((n,x)=>n+Number(x.qty||0),0);
@@ -23,7 +23,7 @@ root.addEventListener("click",e=>{
   if(b.dataset.delta){const next=cart[i].qty+Number(b.dataset.delta),limit=limitOf(cart[i]);if(Number(b.dataset.delta)>0&&limit>0&&productQty(cart[i].id)+1>limit)return alert("이 상품은 1인 최대 "+limit+"개까지 구매할 수 있어요.");cart[i].qty=next;}
   else if("remove" in b.dataset)cart.splice(i,1);
   else if("delete" in b.dataset){if(!cart.some(isOn)||!confirm("선택한 상품을 삭제할까요?"))return;cart=cart.filter(x=>!isOn(x))}
-  else if("buy" in b.dataset){if(cart.some(x=>isOn(x)&&x.kind!=="gachaPrize"&&x.qty>stockOf(x)))return alert("재고보다 많이 담긴 상품이 있어요. 수량을 확인해 주세요.");save();location.href="checkout.html";return}
+  else if("buy" in b.dataset){if(cart.some(x=>isOn(x)&&closed(x)))return alert("한정수량 상품은 오픈 시간 이후에 구매할 수 있어요.");if(cart.some(x=>isOn(x)&&x.kind!=="gachaPrize"&&x.qty>stockOf(x)))return alert("재고보다 많이 담긴 상품이 있어요. 수량을 확인해 주세요.");save();location.href="checkout.html";return}
   save();render();
 });
 root.addEventListener("change",e=>{
