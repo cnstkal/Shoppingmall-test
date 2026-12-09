@@ -10,10 +10,11 @@
 <p class="pm-hint" id="pmDiscount" hidden></p>
 <label>재고 수량<div class="pm-step"><button type="button" data-step="-1">−</button><input id="pStock" type="number" inputmode="numeric" min="0" value="20"><button type="button" data-step="1">＋</button></div></label></section>
 <section class="pm-sec"><h3>이미지</h3>
-<div class="pm-preview" id="pmPreview"><span>미리보기</span></div>
-<label>대표 이미지 URL<input id="pImage" placeholder="https://..."></label>
-<label>또는 파일 업로드 (Cloudinary)<input id="pImageFile" type="file" accept="image/*"></label>
-<label>추가 이미지 URL (한 줄에 하나씩)<textarea id="pImages" rows="3" placeholder="https://..."></textarea></label></section>
+<input id="pImage" type="hidden"><textarea id="pImages" hidden></textarea>
+<label class="pm-drop"><input id="pImageFile" type="file" accept="image/*" hidden><div class="pm-preview" id="pmPreview"><span>＋ 대표 이미지 첨부</span></div></label>
+<div class="pm-sub">추가 이미지</div>
+<div class="pm-thumbs" id="pmThumbs"></div>
+<label class="pm-add">＋ 사진 추가<input id="pImagesFile" type="file" accept="image/*" multiple hidden></label></section>
 <section class="pm-sec"><h3>판매 설정</h3>
 <div class="pm-f"><span>판매 유형</span><select id="pType"><option value="normal">일반 상품</option><option value="preorder">예약 판매</option><option value="random">랜덤박스</option><option value="bundle">세트 상품</option><option value="group">공동구매</option></select></div>
 <div class="pm-two"><label>1인 구매 제한<input id="pLimit" type="number" inputmode="numeric" min="0" placeholder="제한 없음"></label><label>공동구매 목표<input id="pGroupGoal" type="number" inputmode="numeric" min="0" placeholder="수량"></label></div>
