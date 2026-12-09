@@ -15,7 +15,7 @@ const seed=[
 const $=s=>document.querySelector(s), money=n=>Number(n||0).toLocaleString("ko-KR")+"원";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const toast=m=>{const t=$("#toast");if(!t)return;t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2400)};
+const toast=m=>{const t=$("#toast");if(!t)return;t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),4000)};
 let products=[],orders=[],reviews=[],notices=[],coupons=[],cart=read("object_cart",[]).map(x=>({...x,cartKey:x.cartKey||String(x.id)+"_기본",optionText:x.optionText||"기본"})),wishlist=read("object_wishlist",[]),activeCategory="전체",currentProduct=null;
 const isAdmin=document.body.dataset.page==="admin";
 async function seedProducts(){const s=await getDocs(collection(db,COL.products));if(s.empty)await Promise.all(seed.map(p=>setDoc(doc(db,COL.products,String(p.id)),p)))}
