@@ -211,3 +211,25 @@ body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bo
 #detailWish{display:grid;justify-items:center;align-content:center;width:48px;border:0;background:none;color:var(--ink);font-size:12px}
 #detailWish svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
 #detailWish[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
+.pd-tabs{justify-self:center;width:100%;max-width:300px}
+.pd-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:44px;padding:4px 0;font-size:14px;line-height:1.15}
+.pd-tabs small{margin-top:1px;font-size:10px;line-height:1}
+[data-show=review] .review-form,[data-show=question] .rv-tools,.product-detail-reviews article[hidden],.rv-more[hidden]{display:none!important}
+.rv-tools{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:14px}
+.rv-tools label{display:flex;align-items:center;gap:8px;margin:0}
+.rv-tools input{appearance:none;position:relative;width:36px;height:22px;min-height:0;margin:0;padding:0;border:0;border-radius:11px;background:#c9cbd6}
+.rv-tools input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.rv-tools input:checked{background:var(--ink)}
+.rv-tools input:checked::after{left:16px}
+.rv-tools select{width:auto;margin:0;border:0;background:none;font-size:14px}
+.rv-count{margin:14px 0 0;color:var(--muted);font-size:14px}
+.rv-head{display:flex;gap:10px;align-items:center;font-size:14px}
+.rv-head i{width:38px;height:38px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff 7px,transparent 8px),radial-gradient(ellipse at 50% 100%,#fff 13px,var(--line) 14px)}
+.rv-head time{margin-left:6px;color:#9a9cab}
+.rv-stars{color:#f5a800;letter-spacing:-1px}
+.rv-stars span{color:var(--line)}
+.rv-stars b{margin-left:5px;color:var(--ink);letter-spacing:0}
+.product-detail-reviews .review-photo{display:block;width:160px;max-width:45%;aspect-ratio:5/6;object-fit:cover;margin-top:12px}
+.product-detail-reviews article .rv-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:12px 0 0}
+.product-detail-reviews article .rv-text.open{display:block}
+.rv-more{padding:0;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline}
