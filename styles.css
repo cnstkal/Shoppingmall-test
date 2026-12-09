@@ -731,3 +731,5 @@ body{position:relative;touch-action:pan-y pinch-zoom}
 .pl-row{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;display:grid;gap:8px}
 .pl-add,.pl-del{padding:10px;border:1px dashed var(--line);border-radius:10px;background:transparent;font-size:14px;width:100%}
 .pl-del{color:#c0392b;border-style:solid}
+.pl-pv img{width:84px;height:84px;object-fit:cover;border-radius:10px;margin-top:6px;display:block}
+.pl-row input[type=file]{padding:8px 0;border:0}
