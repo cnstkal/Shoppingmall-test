@@ -17,7 +17,7 @@ body[data-page=checkout]{background:#fff;color:#17182b;padding-bottom:24px}
 .default-address{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:4px;background:#f2f3f7;color:#7a7c86;font-size:12px}
 .checkout-address-display p{margin:12px 0 0}
 .checkout-address-fields{display:none;gap:4px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
-.checkout-address-fields:focus-within{display:grid}
+.checkout-address-fields:focus-within,.checkout-address-fields.editing{display:grid}
 .checkout-address-row{grid-template-columns:110px 1fr}
 .checkout-fields label{font-size:13px}
 .checkout-helper{margin:0 0 14px;color:#777;font-size:14px}
