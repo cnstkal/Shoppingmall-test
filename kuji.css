@@ -23,3 +23,25 @@
 .kuji-tear-actions{display:flex;justify-content:center;gap:8px}.kuji-tear-actions button{background:#fff;color:#222;border-radius:7px;padding:12px 20px;font-weight:800}.kuji-tear-actions button:disabled{opacity:.35}.kuji-tear-progress{font-size:12px;color:#f5c69e;margin:12px 0}
 .kuji-result-item .kuji-prize-placeholder{height:120px;width:100%;font-size:25px}
 @media(max-width:560px){.kuji-ticket-picker{padding:7px}.kuji-ticket-picker-card{padding:22px 12px 14px}.kuji-ticket-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kuji-ticket-picker-card h2{font-size:21px}.kuji-picker-status{font-size:11px}.kuji-orange-button{min-width:145px;padding:12px 10px}.kuji-picker-bottom>span{max-width:38%}}
+
+
+/* 一番くじ ONLINE 스타일 티켓 */
+.kuji-ticket-picker-card{background:#f6f6f6;border-radius:0}
+.kuji-picker-status{background:#fce9eb;border-left:0}
+.kuji-ticket-grid{grid-template-columns:repeat(6,1fr);gap:14px 20px}
+.kuji-ticket{aspect-ratio:1.5;border:0;border-radius:4px;background:#8d8d8d;box-shadow:0 2px 3px #0004;transform:none}
+.kuji-ticket span{display:none}
+.kuji-ticket:before{left:8%;top:28%;bottom:28%;width:11px;border-radius:50%;clip-path:none;background:#fff6}
+.kuji-ticket:after{content:"";text-shadow:none;width:42%;aspect-ratio:1.15;background:linear-gradient(165deg,#fff 58%,#e5333f 58%);clip-path:polygon(50% 0,100% 42%,50% 100%,0 42%)}
+.kuji-ticket.selected{background:#1b1b1b;border:2px solid #e0243c;transform:none}
+.kuji-ticket:disabled{opacity:.5;filter:none}
+.kuji-picker-bottom .kuji-orange-button{flex:1;background:#e98a3c;border-radius:4px}
+.kuji-picker-bottom>span{display:none}
+
+/* 모바일: 빨간 티켓 3열 */
+@media(max-width:560px){
+.kuji-ticket-grid{grid-template-columns:repeat(3,1fr);gap:12px 14px}
+.kuji-ticket{background:#d9262d;border-radius:2px;box-shadow:0 2px 2px #0003}
+.kuji-ticket:before{background:#fff9}
+.kuji-ticket.selected{background:#1b1b1b;border:2px solid #fff}
+}
