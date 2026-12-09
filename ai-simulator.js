@@ -59,6 +59,7 @@ function describeWeather(code,precipitation,probability){
  return {label:"흐리거나 보통 날씨",effect:0};
 }
 async function refreshWeather(){
+ const cached=localStorage.getItem("shoppingmall_ai_weather_cache");if(cached){try{const w=JSON.parse(cached);if(Date.now()-Number(w.updatedAt||0)<3*60*60*1000){state.weather=w;render();return}}catch{}}
  try{
   const url="https://api.open-meteo.com/v1/forecast?latitude=37.4563&longitude=126.7052&current=temperature_2m,precipitation,weather_code&daily=precipitation_sum,precipitation_probability_max,weather_code&timezone=Asia%2FSeoul&forecast_days=1";
   const response=await fetch(url,{cache:"no-store"});
@@ -68,7 +69,7 @@ async function refreshWeather(){
   const rain=daily.precipitation_sum?.[0]??current.precipitation??0;
   const probability=daily.precipitation_probability_max?.[0]??0;
   const weather=describeWeather(forecastCode,rain,probability);
-  state.weather={...weather,code:forecastCode,precipitation:rain,probability,temperature:current.temperature_2m,updatedAt:Date.now(),location:"인천"};
+  state.weather={...weather,code:forecastCode,precipitation:rain,probability,temperature:current.temperature_2m,updatedAt:Date.now(),location:"인천"};localStorage.setItem("shoppingmall_ai_weather_cache",JSON.stringify(state.weather));
   render();
  }catch(error){console.warn("weather lookup failed",error);state.weather={label:"날씨 정보 연결 실패",effect:0,code:null,updatedAt:Date.now(),location:"인천"};render();}
 }
@@ -132,7 +133,8 @@ const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:N
 function rankProduct(c,p){
  let score=1;
  if(c.interests?.includes(p.category)||c.interests?.includes(p.type))score+=3;
- if((c.favoriteProductIds||[]).includes(String(p.id)))score+=2;
+ if((c.favoriteProductIds||[]).includes(String(p.id)))score+=0.5;
+ if((c.recentProductIds||[]).slice(-5).includes(String(p.id)))score-=7;
  const ratio=price(p)/Math.max(1,c.budget||30000);
  score+=ratio<0.45?2:ratio<0.8?1:ratio>1.5?-3:-1;
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
@@ -140,7 +142,19 @@ function rankProduct(c,p){
 }
 function chooseProduct(c){
  const pool=state.products.filter(p=>Number(p.stock)>0&&(!p.endDate||p.endDate>=new Date().toISOString().slice(0,10))&&!(p.type==="limited"&&p.saleOpenAt&&Date.now()<new Date(p.saleOpenAt).getTime()));
- return pool.sort((a,b)=>rankProduct(c,b)-rankProduct(c,a)).slice(0,Math.min(5,pool.length))[0]||null;
+ const ranked=pool.map(p=>({p,score:Math.max(0.2,rankProduct(c,p))})).sort((a,b)=>b.score-a.score).slice(0,Math.min(5,pool.length));if(!ranked.length)return null;const total=ranked.reduce((s,x)=>s+x.score,0);let n=Math.random()*total;for(const x of ranked){n-=x.score;if(n<=0)return x.p}return ranked[ranked.length-1].p;
+}
+function localDecision(customer,product){
+ const ratio=price(product)/Math.max(1,Number(customer.budget)||30000);
+ let buy=0.08+Number(customer.impulse||0.4)*0.30+(state.weather.effect||0);
+ if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*0.08);
+ if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
+ buy=Math.max(0.02,Math.min(0.72,buy));
+ const r=Math.random();if(r<buy)return {action:"purchase",quantity:ratio<0.45&&customer.impulse>0.7?2:1};
+ if(r<buy+0.13)return {action:"cart"};
+ if(r<buy+0.17)return {action:"question",message:"실물 색감이 사진이랑 비슷한가요? 배송은 보통 얼마나 걸릴까요?"};
+ if(r<buy+0.20)return {action:"review",message:"생각했던 것보다 마음에 들어요. 포장도 괜찮았어요.",rating:4};
+ return {action:"leave"};
 }
 async function askGemini(customer,product,stage){
  try{
@@ -198,7 +212,7 @@ async function createOrder(c,p,decision){
  else{state.stats.failures++;log("⚠️ "+c.name+" 결제 실패 · "+p.name);}
  await recordActivity(c,failed?"payment_failed":"purchase",{orderId:ref.id,productId:String(p.id),total:failed?0:total});
  await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,favoriteProductIds:c.favoriteProductIds,lastVisit:Date.now(),memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
- if(!failed&&chance(.22)){const review=await askGemini(c,p,"review");await writeReview(c,p,false,review||{});}
+ if(!failed&&chance(.22)){await writeReview(c,p,false,{message:"배송 잘 받았어요. "+p.name+" 마음에 들어요!",rating:rand(4,5)});}
 }
 async function visit(){
  const c=await getCustomer();state.stats.visits++;state.dailyCount++;
@@ -206,7 +220,8 @@ async function visit(){
  await recordActivity(c,"visit",{returning:!!c.isReturning});
  if(!p){state.stats.abandoned++;log(c.name+" · 둘러볼 상품이 없어 이탈");return;}
  log((c.isReturning?"↩ ":"👤 ")+c.name+" ("+c.age+"세 "+c.job+" · "+c.type+") 방문");
- const d=await askGemini(c,p,"shopping");
+ const recent=[...(c.recentProductIds||[]),String(p.id)].slice(-12);await saveProfile(c,{recentProductIds:recent});
+ const d=state.dailyCount%20===0?await askGemini(c,p,"shopping"):localDecision(c,p);
  if(!d||!["purchase","cart","leave","browse","question","review","payment_failed"].includes(d.action)){
   log("⚠️ "+c.name+" · AI 응답이 유효하지 않아 이번 행동은 실행하지 않았어.");
   await recordActivity(c,"ai_unavailable",{productId:String(p.id),reason:"invalid_ai_response"});
@@ -250,7 +265,7 @@ async function startSimulation(){
   state.running=true;
   localStorage.setItem("shoppingmall_ai_simulator_enabled","1");
   log("현실 시간 동기화 시작 · 방문 간격 완전 랜덤");render();tick();
-  clearInterval(state.weatherTimer);state.weatherTimer=setInterval(refreshWeather,30*60*1000);
+  clearInterval(state.weatherTimer);state.weatherTimer=setInterval(refreshWeather,3*60*60*1000);
  }catch(e){log("초기화 실패: "+e.message);}
  finally{$("#aiStart").disabled=false;render();}
 }
