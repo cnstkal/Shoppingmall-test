@@ -14,7 +14,7 @@ document.addEventListener("click",async e=>{
 });
 $("#logoutButton").onclick=async()=>{await signOut(auth);location.href="account.html"};
 onAuthStateChanged(auth,async user=>{
- if(!user){location.replace("account.html?next=mypage.html");return}
+ if(!user){location.replace("account.html?next=mypage.html");return}document.body.classList.remove("auth-pending");
  $("#memberName").textContent=user.displayName||"OBJECT MEMBER";$("#memberEmail").textContent=user.email||"";
  const ordersBox=$("#myOrderList");ordersBox.innerHTML='<p>주문 내역을 불러오는 중입니다.</p>';
  try{
