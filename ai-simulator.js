@@ -111,7 +111,7 @@ async function askGemini(customer,product,stage){
  try{
   const apiKey=$("#aiGeminiKey").value.trim();
   if(!apiKey)return null;
-  const model="gemini-2.5-flash";
+  const model="gemini-3.5-flash-lite";
   const prompt=[
    "너는 한국 온라인 굿즈 쇼핑몰을 실제 사람처럼 이용하는 가상 고객 에이전트야.",
    "고객 프로필과 최근 기억을 바탕으로 이번 방문에서 자연스럽고 일관된 행동 하나를 결정해.",
