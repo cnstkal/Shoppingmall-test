@@ -5,7 +5,8 @@ const rd=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return 
 const P=new URLSearchParams(location.search),type=P.get("type"),cat=P.get("cat")||"",q=(P.get("q")||"").trim().toLowerCase(),isList=P.has("type")||P.has("q");
 const GROUPS=[{key:"normal",name:"일반 상품"},{key:"gacha",name:"가챠"},{key:"kuji",name:"쿠지"}];
 const today=()=>new Date().toISOString().slice(0,10);
-const grp=p=>p.category==="가챠"||p.type==="gacha"?"gacha":p.category==="쿠지"||p.type==="kuji"?"kuji":"normal";
+let gachaProductIds=new Set();
+const grp=p=>gachaProductIds.has(String(p.id))||String(p.category||"").includes("가챠")||String(p.type||"").toLowerCase()==="gacha"?"gacha":String(p.category||"").includes("쿠지")||String(p.type||"").toLowerCase()==="kuji"?"kuji":"normal";
 const sub=p=>grp(p)==="normal"?(p.genre||p.category||"기타"):(p.genre||p.theme||"");
 const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
 const url=(t,c)=>"categories.html?type="+t+(c?"&cat="+encodeURIComponent(c):"");
@@ -51,7 +52,8 @@ document.addEventListener("click",e=>{
  const w=e.target.closest("[data-wish]");if(w){const id=w.dataset.wish;wl=wl.includes(id)?wl.filter(x=>x!==id):[...wl,id];localStorage.setItem("object_wishlist",JSON.stringify(wl));w.classList.toggle("on");if(type==="wish")renderList()}
  const g=e.target.closest("[data-g]");if(g){sel=g.dataset.g;sessionStorage.setItem("cat_sel",sel);renderBrowse()}
 });
-onSnapshot(collection(db,"shoppingmall_products"),snap=>{live=snap.docs.map(d=>({...d.data(),id:d.id})).filter(p=>!p.endDate||p.endDate>=today());isList?renderList():renderBrowse()},e=>{console.error(e);($("#catGrid")||$("#catRight")).innerHTML='<p class="empty-state">상품을 불러오지 못했습니다.</p>'});
+onSnapshot(collection(db,"shoppingmall_gacha_config"),snap=>{gachaProductIds=new Set(snap.docs.map(d=>String(d.id)));if(live.length){isList?renderList():renderBrowse()}},e=>console.warn("gacha catalog sync",e));
+onSnapshot(collection(db,"shoppingmall_products"),snap=>{live=snap.docs.map(d=>({...d.data(),id:d.id})).filter(p=>grp(p)!=="normal"||!p.endDate||p.endDate>=today());isList?renderList():renderBrowse()},e=>{console.error(e);($("#catGrid")||$("#catRight")).innerHTML='<p class="empty-state">상품을 불러오지 못했습니다.</p>'});
 }
 
 if(document.querySelector("#campaignProducts")){
