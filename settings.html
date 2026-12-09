@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>설정</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font-family:Pretendard,-apple-system,"Noto Sans KR",sans-serif;letter-spacing:-.02em}
+.hd{position:sticky;top:0;display:flex;align-items:center;height:56px;background:#fff;border-bottom:1px solid #eee;z-index:2}
+.hd button{position:absolute;left:12px;border:0;background:none;font-size:26px;padding:6px 10px}.hd b{margin:0 auto;font-size:17px}
+.me{padding:34px 20px 20px}.me h1{margin:0 0 10px;font-size:26px}.me p{margin:0;color:#9aa0a6;font-size:15px}
+.row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:18px 20px;border:0;background:none;text-align:left;font:inherit;font-size:17px;color:#111}
+.row small{display:block;margin-top:4px;color:#9aa0a6;font-size:14px}
+.row:after{content:"›";font-size:26px;color:#9aa0a6}.row.n:after{content:""}
+.gap{height:12px;background:#f6f7f9}
+</style></head><body>
+<div class="hd"><button id="back" type="button" aria-label="뒤로">←</button><b>설정</b></div>
+<section class="me"><h1 id="nm">회원님</h1><p id="sub"></p></section>
+<button class="row" data-a="info" type="button">회원정보 수정<small>연락처, 이메일 등</small></button>
+<button class="row" data-a="profile" type="button">프로필 수정<small>닉네임 등</small></button>
+<button class="row" data-a="pw" type="button">비밀번호 변경</button>
+<button class="row" data-a="soon" type="button">로그인 설정<small>자동 로그인, SNS 계정 연결</small></button>
+<button class="row" data-a="soon" type="button">로그인 알림 및 기기 관리</button>
+<div class="gap"></div>
+<button class="row" data-a="soon" type="button">알림 설정</button>
+<button class="row" data-a="soon" type="button">위치권한 설정</button>
+<button class="row" data-a="soon" type="button">맞춤형 광고 설정</button>
+<div class="gap"></div>
+<button class="row n" data-a="none" type="button">버전 정보 3.61.0</button>
+<button class="row n" data-a="cache" type="button">캐시 데이터 삭제</button>
+<button class="row" data-a="soon" type="button">오픈소스 라이선스</button>
+<div class="gap"></div>
+<button class="row" data-a="out" type="button">회원탈퇴</button>
+<div style="height:60px"></div>
+<script type="module">
+import {auth} from "./firebase.js";
+import {onAuthStateChanged,updateProfile,signOut} from "./localauth.js";
+const $=s=>document.querySelector(s);
+const mask=n=>{n=String(n||"회원");return n.length<=1?n+"*":n[0]+"*".repeat(Math.max(1,n.length-2))+n.at(-1)};
+let U=null;
+const paint=()=>{$("#nm").textContent=mask(U.displayName||"회원")+"님";let ph="";try{ph=(JSON.parse(localStorage.getItem("object_addresses_"+U.uid)||"[]")[0]||{}).phone||""}catch{}const d=String(ph).replace(/\D/g,"");$("#sub").textContent=(U.email||"").split("@")[0]+(d.length>=8?" | "+d.slice(0,3)+"****"+d.slice(-4):"")};
+onAuthStateChanged(auth,u=>{if(!u){location.replace("account.html?next=settings.html");return}U=u;paint()});
+$("#back").onclick=()=>history.length>1?history.back():location.href="mypage.html";
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b||!U)return;const a=b.dataset.a;
+ if(a==="soon"||a==="info")alert("준비 중이에요.");
+ if(a==="profile"){const v=prompt("새 닉네임을 입력해 주세요",U.displayName||"");if(v&&v.trim()){try{await updateProfile(U,{displayName:v.trim()});U={...U,displayName:v.trim()};paint();alert("닉네임이 변경됐어요.")}catch{alert("변경에 실패했어요.")}}}
+ if(a==="pw")alert("현재 데모 로그인은 비밀번호를 저장하거나 이메일 인증을 처리하지 않아 비밀번호 변경을 지원하지 않아요.");
+ if(a==="cache"&&confirm("이 기기의 캐시 데이터를 삭제할까요?")){sessionStorage.clear();try{if("caches" in window){for(const k of await caches.keys())await caches.delete(k)}}catch{}alert("캐시 삭제를 요청했어요.")};
+ if(a==="out"&&confirm("현재 데모 계정의 로컬 프로필을 삭제하고 로그아웃할까요? 서버 주문기록 등은 별도로 삭제되지 않아요.")){try{const p=JSON.parse(localStorage.getItem("object_local_profiles")||"{}");delete p[U.email];localStorage.setItem("object_local_profiles",JSON.stringify(p));localStorage.removeItem("object_addresses_"+U.uid);await signOut(auth);location.href="./"}catch{alert("처리하지 못했어요.")}}
+});
+</script></body></html>
