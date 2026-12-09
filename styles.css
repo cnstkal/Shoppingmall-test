@@ -1,15 +1,15 @@
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
-:root{--ink:#17182b;--muted:#5f6278;--line:#e2e4ee;--soft:#f4f5fa;--blue:#2740c9;--yellow:#ffd338;--red:#c93434}
+:root{--ink:#17182b;--muted:#5f6278;--line:#e2e4ee;--soft:#f4f5fa;--blue:#2740c9;--yellow:#ffd338;--red:#c93434;--line-strong:var(--line-strong);--star:var(--star);--scrim:var(--scrim)}
 *{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth;scroll-padding-top:80px}
-body{margin:0;background:#fff;color:var(--ink);font:15px/1.6 'Pretendard Variable',Pretendard,-apple-system,'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.6 'Pretendard Variable',Pretendard,-apple-system,'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:break-word}
 a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}button:disabled{opacity:.4;cursor:default}
 h1,h2,h3{line-height:1.3;letter-spacing:-.02em;margin:0 0 12px}h1{font-size:30px}h2{font-size:24px}h3{font-size:17px}img{max-width:100%}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 input[type=checkbox],input[type=radio]{width:auto;min-height:0;margin:0;padding:0;border:0;accent-color:var(--ink)}
-input,select,textarea{width:100%;border:1px solid #c9ccdb;border-radius:8px;background:#fff;padding:10px 12px}
+input,select,textarea{width:100%;border:1px solid var(--line-strong);border-radius:8px;background:#fff;padding:10px 12px}
 label{display:block;font-weight:600;font-size:13px;margin-bottom:14px}label input,label select,label textarea{margin-top:5px;font-weight:400;font-size:15px}
 .dark-button,.primary-btn,.light-button,.small-btn,.address-form button,.review-form button,.gacha-confirm{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 20px;border-radius:8px;background:var(--blue);color:#fff;font-weight:700}
-.light-button,.small-btn{background:#fff;color:var(--ink);border:1px solid #c9ccdb}.small-btn{min-height:44px;padding:4px 12px;font-size:13px}.full{width:100%}.ui-vector-icon{width:18px;height:18px}.dark-button span .ui-vector-icon{display:none}
+.light-button,.small-btn{background:#fff;color:var(--ink);border:1px solid var(--line-strong)}.small-btn{min-height:44px;padding:4px 12px;font-size:13px}.full{width:100%}.ui-vector-icon{width:18px;height:18px}.dark-button span .ui-vector-icon{display:none}
 .form-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-note,small{color:var(--muted);font-size:13px}
 
 .site-header,.account-header{position:sticky;top:0;z-index:10;height:64px;display:flex;align-items:center;gap:32px;padding:0 max(20px,calc(50% - 560px));background:#fff;border-bottom:1px solid var(--line)}
@@ -26,7 +26,7 @@ label{display:block;font-weight:600;font-size:13px;margin-bottom:14px}label inpu
 .card-badges{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:4px;max-width:70%}.card-badges>*{background:#fff;border-radius:5px;padding:2px 8px;font-size:12px;font-weight:700}
 .wish-btn,.add-quick{position:absolute;right:10px;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center}.wish-btn{top:10px}.wished{color:var(--red)}.wished svg path{fill:currentColor}.add-quick{bottom:10px;background:var(--ink);color:#fff;font-size:18px}
 .low-stock-tag{position:absolute;left:10px;bottom:10px;background:var(--yellow);border-radius:5px;padding:2px 8px;font-size:12px;font-weight:700}
-.product-info{padding-top:10px;cursor:pointer}.product-info h3{font-size:15px;margin:0}.product-info p{margin:2px 0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.product-price{font-weight:800;font-size:16px}.product-price del{color:var(--muted);font-weight:400;font-size:13px}
+.product-info{padding-top:10px;cursor:pointer}.product-info h3{font-size:14px;font-weight:500;margin:0}.product-info p{margin:2px 0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.product-price{font-weight:800;font-size:18px}.product-price del{color:var(--muted);font-weight:400;font-size:13px}
 .empty-state,.gacha-empty,.mypage-empty{grid-column:1/-1;color:var(--muted);padding:32px 0;text-align:center}
 .release-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.release-card{display:flex;gap:12px;align-items:center}.release-image{width:72px;height:72px;flex:none;border-radius:8px;overflow:hidden;background:var(--soft);display:grid;place-items:center;font-size:10px}.release-card b,.release-card span,.release-card small{display:block}
 .event-banner{background:var(--yellow);border-radius:12px;padding:20px 24px;margin-bottom:8px}
@@ -48,11 +48,11 @@ label{display:block;font-weight:600;font-size:13px;margin-bottom:14px}label inpu
 .gacha-owned,.gacha-batch-item{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border:1px solid var(--line);border-radius:12px;padding:14px 10px}.gacha-owned>span,.gacha-batch-art{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:var(--prize-color)}.gacha-vector{width:48px;height:48px}.gacha-owned b,.gacha-owned small{display:block}.is-missing>span{filter:grayscale(1);opacity:.45}.gacha-claim,.gacha-exchange{font-size:13px;font-weight:700;color:var(--blue)}.gacha-exchange{color:var(--muted);text-decoration:underline}
 
 footer{border-top:1px solid var(--line);margin-top:40px;padding:32px max(20px,calc(50% - 560px))}footer nav,.utility-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:12px}.utility-links{font-weight:700}footer nav{color:var(--muted);font-size:13px}
-.overlay{position:fixed;inset:0;background:#0f102299;z-index:20;opacity:0;pointer-events:none}.overlay.show{opacity:1;pointer-events:auto}
+.overlay{position:fixed;inset:0;background:var(--scrim);z-index:20;opacity:0;pointer-events:none}.overlay.show{opacity:1;pointer-events:auto}
 .cart-drawer{position:fixed;z-index:21;top:0;right:0;bottom:0;width:min(400px,100%);background:#fff;display:flex;flex-direction:column;transform:translateX(100%);visibility:hidden;transition:.25s}.cart-drawer.show{transform:none;visibility:visible}
 .drawer-head,.cart-bottom{padding:18px 20px;border-bottom:1px solid var(--line)}.drawer-head,.cart-bottom>div,.modal-head,.panel-head,.table-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px}.drawer-head h3{margin:0}.cart-items{flex:1;overflow:auto;padding:0 20px}.cart-bottom{border-top:1px solid var(--line);border-bottom:0}.cart-bottom p{font-size:13px;color:var(--muted);margin:6px 0 12px;text-align:center}
 .cart-row{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.cart-thumb{width:64px;height:64px;flex:none;border-radius:8px;background:var(--soft);display:grid;place-items:center;overflow:hidden}.cart-thumb img{width:100%;height:100%;object-fit:cover}.cart-row-info{flex:1}.qty-controls{display:flex;align-items:center;gap:10px}.qty-controls button{min-width:40px;height:40px;border:1px solid var(--line);border-radius:6px}
-.modal-backdrop,.gacha-result,.extra-popup{position:fixed;inset:0;z-index:30;display:none;overflow:auto;padding:24px 16px;background:#0f102299}.modal-backdrop.show,.gacha-result.show,.extra-popup{display:flex}
+.modal-backdrop,.gacha-result,.extra-popup{position:fixed;inset:0;z-index:30;display:none;overflow:auto;padding:24px 16px;background:var(--scrim)}.modal-backdrop.show,.gacha-result.show,.extra-popup{display:flex}
 .product-modal,.gacha-result-card,.extra-popup-card{position:relative;margin:auto;width:min(520px,100%);background:#fff;border-radius:16px;padding:24px}.modal-x,.gacha-result-close,.extra-popup-close{font-size:20px;width:36px;height:36px}.gacha-result-close,.extra-popup-close{position:absolute;top:10px;right:10px}.gacha-batch-summary{text-align:center}.gacha-confirm{width:100%}.modal-actions{display:flex;justify-content:flex-end;gap:8px}
 .checkout-summary{background:var(--soft);border-radius:10px;padding:12px 16px;margin-bottom:12px}.checkout-summary p{display:flex;justify-content:space-between;margin:2px 0}.checkout-grand-total{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin-top:8px}
 .lookup-result,.restock-box{background:var(--soft);border-radius:10px;padding:16px;margin-top:16px}.restock-box{display:flex;flex-wrap:wrap;gap:8px}.restock-box b{width:100%}.restock-box input{flex:1}
@@ -121,7 +121,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:32px max(20px,ca
 
 /* Bottom nav, search sheet, auth gate */
 @media(min-width:701px){.mobile-bottom-nav,.search-sheet{display:none!important}}
-.search-sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-start;padding:72px 16px;background:#0f102299}
+.search-sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-start;padding:72px 16px;background:var(--scrim)}
 .search-sheet[hidden]{display:none}
 .search-sheet form{display:flex;gap:8px;width:100%;max-width:520px;margin:0 auto;padding:12px;border-radius:14px;background:#fff}
 .search-sheet input{flex:1;min-width:0}
@@ -162,25 +162,25 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:32px max(20px,ca
 .review-stars legend{margin-bottom:4px;padding:0;font-size:14px;font-weight:700}
 .review-stars div{display:flex;flex-direction:row-reverse;justify-content:flex-end}
 .review-stars label{width:44px;margin:0;font-size:34px;line-height:44px;text-align:center;color:#d5d7e2;cursor:pointer}
-.review-stars input:checked~label{color:#f5a800}
+.review-stars input:checked~label{color:var(--star)}
 .review-tabs input:focus-visible+span,.review-stars input:focus-visible+label{outline:2px solid var(--blue)}
 .review-form .form-note:empty{display:none}
 /* 상품 상세: 앱형 레이아웃 */
-[data-page=product-detail] .mobile-bottom-nav{display:none!important}
+[data-page=product-detail] .mobile-bottom-nav{display:none}
 body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .pd-header{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:20px;height:56px;padding:0 16px;background:#fff}
 .pd-header .push{margin-left:auto}
 .pd-header a{position:relative;display:flex}
 .pd-header svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.7}
 .pd-header b{position:absolute;top:-6px;right:-8px;min-width:18px;border-radius:9px;background:var(--blue);color:#fff;font-size:11px;line-height:18px;text-align:center}
-.pd-header b[hidden],.pd-panel[hidden],.product-detail-reviews[hidden]{display:none!important}
+
 .pd-crumb{margin:0;color:var(--muted);font-size:13px}
 .product-detail-info h1{margin:6px 0 10px;font-size:21px;line-height:1.4}
 .pd-badges{display:flex;gap:4px}
 .pd-badges span{padding:3px 8px;border-radius:4px;background:var(--soft);color:var(--muted);font-size:12px}
 .pd-badges .hot{background:var(--red);color:#fff}
 .pd-rating{display:block;margin:12px 0;padding:0;border:0;background:none;color:var(--ink);font-size:14px}
-.pd-rating b::first-letter{color:#f5a800}
+.pd-rating b::first-letter{color:var(--star)}
 .pd-options{margin:12px 0}
 .product-detail-info del{color:var(--muted);font-size:14px}
 .pd-price{display:flex;gap:8px;font-size:25px}
@@ -220,7 +220,7 @@ body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bo
 .rv-head{display:flex;gap:10px;align-items:center;font-size:14px}
 .rv-head i{width:38px;height:38px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff 7px,transparent 8px),radial-gradient(ellipse at 50% 100%,#fff 13px,var(--line) 14px)}
 .rv-head time{margin-left:6px;color:var(--muted)}
-.rv-stars{color:#f5a800;letter-spacing:-1px}
+.rv-stars{color:var(--star);letter-spacing:-1px}
 .rv-stars span{color:var(--line)}
 .rv-stars b{margin-left:5px;color:var(--ink);letter-spacing:0}
 .product-detail-reviews .review-photo{display:block;width:160px;max-width:45%;aspect-ratio:5/6;object-fit:cover;margin-top:12px}
@@ -435,3 +435,9 @@ h1,h2{font-weight:800;letter-spacing:-.04em}
 .add-quick:active,.wish-btn:active,#detailWish:active{transform:scale(.9)}
 .wished svg,#detailWish[aria-pressed=true] svg{animation:pop-fb .25s}
 @keyframes pop-fb{50%{transform:scale(1.25)}}
+
+
+/* 가챠 영역 키보드 포커스 대비 */
+.gacha-play-area :focus-visible{outline-color:#fff}
+
+.low-stock-tag{display:none}
