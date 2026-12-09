@@ -59,10 +59,3 @@ async function load(uid) {
   return { point, coupon: list.length };
 }
 
-function addBenefitLinks(){
- const profile=document.querySelector("#mp .mp-prof");
- if(!profile||document.querySelector("#mp .mypage-benefits"))return;
- profile.insertAdjacentHTML("afterend",'<section class="mypage-benefits"><a href="orders.html"><span>주문/배송</span><b>›</b></a><a href="points.html"><span>포인트</span><b>›</b></a><a href="coupons.html"><span>쿠폰</span><b>›</b></a></section>');
-}
-new MutationObserver(addBenefitLinks).observe(document.querySelector("#mp")||document.body,{childList:true,subtree:true});
-addBenefitLinks();
