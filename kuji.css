@@ -45,3 +45,20 @@
 .kuji-ticket:before{background:#fff9}
 .kuji-ticket.selected{background:#1b1b1b;border:2px solid #fff}
 }
+
+
+/* 진짜 쿠지 종이 뜯기: ①윗줄 절취선 뜯김 → ②덮개 열림 */
+.kuji-paper-cover{background:none;border:0;box-shadow:none;overflow:visible}
+.kuji-paper-cover.tearing{animation:none;clip-path:none}
+.kuji-paper-cover:before,.kuji-paper-cover:after{position:absolute;left:0;right:0;font-size:11px;letter-spacing:.18em;font-weight:900;display:flex;align-items:center;justify-content:center;color:#222;background:repeating-linear-gradient(135deg,#f6f4ed 0 12px,#e8e5dd 12px 24px);box-shadow:0 6px 16px #0007}
+/* 덮개 */
+.kuji-paper-cover:before{content:"OBJECT KUJI";font-size:23px;top:22%;bottom:0;transform-origin:top;clip-path:polygon(0 6px,10% 0,20% 6px,30% 0,40% 6px,50% 0,60% 6px,70% 0,80% 6px,90% 0,100% 6px,100% 100%,0 100%)}
+/* 뜯는 줄 */
+.kuji-paper-cover:after{content:"◀ PULL TO TEAR";top:0;height:22%;bottom:auto;transform-origin:100% 100%;border-bottom:2px dashed #b9b3a5;clip-path:polygon(0 0,100% 0,100% 100%,92% 78%,84% 100%,76% 78%,68% 100%,60% 78%,52% 100%,44% 78%,36% 100%,28% 78%,20% 100%,12% 78%,4% 100%,0 80%)}
+.kuji-paper-cover.tearing:after{animation:kStrip .45s cubic-bezier(.5,0,.8,.5) forwards}
+.kuji-paper-cover.tearing:before{animation:kFlap .5s .38s cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes kStrip{0%{transform:none}35%{transform:rotate(12deg) translateY(-3px)}100%{transform:translate(70px,-80px) rotate(55deg);opacity:0}}
+@keyframes kFlap{0%{transform:none;opacity:1}100%{transform:rotateX(-115deg) translateY(-10px);opacity:0}}
+/* 경품 팝업 */
+.kuji-paper-wrap:has(.tearing) .kuji-paper-prize{animation:kPop .45s .6s both}
+@keyframes kPop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
