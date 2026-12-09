@@ -41,7 +41,8 @@ if(type==="ship"&&confirm("장바구니로 이동할까요?"))location.href="car
 document.addEventListener("click",async e=>{
 const ofb=e.target.closest("[data-of]");if(ofb){S.of=ofb.dataset.of;return refill()}
 const ro=e.target.closest("[data-reorder]");if(ro){const o=S.orders.find(x=>x.id===ro.dataset.reorder);if(!o)return;const cart=get("object_cart",[]);(o.items||[]).forEach(i=>{if(i.kind==="gachaPrize")return;const key=i.id+"_"+(i.optionText||"기본"),old=cart.find(x=>x.cartKey===key);if(old)old.qty+=i.qty;else cart.push({id:i.id,name:i.name,price:i.price,qty:i.qty,optionText:i.optionText||"기본",variantKey:i.variantKey||i.optionText||"",image:i.image||"",cartKey:key,kind:"goods",selected:true})});localStorage.setItem("object_cart",JSON.stringify(cart));location.href="cart.html";return}
-const jp=e.target.closest("[data-jump]");if(jp){const el=document.getElementById(jp.dataset.jump);if(el)panel.scrollTo({top:el.offsetTop-120,behavior:"smooth"});return}\nif(e.target.closest("[data-sel]")){S.sel=S.sel?null:{};return refill()}
+const jp=e.target.closest("[data-jump]");if(jp){const el=document.getElementById(jp.dataset.jump);if(el)panel.scrollTo({top:el.offsetTop-120,behavior:"smooth"});return}
+if(e.target.closest("[data-sel]")){S.sel=S.sel?null:{};return refill()}
 const qb=e.target.closest("[data-q]");if(qb&&S.sel){const id=qb.dataset.id,mx=Number(S.inv[id]||0);S.sel[id]=Math.min(mx,Math.max(1,(S.sel[id]||1)+Number(qb.dataset.q)));return refill()}
 const cp=e.target.closest("[data-cap]");if(cp&&S.sel){const id=cp.dataset.cap;if(S.sel[id])delete S.sel[id];else S.sel[id]=1;return refill()}
 const ac=e.target.closest("[data-act]");if(ac&&S.sel)return capAct(ac.dataset.act);
