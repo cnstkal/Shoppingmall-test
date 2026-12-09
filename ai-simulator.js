@@ -135,11 +135,11 @@ function rankProduct(c,p){
  if((c.favoriteProductIds||[]).includes(String(p.id)))score+=2;
  const ratio=price(p)/Math.max(1,c.budget||30000);
  score+=ratio<0.45?2:ratio<0.8?1:ratio>1.5?-3:-1;
- if(Number(p.stock)<=0)score=-100;
+ if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  return score;
 }
 function chooseProduct(c){
- const pool=state.products.filter(p=>Number(p.stock)>0&&(!p.endDate||p.endDate>=new Date().toISOString().slice(0,10)));
+ const pool=state.products.filter(p=>Number(p.stock)>0&&(!p.endDate||p.endDate>=new Date().toISOString().slice(0,10))&&!(p.type==="limited"&&p.saleOpenAt&&Date.now()<new Date(p.saleOpenAt).getTime()));
  return pool.sort((a,b)=>rankProduct(c,b)-rankProduct(c,a)).slice(0,Math.min(5,pool.length))[0]||null;
 }
 async function askGemini(customer,product,stage){
@@ -154,7 +154,7 @@ async function askGemini(customer,product,stage){
    "허용 action: purchase, cart, leave, browse, question, review, payment_failed.",
    "구매 가능 여부는 예산, 상품 가격, 성격, 이전 구매 기억을 고려해. 항상 구매하지 말고 현실적인 확률로 결정해.",
    "question/review일 때는 자연스러운 한국어 구어체 한두 문장으로 message를 작성해. 과장된 광고 문구는 금지.",
-   "날씨 효과는 구매 행동에 반영해. 비 오는 날에는 평소보다 구매·장바구니 선택을 약 30%p 더 적극적으로 하고, 맑고 쨍쨍한 날에는 구매·장바구니 선택을 약 15%p 줄여.",
+   "한정수량 상품은 판매 오픈 전에는 구매할 수 없어. 오픈된 한정수량 상품은 인기도가 높고 희귀도가 높을수록 고객들이 빠르게 구매하려는 경향이 있어. 인기도가 낮고 일반 매물이면 구매하지 않고 재고가 남을 수 있어. 재고가 적으면 수량을 초과하지 마. 날씨 효과는 구매 행동에 반영해. 비 오는 날에는 평소보다 구매·장바구니 선택을 약 30%p 더 적극적으로 하고, 맑고 쨍쨍한 날에는 구매·장바구니 선택을 약 15%p 줄여.",
    "quantity는 1~3 정수, rating은 1~5 정수로 반환해.",
    `JSON 형식: {"action":"purchase","quantity":1,"rating":5,"message":"","reason":""}`,
    "stage: "+stage,
