@@ -21,6 +21,21 @@ const personas = [
   {type:"새벽 쇼핑형",job:"교대 근무자",budget:50000,patience:0.45,impulse:0.6,price:0.5,interests:["패션잡화","가챠"]},
   {type:"대량 구매형",job:"소품샵 운영자",budget:250000,patience:0.75,impulse:0.55,price:0.35,interests:["문구","생활소품","패션잡화"]}
 ];
+const SPEECH=[
+ {id:"polite",desc:"정중한 존댓말(~합니다, ~드립니다)",q:["배송은 보통 며칠 정도 소요되는지 문의드립니다.","실물 색상이 사진과 동일한지 확인 부탁드립니다.","재입고 예정이 있는지 알려주시면 감사하겠습니다."],r:["포장 상태가 깔끔했고 만족스럽게 사용하고 있습니다.","상품 품질이 기대 이상이어서 재구매 의사가 있습니다.","배송도 빠르고 구성이 좋았습니다. 감사합니다."]},
+ {id:"casual",desc:"친근한 해요체, ㅎㅎ 정도의 가벼운 표현",q:["색감이 사진이랑 비슷한가요? ㅎㅎ","배송 얼마나 걸려요?","이거 재입고 되나요? 궁금해요!"],r:["생각보다 예뻐서 만족해요 ㅎㅎ","포장 꼼꼼하게 해주셔서 좋았어요!","친구 선물로도 괜찮을 것 같아요."]},
+ {id:"banmal",desc:"반말 메모체(~함, ~인듯, ~임)",q:["사진이랑 색 똑같음? 궁금함","배송 며칠 걸림?","재입고 언제쯤인지 아는 사람"],r:["생각보다 괜찮음. 포장도 굿","가격 대비 만족함 ㅇㅇ","퀄 나쁘지 않음. 재구매 의사 있음"]},
+ {id:"short",desc:"극단적으로 짧은 단답",q:["배송 언제","색 사진이랑 같나요","재입고?"],r:["좋아요","만족","괜찮네요"]},
+ {id:"cute",desc:"ㅠㅠ, ~~, 이모티콘이 많은 귀여운 말투",q:["이거 너무 귀여운데 재입고 되나요ㅠㅠ?","배송 빨리 와요~~? 선물이라 급해요ㅠ","실물 색감 사진이랑 같아요?? 두근두근"],r:["진짜 너무 예뻐요ㅠㅠ 책상 위에 올려놨어요~~","포장도 귀엽고 완전 만족이에요!!","하나 더 사고 싶어요 ㅎㅎㅎ 최고~"]},
+ {id:"detail",desc:"꼼꼼하게 따져 묻는 말투(크기, 소재 등을 구체적으로)",q:["정확한 크기와 소재가 어떻게 되나요? 상세페이지에 없어서요.","교환·반품 시 배송비는 누가 부담하나요?","재고가 적다고 되어 있는데 추가 입고 일정이 있나요?"],r:["마감 상태 확인했는데 접합부도 깔끔하고 소재도 설명 그대로예요. 다만 박스가 약간 눌려 왔어요.","사진 대비 색상은 90% 정도 일치하고 크기는 설명과 동일했습니다.","가격 대비 구성 괜찮고, 포장 완충재도 충분했어요."]},
+ {id:"slang",desc:"인터넷 줄임말과 유행어(ㄹㅇ, ㅇㅈ, 개이득)",q:["이거 실물 ㄹㅇ 사진 같음?","배송 언제 옴 ㅠ","재입고 ㄱㄴ?"],r:["ㄹㅇ 가성비 굿 ㅇㅈ","포장 개꼼꼼함 인정","생각보다 퀄 좋아서 개이득"]},
+ {id:"dialect",desc:"경상도·전라도 등 사투리",q:["이거 색깔이 사진캉 똑같은교?","배송은 을매나 걸리능가요잉?","재입고 언제 되는지 아는 사람 없능교?"],r:["생각보다 이뿌네예. 포장도 잘 왔심더","거시기 물건 참말로 맘에 드요잉","마 이 가격에 이정도면 괜찮네예"]},
+ {id:"senior",desc:"중장년 말투, 단정한 문장과 선물 목적 언급",q:["선물용으로 구입하려고 합니다. 포장 가능한가요.","주문하면 언제쯤 도착하나요.","크기가 어느 정도인지 알려주세요."],r:["딸 선물로 샀는데 아주 좋아하네요. 감사합니다.","물건이 튼튼하고 포장도 잘 왔어요.","설명서대로 잘 왔습니다. 다음에 또 주문하겠습니다."]},
+ {id:"mixed",desc:"영어 단어를 섞어 쓰는 말투(완전 satisfied)",q:["이거 restock 언제 돼요?","shipping 얼마나 걸리는지 궁금해요","color가 사진이랑 same한가요?"],r:["design 완전 취저고 quality도 good이에요","packaging이 생각보다 neat해서 satisfied!","gift로 샀는데 반응 완전 good이었어요"]}
+];
+const hashStr=s=>{let h=0;for(const ch of String(s||""))h=(h*31+ch.charCodeAt(0))>>>0;return h};
+const speechOf=c=>SPEECH.find(x=>x.id===c.speech)||SPEECH[hashStr(c.name)%SPEECH.length];
+const speechMsg=(c,kind)=>pick(speechOf(c)[kind]);
 const PAY = ["가상 카드 결제","카카오페이","네이버페이","토스페이","계좌이체","PAYCO"];
 const state = {running:false,timer:null,nextVisitAt:0,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},weather:{label:"날씨 확인 중",effect:0,code:null,updatedAt:0,location:"인천"},aiCalls:0,logs:[]};
 
@@ -121,7 +136,7 @@ function activityMessage(a){
 }
 function createPersona(){
  const p=pick(personas),name=pick(surnames)+pick(given);
- return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:Date.now(),lastVisit:0,simulated:true};
+ return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,speech:pick(SPEECH).id,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:Date.now(),lastVisit:0,simulated:true};
 }
 async function getCustomer(){
  if(state.customers.length&&chance(0.32)){
@@ -152,8 +167,8 @@ function localDecision(customer,product){
  buy=Math.max(0.02,Math.min(0.72,buy));
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:ratio<0.45&&customer.impulse>0.7?2:1};
  if(r<buy+0.13)return {action:"cart"};
- if(r<buy+0.17)return {action:"question",message:"실물 색감이 사진이랑 비슷한가요? 배송은 보통 얼마나 걸릴까요?"};
- if(r<buy+0.20)return {action:"review",message:"생각했던 것보다 마음에 들어요. 포장도 괜찮았어요.",rating:4};
+ if(r<buy+0.17)return {action:"question",message:speechMsg(customer,"q")};
+ if(r<buy+0.20)return {action:"review",message:speechMsg(customer,"r"),rating:4};
  return {action:"leave"};
 }
 async function askGemini(customer,product,stage){
@@ -169,11 +184,11 @@ async function askGemini(customer,product,stage){
    "구매 가능 여부는 예산, 상품 가격, 성격, 이전 구매 기억을 고려해. 항상 구매하지 말고 현실적인 확률로 결정해.",
    "question/review일 때는 자연스러운 한국어 구어체 한두 문장으로 message를 작성해. 과장된 광고 문구는 금지.",
    "한정수량 상품은 판매 오픈 전에는 구매할 수 없어. 오픈된 한정수량 상품은 인기도가 높고 희귀도가 높을수록 고객들이 빠르게 구매하려는 경향이 있어. 인기도가 낮고 일반 매물이면 구매하지 않고 재고가 남을 수 있어. 재고가 적으면 수량을 초과하지 마. 날씨 효과는 구매 행동에 반영해. 비 오는 날에는 평소보다 구매·장바구니 선택을 약 30%p 더 적극적으로 하고, 맑고 쨍쨍한 날에는 구매·장바구니 선택을 약 15%p 줄여.",
-   "quantity는 1~3 정수, rating은 1~5 정수로 반환해.",
+   "quantity는 1~3 정수, rating은 1~5 정수로 반환해.","message는 customer.speech 말투를 확실히 반영해서 쓰고, 상투적인 문장은 피해.",
    `JSON 형식: {"action":"purchase","quantity":1,"rating":5,"message":"","reason":""}`,
    "stage: "+stage,
    "today weather: "+JSON.stringify({label:state.weather.label,effect:state.weather.effect,temperature:state.weather.temperature,precipitation:state.weather.precipitation,precipitationProbability:state.weather.probability}),
-   "customer: "+JSON.stringify({name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0}),
+   "customer: "+JSON.stringify({name:customer.name,age:customer.age,job:customer.job,persona:customer.type,speech:speechOf(customer).desc,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0}),
    "selected product: "+JSON.stringify(product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null),
    "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock})))
   ].join("\n");
@@ -193,7 +208,7 @@ async function saveProfile(c,patch){
  Object.assign(c,patch);const stored=state.customers.find(x=>String(x.id)===String(c.id));if(stored)Object.assign(stored,patch);if(c.id)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),patch);
 }
 async function writeReview(c,p,question=false,decision={}){
- const text=String(decision.message||"").slice(0,500)||(question?"재입고 일정과 배송 관련해서 문의드려요.":"포장도 깔끔하고 마음에 들어요. 다음에도 구매할게요!");
+ const text=String(decision.message||"").slice(0,500)||speechMsg(c,question?"q":"r");
  await addDoc(collection(db,"shoppingmall_reviews"),{title:question?"상품 문의":"구매 후기",option:"",images:[],productId:String(p.id),productName:p.name,type:question?"question":"review",category:question?"상품":"후기",name:c.name,text,rating:question?0:Number(decision.rating||5),image:"",createdAt:Date.now(),status:"미답변",simulated:true,aiCustomerId:c.id});
  if(question)state.stats.questions++;else state.stats.reviews++;
  await recordActivity(c,question?"question":"review",{productId:String(p.id),text});
@@ -212,7 +227,7 @@ async function createOrder(c,p,decision){
  else{state.stats.failures++;log("⚠️ "+c.name+" 결제 실패 · "+p.name);}
  await recordActivity(c,failed?"payment_failed":"purchase",{orderId:ref.id,productId:String(p.id),total:failed?0:total});
  await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,favoriteProductIds:c.favoriteProductIds,lastVisit:Date.now(),memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
- if(!failed&&chance(.22)){await writeReview(c,p,false,{message:"배송 잘 받았어요. "+p.name+" 마음에 들어요!",rating:rand(4,5)});}
+ if(!failed&&chance(.22)){await writeReview(c,p,false,{message:speechMsg(c,"r"),rating:rand(4,5)});}
 }
 async function visit(){
  const c=await getCustomer();state.stats.visits++;state.dailyCount++;
