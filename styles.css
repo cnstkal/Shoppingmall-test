@@ -399,3 +399,17 @@ body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bo
   text-align:center;
   white-space:nowrap;
 }
+
+
+/* Hide wishlist controls on homepage product cards only */
+body[data-page=store] .wish-btn{display:none}
+
+/* Desktop search overlay: use the actual .srch class */
+@media(min-width:701px){.srch:not([hidden]){display:block!important}}
+
+/* Smooth same-document navigation transitions */
+@view-transition{navigation:auto}
+.site-header,.account-header,.pd-header{view-transition-name:app-header}
+.mobile-bottom-nav{view-transition-name:app-bottom-nav}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:ease}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
