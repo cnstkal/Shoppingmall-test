@@ -100,3 +100,9 @@ const score=p=>{let s=0;tk.forEach(t=>{if(String(p.name||"").includes(t))s+=2});
 const prices=all.map(p=>({p,s:score(p)})).filter(x=>x.s>0&&Number(x.p.price)>0).sort((a,b)=>b.s-a.s).slice(0,8).map(x=>Number(x.p.price)).sort((a,b)=>a-b);
 if(!prices.length){hint.hidden=true;return}const med=prices[Math.floor(prices.length/2)];const rec=Math.round(med/100)*100;hint.hidden=false;hint.textContent="추천 가격 "+rec.toLocaleString("ko-KR")+"원 (비슷한 상품 기준) · 클릭하면 적용";hint.onclick=()=>{priceEl.value=rec;priceEl.dispatchEvent(new Event("input"))}};
 nameEl.addEventListener("input",suggest);if(catEl)catEl.addEventListener("input",suggest)})();
+(()=>{const nameEl=document.getElementById("pName"),descEl=document.getElementById("pDesc"),catEl=document.getElementById("pCategory");if(!nameEl||!descEl)return;const hint=document.createElement("p");hint.id="descHint";hint.className="form-note";hint.style.cssText="cursor:pointer;color:#2740c9;font-weight:700;margin:6px 0 0";hint.hidden=true;descEl.parentElement.append(hint);
+const suggest=()=>{const all=(typeof products!=="undefined"&&Array.isArray(products))?products:[];const name=nameEl.value.trim();const cat=catEl?catEl.value:"";const tk=name.split(/\s+/).filter(t=>t.length>=2);if(!name||descEl.value.trim()){hint.hidden=true;return}
+const score=p=>{let s=0;tk.forEach(t=>{if(String(p.name||"").includes(t))s+=2});if(cat&&p.category===cat)s+=1;return s};
+const best=all.map(p=>({p,s:score(p)})).filter(x=>x.s>0&&x.p.desc).sort((a,b)=>b.s-a.s)[0];
+if(!best){hint.hidden=true;return}hint.hidden=false;hint.textContent="추천 설명: "+best.p.desc+" · 클릭하면 적용";hint.onclick=()=>{descEl.value=best.p.desc;descEl.dispatchEvent(new Event("input"))}};
+nameEl.addEventListener("input",suggest);if(catEl)catEl.addEventListener("input",suggest);descEl.addEventListener("input",()=>{if(descEl.value.trim())hint.hidden=true})})();
