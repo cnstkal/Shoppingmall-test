@@ -1,1 +1,21 @@
-<!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>카테고리 · OBJECT</title><link rel="stylesheet" href="styles.css?v=202612100500"><style>.catalog-head{max-width:1160px;margin:40px auto 20px;padding:0 20px}.catalog-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.catalog-tabs a{padding:9px 16px;border:1px solid var(--line);border-radius:24px}.catalog-tabs a.active{background:var(--ink);color:white}.catalog-grid{max-width:1160px;margin:auto;padding:0 20px 60px}.catalog-note{color:var(--muted);font-size:13px}</style></head><body><header class="site-header"><a class="wordmark" href="./">OBJECT</a><nav class="main-nav"><a href="categories.html?type=normal">일반 상품</a><a href="categories.html?type=gacha">가챠</a><a href="categories.html?type=kuji">쿠지</a></nav><div class="header-actions"><button type="button" class="icon-btn" id="searchToggle" aria-label="검색"><svg class="i" width="22" height="22" aria-hidden="true"><use href="icons.svg#i-search"/></svg></button><a class="icon-btn cart-button" href="cart.html" aria-label="장바구니"><svg class="i" width="22" height="22" aria-hidden="true"><use href="icons.svg#i-bag"/></svg><b id="cartCount">0</b></a></div></header><main><section class="catalog-head"><p class="eyebrow">OBJECT COLLECTION</p><h1 id="catalogTitle">상품 카테고리</h1><p class="catalog-note" id="catalogDescription">원하시는 카테고리의 상품을 확인해 보세요.</p><nav class="catalog-tabs"><a href="categories.html?type=normal" data-tab="normal">일반 상품</a><a href="categories.html?type=gacha" data-tab="gacha">가챠</a><a href="categories.html?type=kuji" data-tab="kuji">쿠지</a></nav></section><section class="catalog-grid"><div class="product-grid" id="catalogProducts"><p>상품을 불러오는 중입니다.</p></div></section></main><footer><nav><a href="./">홈</a><a href="support.html">고객센터</a><a href="support.html#terms">이용 안내</a></nav></footer><script type="module" src="catalog.js?v=202612100500"></script><script type="module" src="site.js?v=202612100300"></script></body></html>
+<!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>카테고리 · OBJECT</title><link rel="stylesheet" href="styles.css?v=202612091400"><link rel="stylesheet" href="category.css?v=202612091400"></head>
+<body data-page="category">
+<header class="cat-bar">
+<button class="cat-back" id="catBack" type="button" aria-label="뒤로">‹</button>
+<button class="cat-title" id="catTitle" type="button"><span id="catTitleText">카테고리</span><span class="caret" id="catCaret" hidden>⌄</span></button>
+<div class="cat-right">
+<button class="cat-icon" id="catSearch" type="button" aria-label="검색"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+<a class="cat-icon" href="cart.html" aria-label="장바구니"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke-linecap="round"/></svg><b class="cat-badge" id="catCartCount" hidden>0</b></a>
+</div>
+</header>
+<div class="cat-drop" id="catDrop" hidden></div>
+<main id="catRoot">
+<section id="browseView" hidden><div class="cat-browse"><nav class="cat-left" id="catLeft"></nav><div class="cat-right-pane" id="catRight"></div></div></section>
+<section id="listView" hidden>
+<nav class="cat-tabs" id="catTabs"></nav>
+<div class="cat-tools"><select id="fBrand" class="cat-chip"></select></div>
+<div class="cat-meta"><span id="catCount">총 0개</span><select id="fSort"><option value="popular">인기순</option><option value="new">최신순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option></select></div>
+<div class="cat-grid" id="catGrid"><p class="empty-state">불러오는 중...</p></div>
+</section>
+</main>
+<script type="module" src="catalog.js?v=202612091400"></script><script type="module" src="site.js?v=202612091400"></script></body></html>
