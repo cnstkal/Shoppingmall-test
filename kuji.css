@@ -80,3 +80,11 @@
 .kuji-tear-card.flash .kuji-paper-prize{box-shadow:0 0 0 3px #ffd54a,0 0 55px 14px #ffd54acc}
 .kuji-tear-card.flash .kuji-tear-progress{color:#ffd54a;font-size:16px;font-weight:900}
 @keyframes kFlash{0%{filter:brightness(4) saturate(0)}100%{filter:none}}
+
+/* 티켓 셔플 */
+.kuji-ticket{animation:kShuf .7s var(--d,0s) cubic-bezier(.2,.8,.3,1.2) backwards}
+@keyframes kShuf{0%{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.5);opacity:0}100%{transform:none;opacity:1}}
+/* 라스트원 예고 */
+.kuji-last-banner{grid-column:1/-1;text-align:center;font-weight:900;font-size:13px;padding:9px;border-radius:4px;background:#2a0a0a;color:#ffd54a;animation:kPulse .6s infinite alternate}
+.kuji-ticket-grid.lastone .kuji-ticket{animation:kShuf .7s var(--d,0s) cubic-bezier(.2,.8,.3,1.2) backwards,kGlow 1s .9s infinite alternate}
+@keyframes kGlow{from{box-shadow:0 0 4px #ffd54a55}to{box-shadow:0 0 14px 3px #ffd54a}}
