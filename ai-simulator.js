@@ -248,12 +248,30 @@ async function tick(){
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
  render();if(state.running)state.timer=setTimeout(tick,nextDelay());
 }
-$("#aiStart").onclick=async()=>{
- if(state.running){state.running=false;clearTimeout(state.timer);clearInterval(state.weatherTimer);log("영업 종료");render();return;}
+async function startSimulation(){
+ if(state.running)return;
  $("#aiStart").disabled=true;
- try{if(!$("#aiGeminiKey").value.trim()){log("Gemini API 키를 입력해야 AI 고객 시뮬레이션을 시작할 수 있어.");return;}await loadData();await refreshWeather();if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
- ensureRealDay();
- state.running=true;log("현실 시간 동기화 시작 · 하루 50~100명");render();tick();state.weatherTimer=setInterval(refreshWeather,30*60*1000);
- }catch(e){log("초기화 실패: "+e.message);}finally{$("#aiStart").disabled=false;render();}
+ try{
+  if(!$("#aiGeminiKey").value.trim()){log("Gemini API 키를 입력해야 AI 고객 시뮬레이션을 시작할 수 있어.");return;}
+  await loadData();await refreshWeather();
+  if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
+  ensureRealDay();
+  state.running=true;
+  localStorage.setItem("shoppingmall_ai_simulator_enabled","1");
+  log("현실 시간 동기화 시작 · 하루 50~100명");render();tick();
+  clearInterval(state.weatherTimer);state.weatherTimer=setInterval(refreshWeather,30*60*1000);
+ }catch(e){log("초기화 실패: "+e.message);}
+ finally{$("#aiStart").disabled=false;render();}
+}
+$("#aiStart").onclick=async()=>{
+ if(state.running){
+  state.running=false;localStorage.removeItem("shoppingmall_ai_simulator_enabled");
+  clearTimeout(state.timer);clearInterval(state.weatherTimer);log("영업 종료");render();return;
+ }
+ await startSimulation();
 };
 render();
+if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"){
+ log("저장된 AI 모드 실행 상태를 확인했어. 자동으로 영업을 재개할게.");
+ startSimulation();
+}
