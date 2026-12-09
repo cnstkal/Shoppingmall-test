@@ -184,3 +184,38 @@
 .kj-conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .kj-conf span{position:absolute;top:-10px;width:8px;height:8px;transform:rotate(45deg);animation:kjFall 2.2s linear infinite}
 @keyframes kjFall{to{transform:translateY(400px) rotate(405deg)}}
+
+
+/* 새 결제형 쿠지 시작 카드 */
+.ks{position:relative;overflow:hidden;margin-top:38px;padding:28px 22px 24px;border-radius:24px;background:radial-gradient(120% 90% at 100% 0,#3b4bff55,transparent 55%),#12131a;color:#fff}
+.ks:after{content:"A賞";position:absolute;right:-12px;top:34px;padding:14px 24px;background:#fff;color:#12131a;font-weight:900;border-radius:6px;transform:rotate(14deg);box-shadow:0 8px 22px #0006}
+.ks-live{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.16em;color:#9fb0ff}
+.ks-live i{width:8px;height:8px;border-radius:50%;background:#ff4d6d;animation:ksPulse 1.2s infinite}
+@keyframes ksPulse{50%{opacity:.25;transform:scale(1.5)}}
+.ks h3{margin:16px 0 10px;font-size:30px;line-height:1.18;letter-spacing:-.04em}
+.ks-d{margin:0 0 22px;color:#b8bccc;font-size:14px;line-height:1.6;max-width:78%}
+.ks-qty{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}
+.ks-qty button{height:48px;border:1px solid #ffffff30;border-radius:12px;background:#ffffff0d;color:#fff;font-size:15px;font-weight:700}
+.ks-qty button.on{background:#fff;color:#12131a;border-color:#fff}.ks-qty button:disabled{opacity:.3}
+.ks-sum{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid #ffffff22;font-size:14px;color:#b8bccc}
+.ks-sum b{color:#fff;font-size:16px}.ks-sum.big{margin-bottom:12px;font-size:15px;color:#fff}.ks-sum.big b{font-size:26px;letter-spacing:-.03em}
+.ks-go{width:100%;height:58px;border:0;border-radius:14px;background:linear-gradient(135deg,#4a5bff,#2339d0);color:#fff;font-size:17px;font-weight:800;box-shadow:0 10px 24px #2339d066}
+.ks-go:disabled{opacity:.5}.ks-go.loading{opacity:.7}
+.ks .kuji-message{margin:12px 0 0;text-align:center;color:#8d93aa}
+.ks-steps{display:flex;gap:8px;margin:20px 0 0;padding:0;list-style:none;counter-reset:s}
+.ks-steps li{flex:1;text-align:center;font-size:12px;color:#9aa0b4;counter-increment:s}
+.ks-steps li:before{content:counter(s);display:block;width:24px;height:24px;margin:0 auto 6px;border-radius:50%;background:#ffffff1c;color:#fff;font-size:12px;line-height:24px;font-weight:700}
+.kp-wrap{position:fixed;inset:0;z-index:125;background:#0007;display:flex;align-items:flex-end;justify-content:center}.kp-wrap[hidden]{display:none}
+.kp-sheet{position:relative;width:min(520px,100%);padding:14px 22px 34px;border-radius:22px 22px 0 0;background:#fff;color:#111;animation:kpUp .28s ease-out}
+@keyframes kpUp{from{transform:translateY(100%)}to{transform:none}}
+.kp-grab{width:40px;height:4px;margin:0 auto 14px;border-radius:2px;background:#ddd}
+.kp-x{position:absolute;right:16px;top:20px;width:34px;height:34px;border:0;background:none;font-size:26px;line-height:1}
+.kp-sheet h3{margin:4px 0 16px;font-size:24px}
+.kp-sum{margin-bottom:18px;padding:6px 16px;border-radius:14px;background:#f5f6f8}
+.kp-sum div{display:flex;justify-content:space-between;align-items:center;padding:11px 0;font-size:14px}.kp-sum span{color:#777}
+.kp-total{border-top:1px solid #e4e6ea}.kp-total strong{font-size:22px}
+.kp-lab{margin:0 0 10px;font-size:13px;color:#777}
+.kp-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+.kp-methods label{position:relative}.kp-methods input{position:absolute;opacity:0}
+.kp-methods span{display:block;padding:14px 8px;text-align:center;border:1px solid #d8dbe0;border-radius:12px;font-size:14px;font-weight:600}
+.kp-methods input:checked+span{border-color:#2339d0;background:#eef0ff;color:#2339d0}
