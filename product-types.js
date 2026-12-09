@@ -67,10 +67,10 @@ if (sel && form) {
   }
   setInterval(sync, 300);
 
-  async function read(r, t, i) {
+  async function read(r, t, i, onUpload) {
     const v = k => r.querySelector('[data-f="' + k + '"]')?.value ?? "";
-    const file = r.querySelector('[data-f="file"]').files[0];
-    const image = file ? await upload(file) : v("image");
+    const file = r.querySelector('[data-f="file"]')?.files?.[0];
+    const image = file ? await upload(file).then(url => { onUpload?.(); return url; }) : v("image");
     const quantity = Number(v("quantity")) || 0, same = r.dataset.rem !== "" && Number(r.dataset.q0) === quantity;
     const remaining = same ? Number(r.dataset.rem) : quantity;
     if (t === "gacha") return { id: "p" + (i + 1), name: v("name").trim(), rarity: "N", shape: SHAPES[i % SHAPES.length], color: COLORS[i % COLORS.length], image, weight: Number(v("weight")) || 0, quantity, remaining, drawnCount: Math.max(0, quantity - remaining), desc: v("desc").trim() };
@@ -92,14 +92,18 @@ if (sel && form) {
     if (ok) { ok = false; return; }
     e.preventDefault(); e.stopImmediatePropagation();
     const rowEls = [...box.querySelectorAll("#plRows .pl-row")], last = $("#plLast");
-    const btn = e.submitter, label = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = "사진 업로드 중..."; }
+    const btn = e.submitter, label = btn?.textContent;
+    const imageCount = rowEls.filter(row => row.querySelector('[data-f="file"]')?.files?.[0]).length + (t === "kuji" && last?.querySelector('[data-f="file"]')?.files?.[0] ? 1 : 0);
+    let uploaded = 0;
+    if (btn) { btn.disabled = true; btn.textContent = imageCount ? "경품 사진 업로드 준비 중 (0/" + imageCount + ")" : "저장 중..."; }
+    const progress = () => { uploaded++; if (btn) btn.textContent = "경품 사진 업로드 중 (" + uploaded + "/" + imageCount + ")"; };
     try {
       const price = Number($("#pSalePrice")?.value) || Number($("#pPrice").value) || 0;
-      const prizes = []; for (let i = 0; i < rowEls.length; i++) prizes.push(await read(rowEls[i], t, i));
+      const prizes = await Promise.all(rowEls.map((row, i) => read(row, t, i, progress)));
       const total = prizes.reduce((s, p) => s + p.quantity, 0), left = prizes.reduce((s, p) => s + p.remaining, 0);
       let data;
       if (t === "gacha") data = { prizes, price, updatedAt: Date.now() };
-      else { const l = await read(last, t, 0); data = { title: $("#pName").value.trim(), description: $("#pDesc").value.trim(), ticketPrice: price, totalTickets: total, remainingTickets: left, prizes, lastOne: { name: l.name, description: l.description, image: l.image, cost: l.cost, quantity: l.quantity, remaining: l.remaining }, updatedAt: Date.now() }; }
+      else { const l = await read(last, t, 0, progress); data = { title: $("#pName").value.trim(), description: $("#pDesc").value.trim(), ticketPrice: price, totalTickets: total, remainingTickets: left, prizes, lastOne: { name: l.name, description: l.description, image: l.image, cost: l.cost, quantity: l.quantity, remaining: l.remaining }, updatedAt: Date.now() }; }
       await setDoc(doc(db, CFG[t][0], String($("#editId").value)), data, { merge: true });
       ok = true; form.requestSubmit(btn || undefined);
     } catch (err) { alert("저장 실패: " + err.message); }
