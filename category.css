@@ -49,3 +49,4 @@
 .cg-wish path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .cg-wish.on{color:#ef5f5a}
 .cg-wish.on path{fill:#ef5f5a}
+@media(min-width:1024px){.cat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 16px;padding:6px 24px 100px}}
