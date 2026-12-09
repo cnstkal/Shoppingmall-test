@@ -49,7 +49,17 @@ if (sel && form) {
     cur = t;
     const cat = $("#pCategory");
     if (on) {
-      if (t === "kuji") { cat.value = ""; cat.required = false; } else { cat.value = CFG[t][1]; cat.required = true; }
+      if (t === "kuji") {
+        cat.value = ""; cat.required = false;
+      } else {
+        const category = CFG[t][1];
+        if (![...cat.options].some(option => option.value === category)) {
+          const option = document.createElement("option");
+          option.value = category; option.textContent = category;
+          cat.insertBefore(option, cat.querySelector('option[value="__new__"]'));
+        }
+        cat.value = category; cat.required = true;
+      }
       let data = {};
       try { const productId = $("#editId").value; if (productId) { const s = await getDoc(doc(db, CFG[t][0], String(productId))); if (s.exists()) data = s.data(); } } catch { }
       if (cur === t) frame(t, data);
