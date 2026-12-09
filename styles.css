@@ -491,3 +491,21 @@ body.sp-sub .mobile-bottom-nav{display:none!important}
 .cx-rebuy{width:100%;padding:13px;margin-bottom:20px;border:1px solid rgba(128,128,128,.35);border-radius:8px;background:transparent;color:inherit;font-size:15px}
 .cx-note{margin-top:16px;padding:16px;background:rgba(128,128,128,.1);font-size:13px;line-height:1.5;opacity:.75}
 .cx-note p{margin:0 0 6px}
+
+.ad-tabs{display:flex;border-bottom:1px solid rgba(128,128,128,.25);margin-bottom:20px}
+.ad-tabs button{flex:1;padding:14px 0;border:0;background:transparent;color:inherit;font-size:17px;opacity:.5}
+.ad-tabs button.on{opacity:1;font-weight:700;box-shadow:inset 0 -3px 0 currentColor}
+.ad-card{padding:20px;margin-bottom:14px;border:2px solid rgba(128,128,128,.3);border-radius:18px;font-size:15px;line-height:1.5}
+.ad-card.def{border-color:#8cc63f}
+.ad-card p{margin:0 0 4px}
+.ad-top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.ad-label{font-size:18px;color:#8cc63f}
+.ad-badge{padding:5px 12px;border-radius:999px;background:#8cc63f;color:#fff;font-size:13px;font-weight:700}
+.ad-btns{margin-left:auto;display:flex;gap:6px}
+.ad-btns button{padding:6px 14px;border:1px solid rgba(128,128,128,.35);border-radius:8px;background:transparent;color:inherit;font-size:13px;opacity:.75}
+.ad-zip{opacity:.7}
+.ad-phone{margin-top:10px!important;padding-top:12px;border-top:1px dotted rgba(128,128,128,.4)}
+.ad-add{width:100%;padding:18px;border:1px solid rgba(128,128,128,.3);border-radius:12px;background:rgba(128,128,128,.08);color:#8cc63f;font-size:18px;font-weight:700}
+.ad-add span{font-size:24px;margin-right:6px}
+.ad-note{margin:16px 0 0;padding-top:14px;border-top:1px solid rgba(128,128,128,.25);font-size:14px;opacity:.75}
+#addressForm button[type=button]{margin-top:6px}
