@@ -59,3 +59,5 @@ body{background:#fff}#mp{max-width:640px;margin:0 auto;padding-bottom:90px;color
 @media(min-width:1024px){#mp{box-sizing:border-box;width:100%;padding-left:max(48px,calc((100% - 1160px)/2 + 48px));padding-right:max(48px,calc((100% - 1160px)/2 + 48px))}#mp>*{max-width:100%}}
 
 @media(min-width:1024px){.mypage-main,.mp-pb{padding-left:0!important;padding-right:0!important}}
+
+@media(min-width:1024px){.mypage-main,.mp-pb,#mp{padding-left:0!important;padding-right:0!important}#mp{box-sizing:border-box;width:100%!important;max-width:1160px!important;margin:0 auto!important;padding:0 48px!important}}
