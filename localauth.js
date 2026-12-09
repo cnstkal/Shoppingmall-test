@@ -1,0 +1,12 @@
+const USERS="object_local_profiles",SESSION="object_local_session",subs=new Set();
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const uidOf=e=>{let h=5381;for(const c of e)h=((h*33)^c.charCodeAt(0))>>>0;return"local_"+h.toString(36)};
+export const auth={currentUser:read(SESSION,null)};
+const emit=()=>{auth.currentUser=read(SESSION,null);subs.forEach(cb=>cb(auth.currentUser))};
+const start=(email,name)=>{email=String(email).trim().toLowerCase();const p=read(USERS,{});const user={uid:uidOf(email),email,displayName:name||p[email]||email.split("@")[0]};localStorage.setItem(SESSION,JSON.stringify(user));emit();return{user}};
+export const onAuthStateChanged=(_a,cb)=>{subs.add(cb);setTimeout(()=>cb(auth.currentUser),0);return()=>subs.delete(cb)};
+export const createUserWithEmailAndPassword=async(_a,email)=>start(email);
+export const signInWithEmailAndPassword=async(_a,email)=>start(email);
+export const updateProfile=async(user,{displayName})=>{const p=read(USERS,{});p[user.email]=displayName;localStorage.setItem(USERS,JSON.stringify(p));localStorage.setItem(SESSION,JSON.stringify({...user,displayName}));emit()};
+export const signOut=async()=>{localStorage.removeItem(SESSION);emit()};
+addEventListener("storage",e=>{if(e.key===SESSION)emit()});
