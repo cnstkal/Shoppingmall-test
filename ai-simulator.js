@@ -266,7 +266,7 @@ async function startSimulation(){
   localStorage.setItem("shoppingmall_ai_simulator_enabled","1");
   log("현실 시간 동기화 시작 · 방문 간격 완전 랜덤");render();tick();
   clearInterval(state.weatherTimer);state.weatherTimer=setInterval(refreshWeather,3*60*60*1000);
- }catch(e){log("초기화 실패: "+e.message);}
+ }catch(e){log("초기화 실패: "+e.message);if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"&&$("#aiGeminiKey").value.trim())state.timer=setTimeout(startSimulation,30000);}
  finally{$("#aiStart").disabled=false;render();}
 }
 $("#aiStart").onclick=async()=>{
