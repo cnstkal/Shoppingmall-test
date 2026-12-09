@@ -66,3 +66,37 @@ body[data-page=checkout]{background:#fff;color:#17182b;padding-bottom:24px}
 .empty-addresses{padding:24px 0;color:#777;text-align:center}
 @media(min-width:761px){.checkout-page{padding:20px 24px 60px}.checkout-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px}.checkout-aside{position:sticky;top:80px;border:1px solid var(--line);border-radius:12px}.checkout-aside .dark-button{position:static;width:100%;max-width:none}.checkout-aside>.form-note{display:block}.checkout-section{border:1px solid var(--line);border-radius:12px;margin-bottom:12px}.checkout-main{gap:0}.checkout-address-fields{display:grid}.checkout-address-display{display:none}.checkout-back{display:block}.payment-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:380px){.payment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.checkout-section{padding:22px 16px}.checkout-top{padding:0 16px}}
+
+/* 결제 금액 영역을 화면 가운데 기준으로 넓게 배치 */
+.checkout-aside{
+  width:100%;
+  max-width:none;
+  margin:0 auto;
+}
+#checkoutSummary{
+  display:block;
+  width:100%;
+  max-width:none;
+}
+.checkout-summary-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(110px,1fr);
+  align-items:center;
+  width:100%;
+  gap:16px;
+  padding:12px 0;
+}
+.checkout-summary-row span{ text-align:left; }
+.checkout-summary-row b{ text-align:right; }
+.checkout-summary-total{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(110px,1fr);
+  align-items:center;
+  width:100%;
+  gap:16px;
+  padding:20px 0;
+}
+.checkout-summary-total strong{ text-align:right; white-space:nowrap; }
+@media(min-width:761px){
+  .checkout-aside{width:100%;max-width:none}
+}
