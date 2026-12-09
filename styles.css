@@ -351,3 +351,8 @@ body[data-page=product-detail]{padding-bottom:calc(84px + env(safe-area-inset-bo
 .modal-x,.gacha-result-close,.extra-popup-close{width:44px;height:44px}
 .eyebrow,.hero-banner-copy>p,.category-hub-kicker,.hero-banner-caption,.pd-tabs small{font-size:12px}
 .qa-photo:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+
+/* mobile nav + gacha result alignment */
+@media(max-width:700px){.mobile-bottom-nav{display:flex;justify-content:space-around}.mobile-bottom-nav>a,.mobile-bottom-nav>button{flex:1 1 0;min-width:0}}
+.gacha-batch-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.gacha-batch-item{width:140px}
