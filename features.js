@@ -18,7 +18,7 @@ listen("shoppingmall_orders",v=>{orders=v; if(admin)renderExtra()});
 listen("shoppingmall_notices",v=>{notices=v; if(!admin)showPopup()});
 listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
 listen("shoppingmall_kuji_draws",v=>{kujiDraws=v;if(admin)renderExtra()});listen("shoppingmall_claims",v=>{claims=v;if(admin)renderExtra()});
-function decorateLowStock(){
+function decorateLowStock(){return;
   if(admin)return;
   ["#allProducts","#recentProducts"].forEach(sel=>{
     const root=$(sel);if(!root)return;
