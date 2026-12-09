@@ -71,7 +71,7 @@
 - `shoppingmall_claims`: 주문 취소·교환·반품 요청
 - `shoppingmall_users`: 회원 프로필
 - `shoppingmall_gacha`: 회원별 캡슐 컬렉션 및 티켓
-- `shoppingmall_gacha_config`: 가챠 라인업 설정
+- `shoppingmall_gacha_config`: 가챠 라인업 설정\n- `shoppingmall_ai_customers`: AI 가상 고객 프로필 및 장기 기억\n- `shoppingmall_ai_activity`: AI 고객의 방문·탐색·장바구니·구매·후기 활동 기록
 
 최근 본 상품과 장바구니/찜 목록은 브라우저 Local Storage에 저장됩니다. 고객 요약은 회원가입 기반이 아니라 주문 정보에서 집계하는 게스트 고객 요약입니다. 적립금은 브라우저 Local Storage에 연락처별로 저장되는 데모 기능이며, 다른 기기와 동기화되지 않습니다.
 
@@ -90,3 +90,21 @@
 - Firestore 컬렉션: `shoppingmall_kuji_config/current`, `shoppingmall_kuji_draws`.
 - 현재 결제는 가상 시뮬레이션이며 실결제·실물 배송은 연결되어 있지 않습니다.
 - 쿠지 컬렉션 권한을 추가한 `firestore.rules`를 Firebase Console에 별도로 게시해야 합니다.
+
+
+## 자율형 AI 고객 시뮬레이터
+- 관리자 페이지에 자율형 AI 고객 패널을 추가했습니다.
+- 영업일마다 50~100명의 가상 고객이 방문하도록 시뮬레이션합니다.
+- 고객별 성격, 직업, 예산, 관심 카테고리, 구매 이력, 최근 기억을 Firestore에 저장합니다.
+- Gemini API가 연결되면 고객 프로필과 기억, 상품 정보를 바탕으로 구매·장바구니·이탈·문의·후기 행동을 결정합니다.
+- Gemini API가 연결되지 않으면 로컬 의사결정 로직으로 동작합니다.
+- AI 주문은 `simulated: true`, `aiCustomer: true`로 구분되며 가상 배송지와 가상 결제만 사용합니다.
+- AI 고객 주문은 기존 상품 재고와 판매량을 변경하므로 테스트용 상품 데이터로만 실행하세요.
+
+### Gemini 연결 및 배포
+GitHub Pages는 서버 API를 실행할 수 없으므로 Gemini API를 사용하려면 저장소를 Vercel에 연결해 배포해야 합니다. Vercel 프로젝트 Settings → Environment Variables에 다음 값을 등록하세요.
+- `GEMINI_API_KEY`: Google AI Studio에서 발급한 Gemini API 키
+- `AI_SIM_ACCESS_TOKEN`: 관리자 패널에 입력할 임의의 긴 비밀 토큰
+- `GEMINI_MODEL` (선택): 기본값은 `gemini-2.5-flash`
+
+배포 후 Vercel 도메인의 `/admin.html`에 접속해 AI 시뮬레이터 토큰을 입력하고 시작하세요. Gemini API 키는 프런트엔드나 GitHub 저장소에 입력하지 마세요. 현재 GitHub Pages 주소에서는 API 경로가 실행되지 않으므로 Gemini 연결 없이 로컬 의사결정 방식으로만 동작합니다. 실제 서비스가 아닌 테스트 시뮬레이션 전용입니다.
