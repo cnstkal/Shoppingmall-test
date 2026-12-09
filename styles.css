@@ -132,3 +132,14 @@ html,body{touch-action:pan-x pan-y}
 .auth-pending .mypage-main{visibility:hidden}
 .support-jump{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.support-jump a{padding:7px 14px;border-radius:20px;background:var(--soft);font-weight:600;font-size:14px}
 .support-panel{scroll-margin-top:80px}.support-panel h3{margin:18px 0 4px;font-size:15px}
+
+/* Bottom nav: single source of truth (overrides earlier fragments) */
+.mobile-bottom-nav{display:none}
+@media(max-width:700px){
+  .mobile-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:18;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;box-sizing:border-box;height:calc(60px + env(safe-area-inset-bottom));padding:0 0 env(safe-area-inset-bottom);margin:0;background:#fff;border-top:1px solid var(--line)}
+  .mobile-bottom-nav a,.mobile-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:60px;min-height:0;margin:0;padding:0;border:0;background:none;font:inherit;font-size:11px;line-height:1;color:var(--muted);white-space:nowrap;cursor:pointer}
+  .mobile-bottom-nav svg{display:block;width:22px;height:22px;flex:none;margin:0}
+  .mobile-bottom-nav a[aria-current=page],.mobile-bottom-nav a[aria-current=page] svg{color:var(--blue)}
+  body.has-bottom-nav{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+}
+@media(min-width:701px){.mobile-bottom-nav,.search-sheet{display:none!important}}
