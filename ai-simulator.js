@@ -26,9 +26,9 @@ const state = {running:false,timer:null,products:[],coupons:[],customers:[],cloc
 
 const panel = document.createElement("section");
 panel.id = "autonomousAiPanel";
-panel.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:10000;width:min(370px,calc(100vw - 28px));max-height:75vh;overflow:auto;background:#171717;color:#fff;border:1px solid #444;border-radius:16px;padding:14px;font:13px/1.55 system-ui;box-shadow:0 8px 32px #0005";
+panel.style.cssText = "position:relative;width:100%;max-width:100%;box-sizing:border-box;max-height:none;overflow:visible;background:#171717;color:#fff;border:1px solid #444;border-radius:14px;padding:16px;font:13px/1.55 system-ui;box-shadow:none";
 panel.innerHTML = `
-  <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:15px">✦ 자율형 AI 고객 시뮬레이터</strong><button id="aiMin" style="background:#333;color:#fff;border:0;border-radius:8px;padding:4px 9px">접기</button></header>
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:16px">✦ 자율형 AI 고객 시뮬레이터</strong><span style="font-size:11px;color:#aaa">ADMIN TOOL</span></header>
   <div id="aiBody">
     <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키</label><div style="display:flex;gap:6px"><input id="aiGeminiKey" type="password" autocomplete="off" placeholder="AIza..." style="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white"><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 11px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">이 브라우저에 저장돼. 공용 기기에서는 사용하지 마.</p>
     <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
@@ -39,67 +39,12 @@ panel.innerHTML = `
     <p style="font-size:11px;color:#999;margin:8px 0">현실 시간 동기화 · 하루 50~100명 · 가상 주문 · 실결제 없음</p>
     <div id="aiLog" style="max-height:190px;overflow:auto;border-top:1px solid #444;margin-top:8px;padding-top:8px;color:#ddd"></div>
   </div>`;
-document.body.appendChild(panel);
+function mountAiSimulator(){const mount=document.querySelector("#aiSimulatorMount");if(mount&&!mount.contains(panel))mount.appendChild(panel)}
+mountAiSimulator();
+document.addEventListener("ai-simulator-mount",mountAiSimulator);
+new MutationObserver(mountAiSimulator).observe(document.body,{childList:true,subtree:true});
 $("#aiGeminiKey").value=localStorage.getItem("shoppingmall_gemini_api_key")||"";
 $("#aiSaveKey").onclick=()=>{const key=$("#aiGeminiKey").value.trim();if(key){localStorage.setItem("shoppingmall_gemini_api_key",key);log("Gemini API 키를 이 브라우저에 저장했어.");}else{localStorage.removeItem("shoppingmall_gemini_api_key");log("저장된 Gemini API 키를 삭제했어.");}};
-$("#aiMin").onclick=()=>{
- const b=$("#aiBody"),collapsed=!b.hidden;
- b.hidden=collapsed;
- const head=panel.querySelector("header"),title=head.querySelector("strong"),btn=$("#aiMin");
- btn.textContent=collapsed?"펼치기":"접기";
- if(collapsed){
-  panel.style.boxSizing="border-box";
-  panel.style.width="108px";
-  panel.style.height="108px";
-  panel.style.maxWidth="calc(100vw - 24px)";
-  panel.style.padding="8px";
-  panel.style.borderRadius="18px";
-  panel.style.maxHeight="none";
-  panel.style.overflow="hidden";
-  head.style.width="100%";
-  head.style.height="100%";
-  head.style.flexDirection="column";
-  head.style.alignItems="center";
-  head.style.justifyContent="center";
-  head.style.gap="9px";
-  head.style.whiteSpace="normal";
-  title.style.fontSize="11px";
-  title.style.lineHeight="1.35";
-  title.style.textAlign="center";
-  title.style.whiteSpace="normal";
-  btn.style.fontSize="10px";
-  btn.style.lineHeight="1.2";
-  btn.style.padding="5px 9px";
-  btn.style.borderRadius="8px";
-  btn.style.flex="none";
- }else{
-  panel.style.width="min(370px,calc(100vw - 28px))";
-  panel.style.height="";
-  panel.style.maxWidth="";
-  panel.style.boxSizing="";
-  panel.style.padding="14px";
-  panel.style.borderRadius="16px";
-  panel.style.maxHeight="75vh";
-  panel.style.overflow="auto";
-  head.style.width="";
-  head.style.height="";
-  head.style.flexDirection="";
-  head.style.alignItems="center";
-  head.style.justifyContent="space-between";
-  head.style.gap="8px";
-  head.style.whiteSpace="";
-  title.style.fontSize="15px";
-  title.style.lineHeight="";
-  title.style.textAlign="";
-  title.style.whiteSpace="";
-  btn.style.fontSize="";
-  btn.style.lineHeight="";
-  btn.style.padding="4px 9px";
-  btn.style.borderRadius="8px";
-  btn.style.flex="";
- }
-};
-$("#aiMin").click();
 const log = message => { const entry={at:state.clock||Date.now(),message};state.logs.unshift(entry);state.logs=state.logs.slice(0,40);const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").prepend(el);while($("#aiLog").children.length>35)$("#aiLog").lastChild.remove(); };
 function render(){
  $("#aiStatus").textContent=state.running?"● 자율 영업 중":"○ 영업 대기";
