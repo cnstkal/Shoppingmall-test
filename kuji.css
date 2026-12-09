@@ -124,21 +124,18 @@
 .kuji-picker-close{top:calc(10px + env(safe-area-inset-top))}
 
 
-/* 뜯기 연출: 카드 등장 → 리본 → 그라데이션 → 흰 플래시 → 컨페티 */
+/* 뜯기 연출: A/B/LAST만 리본 → 그라데이션 → 플래시 → 컨페티 */
 .kuji-scratch-stage{background:#000c}
 .kuji-tear-card{position:relative;overflow:hidden;width:min(360px,90vw);padding:22px 18px 18px;background:#fff;color:#222;border-radius:12px;animation:kCardIn .35s cubic-bezier(.2,.9,.3,1.2)}
 .kuji-tear-card>p{color:#666}
-.kuji-tear-card::before{content:"";position:absolute;z-index:4;pointer-events:none;left:-70%;top:8%;width:70%;height:70%;border:12px solid transparent;border-radius:18px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(180deg,#ffd000,#ff5fa8 55%,#00b8ff) border-box;transform:rotate(-30deg);opacity:0}
-.kuji-tear-card:has(.tearing)::before{animation:kRibbon .8s ease-out forwards}
-.kuji-tear-card::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(180deg,#ffd000,#ff5fa8 50%,#00b8ff);opacity:0}
-.kuji-tear-card:has(.tearing)::after{animation:kGrad .7s .1s ease-in forwards}
+.kuji-tear-card::before,.kuji-tear-card::after{content:"";position:absolute;z-index:5;pointer-events:none;opacity:0}
+.kuji-tear-card::before{left:-70%;top:8%;width:70%;height:70%;border:12px solid transparent;border-radius:18px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(180deg,#ffd000,#ff5fa8 55%,#00b8ff) border-box;transform:rotate(-30deg)}
+.kuji-tear-card::after{inset:0;background:linear-gradient(180deg,#ffd000,#ff5fa8 50%,#00b8ff)}
+.kuji-tear-card.hype:has(.tearing)::before{animation:kRibbon .8s ease-out forwards}
+.kuji-tear-card.hype:has(.tearing)::after{animation:kGrad .7s .1s ease-in forwards}
 .kuji-tear-card.flash::after{background:#fff;opacity:1;animation:kFlash .6s forwards}
-.kuji-tear-card.flash,.kuji-result-card{background:radial-gradient(circle,#e5372b 3px,transparent 4px) 0 0/46px 46px,radial-gradient(circle,#2a6bd6 3px,transparent 4px) 15px 15px/58px 58px,radial-gradient(circle,#f5b800 3px,transparent 4px) 30px 30px/70px 70px,#fff;animation:kConf 3s linear infinite}
-.kuji-tear-card.flash h2{font-size:0}
-.kuji-tear-card.flash h2::after,.kuji-jajan{content:"짜잔!";display:inline-block;font-size:38px;font-style:italic;font-weight:900;color:#e5222b;-webkit-text-stroke:2px #ffd000;paint-order:stroke fill;transform:rotate(-4deg);animation:kPop .5s}
-.kuji-jajan{display:block;text-align:center;margin:0 0 14px}
-.kuji-result-card{position:relative;overflow:hidden}
-.kuji-result-item{background:#fff;animation:kPrizeIn .5s backwards}
+.kuji-tear-card.flash{background:radial-gradient(circle,#e5372b 3px,transparent 4px) 0 0/46px 46px,radial-gradient(circle,#2a6bd6 3px,transparent 4px) 15px 15px/58px 58px,radial-gradient(circle,#f5b800 3px,transparent 4px) 30px 30px/70px 70px,#fff;animation:kConf 3s linear infinite}
+.kuji-result-item{animation:kPrizeIn .5s backwards}
 .kuji-result-item:nth-child(2){animation-delay:.15s}
 .kuji-result-item:nth-child(3){animation-delay:.3s}
 .kuji-result-item:nth-child(n+4){animation-delay:.45s}
@@ -147,5 +144,4 @@
 @keyframes kGrad{to{opacity:1}}
 @keyframes kFlash{to{opacity:0}}
 @keyframes kConf{to{background-position:0 460px,15px 479px,30px 520px}}
-@keyframes kPop{0%{transform:scale(.3) rotate(-4deg)}70%{transform:scale(1.15) rotate(-4deg)}100%{transform:scale(1) rotate(-4deg)}}
 @keyframes kPrizeIn{from{transform:translateY(24px) scale(.8);opacity:0}}
