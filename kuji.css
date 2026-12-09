@@ -62,3 +62,5 @@
 /* 경품 팝업 */
 .kuji-paper-wrap:has(.tearing) .kuji-paper-prize{animation:kPop .45s .6s both}
 @keyframes kPop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+#kujiTearAll{background:#f58220!important;color:#fff!important}
