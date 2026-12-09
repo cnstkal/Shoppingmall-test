@@ -121,13 +121,13 @@ async function askGemini(customer,product,stage){
    "question/review일 때는 자연스러운 한국어 구어체 한두 문장으로 message를 작성해. 과장된 광고 문구는 금지.",
    "날씨 효과는 구매 행동에 반영해. 비 오는 날에는 평소보다 구매·장바구니 선택을 약 30%p 더 적극적으로 하고, 맑고 쨍쨍한 날에는 구매·장바구니 선택을 약 15%p 줄여.",
    "quantity는 1~3 정수, rating은 1~5 정수로 반환해.",
-   "JSON 형식: {\\"action\\":\\"purchase\\",\\"quantity\\":1,\\"rating\\":5,\\"message\\":\\"\\",\\"reason\\":\\"\\"}",
+   `JSON 형식: {"action":"purchase","quantity":1,"rating":5,"message":"","reason":""}`,
    "stage: "+stage,
    "today weather: "+JSON.stringify({label:state.weather.label,effect:state.weather.effect,temperature:state.weather.temperature,precipitation:state.weather.precipitation,precipitationProbability:state.weather.probability}),
    "customer: "+JSON.stringify({name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0}),
    "selected product: "+JSON.stringify(product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null),
    "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock})))
-  ].join("\\n");
+  ].join("\n");
   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.85,responseMimeType:"application/json"}})});
   const data=await response.json();
   if(!response.ok)throw Error(data.error?.message||"Gemini API 연결 실패");
