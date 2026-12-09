@@ -22,7 +22,7 @@ const personas = [
   {type:"대량 구매형",job:"소품샵 운영자",budget:250000,patience:0.75,impulse:0.55,price:0.35,interests:["문구","생활소품","패션잡화"]}
 ];
 const PAY = ["가상 카드 결제","카카오페이","네이버페이","토스페이","계좌이체","PAYCO"];
-const state = {running:false,timer:null,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyTarget:0,dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},speed:120,aiCalls:0,logs:[]};
+const state = {running:false,timer:null,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyTarget:0,dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},weather:{label:"날씨 확인 중",effect:0,code:null,updatedAt:0,location:"인천"},aiCalls:0,logs:[]};
 
 const panel = document.createElement("section");
 panel.id = "autonomousAiPanel";
@@ -31,7 +31,7 @@ panel.innerHTML = `
   <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:15px">✦ 자율형 AI 고객 시뮬레이터</strong><button id="aiMin" style="background:#333;color:#fff;border:0;border-radius:8px;padding:4px 9px">접기</button></header>
   <div id="aiBody">
     <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">AI 시뮬레이터 접속 토큰</label><input id="aiToken" type="password" autocomplete="off" placeholder="Vercel 환경변수 AI_SIM_ACCESS_TOKEN" style="box-sizing:border-box;width:100%;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white">
-    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
+    <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
       <span style="align-self:center;color:#bbb;font-size:11px;padding:0 6px">실시간 1배속</span>
@@ -46,6 +46,27 @@ function render(){
  $("#aiStatus").textContent=state.running?"● 자율 영업 중":"○ 영업 대기";
  $("#aiStats").innerHTML="오늘 방문 <b>"+state.dailyCount+"/"+state.dailyTarget+"</b>명 · 누적 방문 "+state.stats.visits+"<br>주문 "+state.stats.orders+"건 · 장바구니 "+state.stats.carts+"건 · 이탈 "+state.stats.abandoned+"건<br>매출 <b>"+money(state.stats.sales)+"</b> · 문의 "+state.stats.questions+" · 후기 "+state.stats.reviews+"<br>Gemini 호출 "+state.aiCalls+"회";
  $("#aiStart").textContent=state.running?"영업 종료":"시뮬레이션 시작";
+}
+function describeWeather(code,precipitation,probability){
+ const rainyCodes=[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99];
+ if(rainyCodes.includes(Number(code))||Number(precipitation)>=0.5||Number(probability)>=50)return {label:"비 오는 날",effect:0.30};
+ if([0,1].includes(Number(code))&&Number(probability)<20&&Number(precipitation)<0.5)return {label:"맑고 쨍쨍한 날",effect:-0.15};
+ if(Number(code)===2||Number(code)===3)return {label:"구름 낀 날",effect:0};
+ return {label:"흐리거나 보통 날씨",effect:0};
+}
+async function refreshWeather(){
+ try{
+  const url="https://api.open-meteo.com/v1/forecast?latitude=37.4563&longitude=126.7052&current=temperature_2m,precipitation,weather_code&daily=precipitation_sum,precipitation_probability_max,weather_code&timezone=Asia%2FSeoul&forecast_days=1";
+  const response=await fetch(url,{cache:"no-store"});
+  if(!response.ok)throw new Error("날씨 정보를 가져오지 못했어");
+  const data=await response.json(),daily=data.daily||{},current=data.current||{};
+  const forecastCode=daily.weather_code?.[0]??current.weather_code;
+  const rain=daily.precipitation_sum?.[0]??current.precipitation??0;
+  const probability=daily.precipitation_probability_max?.[0]??0;
+  const weather=describeWeather(forecastCode,rain,probability);
+  state.weather={...weather,code:forecastCode,precipitation:rain,probability,temperature:current.temperature_2m,updatedAt:Date.now(),location:"인천"};
+  render();
+ }catch(error){console.warn("weather lookup failed",error);state.weather={label:"날씨 정보 연결 실패",effect:0,code:null,updatedAt:Date.now(),location:"인천"};render();}
 }
 async function loadData(){
  const [ps,cs,us,clockSnap]=await Promise.all([
@@ -91,7 +112,7 @@ async function askGemini(customer,product,stage){
   const response=await fetch("/api/ai-customer",{method:"POST",headers:{"Content-Type":"application/json","x-simulator-token":token},body:JSON.stringify({
    customer:{name:customer.name,age:customer.age,job:customer.job,persona:customer.type,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0},
    product:product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null,
-   stage,availableProducts:state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock}))
+   stage,weather:{label:state.weather.label,effect:state.weather.effect,temperature:state.weather.temperature,precipitation:state.weather.precipitation,precipitationProbability:state.weather.probability},availableProducts:state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock}))
   })});
   if(!response.ok)throw Error("Gemini API 연결 실패");
   state.aiCalls++;const data=await response.json();return data;
@@ -99,7 +120,7 @@ async function askGemini(customer,product,stage){
 }
 function fallbackDecision(c,p){
  const affordable=p&&price(p)<=c.budget;
- const buyChance=Math.max(.08,Math.min(.92,.22+c.impulse*.42+c.patience*.08-(c.priceSensitivity*.18)+(affordable?.18:-.3)));
+ const baseChance=.22+c.impulse*.42+c.patience*.08-(c.priceSensitivity*.18)+(affordable?.18:-.3);\n const buyChance=Math.max(.08,Math.min(.92,baseChance+state.weather.effect));
  return {action:!p?"browse":chance(buyChance)?"purchase":chance(.5)?"cart":"leave",message:"",quantity:1,rating:chance(.75)?5:4};
 }
 async function recordActivity(c,action,details={}){
@@ -175,11 +196,11 @@ async function tick(){
  render();if(state.running)state.timer=setTimeout(tick,nextDelay());
 }
 $("#aiStart").onclick=async()=>{
- if(state.running){state.running=false;clearTimeout(state.timer);log("영업 종료");render();return;}
+ if(state.running){state.running=false;clearTimeout(state.timer);clearInterval(state.weatherTimer);log("영업 종료");render();return;}
  $("#aiStart").disabled=true;
  try{await loadData();if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
  ensureRealDay();
- state.running=true;log("현실 시간 동기화 시작 · 하루 50~100명");render();tick();
+ state.running=true;log("현실 시간 동기화 시작 · 하루 50~100명");render();tick();state.weatherTimer=setInterval(refreshWeather,30*60*1000);
  }catch(e){log("초기화 실패: "+e.message);}finally{$("#aiStart").disabled=false;render();}
 };
 render();
