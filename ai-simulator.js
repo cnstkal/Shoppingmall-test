@@ -71,17 +71,50 @@ async function refreshWeather(){
  }catch(error){console.warn("weather lookup failed",error);state.weather={label:"날씨 정보 연결 실패",effect:0,code:null,updatedAt:Date.now(),location:"인천"};render();}
 }
 async function loadData(){
- const [ps,cs,us,clockSnap]=await Promise.all([
-  getDocs(collection(db,"shoppingmall_products")),getDocs(collection(db,"shoppingmall_coupons")),
-  getDocs(collection(db,"shoppingmall_ai_customers")),getDoc(doc(db,"shoppingmall_ai_clock","current"))
+ const [ps,cs,us,clockSnap,activitySnap,orderSnap]=await Promise.all([
+  getDocs(collection(db,"shoppingmall_products")),
+  getDocs(collection(db,"shoppingmall_coupons")),
+  getDocs(collection(db,"shoppingmall_ai_customers")),
+  getDoc(doc(db,"shoppingmall_ai_clock","current")),
+  getDocs(collection(db,"shoppingmall_ai_activity")),
+  getDocs(collection(db,"shoppingmall_orders"))
  ]);
  state.products=ps.docs.map(d=>({id:d.id,...d.data()}));
  state.coupons=cs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false);
  state.customers=us.docs.map(d=>({id:d.id,...d.data()}));
+ const activities=activitySnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
+ const aiOrders=orderSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>o.aiCustomer===true||o.simulated===true&&o.aiCustomerId);
+ state.stats={visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0};
+ for(const a of activities){
+  if(a.action==="visit")state.stats.visits++;
+  else if(a.action==="purchase")state.stats.orders++;
+  else if(a.action==="add_to_cart")state.stats.carts++;
+  else if(a.action==="leave")state.stats.abandoned++;
+  else if(a.action==="question")state.stats.questions++;
+  else if(a.action==="review")state.stats.reviews++;
+  else if(a.action==="payment_failed")state.stats.failures++;
+ }
+ state.stats.sales=aiOrders.filter(o=>o.status!=="결제 실패"&&o.paymentStatus!=="가상 결제 실패").reduce((sum,o)=>sum+Number(o.total||0),0);
+ state.logs=activities.slice(-35).reverse().map(a=>({at:Number(a.createdAt)||Date.now(),message:activityMessage(a)}));
+ $("#aiLog").innerHTML="";
+ for(const entry of state.logs){const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+entry.message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").append(el);}
  const today=localDayKey(Date.now());
  const saved=clockSnap.exists()?clockSnap.data():null;
  if(saved?.dayKey===today){state.dayKey=today;state.dailyCount=Number(saved.dailyCount)||0;state.dailyTarget=Number(saved.dailyTarget)||rand(50,100);}
  else{state.dayKey=today;state.dailyCount=0;state.dailyTarget=rand(50,100);await persistClock();}
+ render();
+}
+function activityMessage(a){
+ const d=a.details||{},name=a.customerName||"가상 고객";
+ if(a.action==="visit")return "👤 "+name+" 방문";
+ if(a.action==="purchase")return "💳 "+name+" 구매 · "+(d.productName||"상품")+" · "+money(d.total||0);
+ if(a.action==="add_to_cart")return "🛒 "+name+" · "+(d.productName||"상품")+" 장바구니 담고 이탈";
+ if(a.action==="leave")return name+" 상품 구경 후 이탈";
+ if(a.action==="question")return "❓ "+name+" 상품 문의";
+ if(a.action==="review")return "⭐ "+name+" 구매 후기";
+ if(a.action==="payment_failed")return "⚠️ "+name+" 결제 실패";
+ if(a.action==="view_product")return name+" 상품 조회 · "+(d.productName||"");
+ return name+" · "+a.action;
 }
 function createPersona(){
  const p=pick(personas),name=pick(surnames)+pick(given);
