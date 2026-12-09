@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   const customer = body.customer || {};
   const products = Array.isArray(body.availableProducts) ? body.availableProducts.slice(0, 20) : [];
   const stage = String(body.stage || "shopping");
-  const product = body.product || null;
+  const product = body.product || null;\n  const weather = body.weather || { label: "날씨 정보 없음", effect: 0 };
   const prompt = [
     "너는 한국 온라인 굿즈 쇼핑몰을 실제 사람처럼 이용하는 가상 고객 에이전트야.",
     "고객 프로필과 최근 기억을 바탕으로 이번 방문에서 자연스럽고 일관된 행동 하나를 결정해.",
@@ -17,9 +17,9 @@ export default async function handler(req, res) {
     "허용 action: purchase, cart, leave, browse, question, review, payment_failed.",
     "구매 가능 여부는 예산, 상품 가격, 성격, 이전 구매 기억을 고려해. 항상 구매하지 말고 현실적인 확률로 결정해.",
     "question/review일 때는 자연스러운 한국어 구어체 한두 문장으로 message를 작성해. 과장된 광고 문구는 금지.",
-    "quantity는 1~3 정수, rating은 1~5 정수로 반환해.",
+    "날씨 효과는 구매 행동에 반영해. 비 오는 날에는 평소보다 구매·장바구니 선택을 약 30%p 더 적극적으로 하고, 맑고 쨍쨍한 날에는 구매·장바구니 선택을 약 15%p 줄여. 단, 고객 성격과 예산을 무시하지 말고 자연스럽게 적용해.",\n    "quantity는 1~3 정수, rating은 1~5 정수로 반환해.",
     "JSON 형식: {\\\"action\\\":\\\"purchase\\\",\\\"quantity\\\":1,\\\"rating\\\":5,\\\"message\\\":\\\"\\\",\\\"reason\\\":\\\"\\\"}",
-    "stage: " + stage,
+    "stage: " + stage,\n    "today weather: " + JSON.stringify(weather),
     "customer: " + JSON.stringify(customer),
     "selected product: " + JSON.stringify(product),
     "available products: " + JSON.stringify(products)
