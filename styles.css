@@ -720,3 +720,7 @@ details.pm-sec{padding-bottom:6px}
 .fp-bar{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:20px -20px -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .fp-bar .fp-back{margin:0;color:var(--ink);font-size:inherit}
 .admin-table select{width:auto;min-height:40px;padding:4px 10px}
+
+/* 좌우 흔들림/스크롤 방지 */
+html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+body{position:relative;touch-action:pan-y pinch-zoom}
