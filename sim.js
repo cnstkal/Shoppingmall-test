@@ -16,30 +16,30 @@ const name = () => pick(SUR) + pick(GIV);
 
 // [이름, 등장비중, 예산(원), 구매확률, 상품수, 개수, 쿠폰확률, 취소확률, 특기]
 const TYPES = [
-  ["구경꾼", 18, 0, 0.02, [1, 1], [1, 1], 0, 0, "browse"],
-  ["장바구니 방치러", 10, 40000, 0.05, [1, 3], [1, 2], 0, 0, "cart"],
-  ["가격 비교러", 8, 20000, 0.2, [1, 1], [1, 1], 0.6, 0.05, "browse"],
-  ["학생 손님", 9, 12000, 0.55, [1, 2], [1, 1], 0.1, 0.05, "buy"],
-  ["충동구매러", 8, 60000, 0.85, [1, 4], [1, 3], 0.05, 0.08, "buy"],
-  ["신중한 손님", 8, 50000, 0.35, [1, 2], [1, 2], 0.3, 0.1, "buy"],
-  ["쿠폰 사냥꾼", 5, 50000, 0.7, [1, 3], [1, 2], 0.95, 0.1, "buy"],
-  ["단골 VIP", 4, 150000, 0.92, [2, 5], [1, 4], 0.4, 0.02, "buy"],
-  ["선물 구매자", 4, 70000, 0.75, [1, 3], [1, 3], 0.2, 0.03, "buy"],
-  ["대량 구매자", 2, 400000, 0.8, [3, 6], [3, 10], 0.3, 0.02, "buy"],
-  ["변덕쟁이", 4, 40000, 0.6, [1, 3], [1, 2], 0.2, 0.45, "buy"],
-  ["진상 손님", 2, 50000, 0.7, [1, 3], [1, 2], 0.5, 0.6, "buy"],
-  ["문의 폭격러", 6, 30000, 0.15, [1, 1], [1, 1], 0.1, 0, "ask"],
-  ["후기 장인", 4, 0, 0, [1, 1], [1, 1], 0, 0, "review"],
-  ["가챠 중독자", 5, 40000, 0.9, [1, 1], [1, 5], 0, 0.02, "gacha"],
-  ["쿠지 도전자", 4, 60000, 0.9, [1, 1], [1, 8], 0, 0, "kuji"],
-  ["쿠지 큰손", 1, 300000, 1, [1, 1], [10, 30], 0, 0, "kuji"],
-  ["새벽 올빼미", 3, 45000, 0.5, [1, 3], [1, 2], 0.1, 0.1, "buy"],
-  ["결제 실패러", 2, 40000, 0.9, [1, 2], [1, 1], 0, 0, "fail"]
+  ["구경꾼", 45, 0, 0.02, [1, 1], [1, 1], 0, 0, "browse"],
+  ["장바구니 방치러", 15, 40000, 0.05, [1, 3], [1, 2], 0, 0, "cart"],
+  ["가격 비교러", 12, 20000, 0.2, [1, 1], [1, 1], 0.6, 0.05, "browse"],
+  ["학생 손님", 4, 12000, 0.55, [1, 2], [1, 1], 0.1, 0.05, "buy"],
+  ["충동구매러", 3, 60000, 0.85, [1, 4], [1, 3], 0.05, 0.08, "buy"],
+  ["신중한 손님", 4, 50000, 0.35, [1, 2], [1, 2], 0.3, 0.1, "buy"],
+  ["쿠폰 사냥꾼", 2, 50000, 0.7, [1, 3], [1, 2], 0.95, 0.1, "buy"],
+  ["단골 VIP", 1.5, 150000, 0.92, [2, 5], [1, 4], 0.4, 0.02, "buy"],
+  ["선물 구매자", 1.5, 70000, 0.75, [1, 3], [1, 3], 0.2, 0.03, "buy"],
+  ["대량 구매자", 0.3, 400000, 0.8, [3, 6], [3, 10], 0.3, 0.02, "buy"],
+  ["변덕쟁이", 2, 40000, 0.6, [1, 3], [1, 2], 0.2, 0.45, "buy"],
+  ["진상 손님", 0.7, 50000, 0.7, [1, 3], [1, 2], 0.5, 0.6, "buy"],
+  ["문의 폭격러", 3, 30000, 0.15, [1, 1], [1, 1], 0.1, 0, "ask"],
+  ["후기 장인", 1.5, 0, 0, [1, 1], [1, 1], 0, 0, "review"],
+  ["가챠 중독자", 3, 40000, 0.9, [1, 1], [1, 5], 0, 0.02, "gacha"],
+  ["쿠지 도전자", 2, 60000, 0.9, [1, 1], [1, 8], 0, 0, "kuji"],
+  ["쿠지 큰손", 0.2, 300000, 1, [1, 1], [10, 30], 0, 0, "kuji"],
+  ["새벽 올빼미", 2, 45000, 0.5, [1, 3], [1, 2], 0.1, 0.1, "buy"],
+  ["결제 실패러", 0.5, 40000, 0.9, [1, 2], [1, 1], 0, 0, "fail"]
 ];
 const TOTALW = TYPES.reduce((s, t) => s + t[1], 0);
 const roll = () => { let r = Math.random() * TOTALW; for (const t of TYPES) { if ((r -= t[1]) <= 0) return t; } return TYPES[0]; };
 
-const S = { on: false, t: null, products: [], coupons: [], kuji: null, hot: null, mood: 1, burst: 0, n: 0, speed: 3500,
+const S = { on: false, t: null, products: [], coupons: [], kuji: null, hot: null, mood: 1, burst: 0, n: 0, speed: 120, daily: 180, dayMood: 1, day: -1, clock: 0, viral: 0,
   visit: 0, cart: 0, order: 0, fail: 0, ask: 0, rev: 0, cancel: 0, draws: 0, sales: 0, left: 0 };
 
 async function load() {
@@ -52,14 +52,22 @@ const isGacha = p => p.category === "가챠";
 
 const panel = document.createElement("div");
 panel.style.cssText = "position:fixed;right:10px;bottom:10px;z-index:9999;width:280px;background:#111;color:#fff;border-radius:14px;padding:12px;font-size:13px;box-shadow:0 4px 20px #0006";
-panel.innerHTML = '<b>🧪 가게 시뮬레이션</b><div id="simStat" style="margin:8px 0;line-height:1.6"></div><div style="display:flex;gap:6px"><button id="simGo" style="flex:1;padding:8px;border:0;border-radius:8px;background:#4f46e5;color:#fff">영업 시작</button><select id="simSp" style="padding:6px;border-radius:8px"><option value="9000">한산</option><option value="3500" selected>보통</option><option value="1200">바쁨</option></select></div><div id="simLog" style="margin-top:8px;max-height:130px;overflow:auto;font-size:12px;color:#bbb"></div>';
+panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b id="simTitle">🧪 가게 시뮬레이션</b><button id="simMin" style="border:0;background:#333;color:#fff;border-radius:8px;padding:2px 10px;font-size:15px">—</button></div><div id="simBody"><div id="simStat" style="margin:8px 0;line-height:1.6"></div><div style="display:flex;gap:6px"><button id="simGo" style="flex:1;padding:8px;border:0;border-radius:8px;background:#4f46e5;color:#fff">영업 시작</button><select id="simSp" style="padding:6px;border-radius:8px;width:92px;font-size:14px;color:#000;background:#fff"><option value="1">실시간</option><option value="30">30배</option><option value="120" selected>120배</option><option value="600">600배</option></select></div><div id="simLog" style="margin-top:8px;max-height:130px;overflow:auto;font-size:12px;color:#bbb"></div></div>';
 document.body.appendChild(panel);
 const $ = s => panel.querySelector(s);
+$("#simMin").onclick = () => {
+  const c = $("#simBody").style.display !== "none";
+  $("#simBody").style.display = c ? "none" : "";
+  $("#simTitle").textContent = c ? "🧪" : "🧪 가게 시뮬레이션";
+  $("#simMin").textContent = c ? "＋" : "—";
+  panel.style.width = c ? "auto" : "280px";
+  panel.style.opacity = c ? ".55" : "1";
+};
 function render() {
-  $("#simStat").innerHTML = "방문 " + S.visit + " · 장바구니 " + S.cart + " · 이탈 " + S.left + "<br>주문 " + S.order + " · 쿠지 " + S.draws + "회 · 결제실패 " + S.fail + "<br>문의 " + S.ask + " · 후기 " + S.rev + " · 취소요청 " + S.cancel + "<br>매출 <b>" + won(S.sales) + "</b> · 전환 " + (S.visit ? Math.round((S.order + S.draws) / S.visit * 100) : 0) + "%" + (S.hot ? "<br>🔥 요즘 인기: " + S.hot.name : "");
+  $("#simStat").innerHTML = "📅 " + new Date(S.clock || Date.now()).toLocaleString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" }) + "<br>방문 " + S.visit + " · 장바구니 " + S.cart + " · 이탈 " + S.left + "<br>주문 " + S.order + " · 쿠지 " + S.draws + "회 · 결제실패 " + S.fail + "<br>문의 " + S.ask + " · 후기 " + S.rev + " · 취소요청 " + S.cancel + "<br>매출 <b>" + won(S.sales) + "</b> · 전환 " + (S.visit ? Math.round((S.order + S.draws) / S.visit * 100) : 0) + "%" + (S.hot ? "<br>🔥 요즘 인기: " + S.hot.name : "");
   $("#simGo").textContent = S.on ? "영업 종료" : "영업 시작";
 }
-const log = t => { const d = document.createElement("div"); d.textContent = new Date().toLocaleTimeString("ko-KR") + " " + t; $("#simLog").prepend(d); while ($("#simLog").children.length > 40) $("#simLog").lastChild.remove(); };
+const log = t => { const d = document.createElement("div"); d.textContent = new Date(S.clock).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}) + " " + t; $("#simLog").prepend(d); while ($("#simLog").children.length > 40) $("#simLog").lastChild.remove(); };
 
 function choose(budget, gachaOnly, noGacha) {
   let pool = S.products.filter(p => Number(p.stock) > 0 && (gachaOnly ? isGacha(p) : noGacha ? !isGacha(p) : true));
@@ -116,14 +124,14 @@ async function review(who, t, q) {
 
 async function customer() {
   if (++S.n % 30 === 0) await load().catch(() => {});
-  if (S.n % 25 === 0 && chance(0.6) && S.products.length) { S.hot = pick(S.products); log("📣 " + S.hot.name.slice(0, 14) + " SNS에서 화제! 문의 급증 예상"); S.burst = R(3, 8); }
+  if (chance(0.008) && S.products.length) { S.hot = pick(S.products); S.viral = S.clock + 3 * 3600000; log("📣 " + S.hot.name.slice(0, 14) + " SNS에서 화제! 유입 증가"); }
   const t = roll(), who = name(), kind = t[8];
   S.visit++;
   if (kind === "review") { await review(who, t, false); return render(); }
   if (kind === "ask") { await review(who, t, true); return render(); }
-  if (kind === "kuji") { if (chance(t[3])) await drawKuji(who, t); else { S.left++; log(who + " 쿠지 구경만 하고 감"); } return render(); }
-  if (kind === "browse" && chance(0.9)) { S.left++; log(who + " (" + t[0] + ") 둘러보고 나감"); return render(); }
-  if (chance(0.25) && kind !== "gacha") { S.left++; log(who + " 보다가 바로 이탈"); return render(); }
+  if (kind === "kuji") { if (chance(t[3] * 0.4)) await drawKuji(who, t); else { S.left++; } return render(); }
+  if (kind === "browse" && chance(0.9)) { S.left++; return render(); }
+  if (chance(0.25) && kind !== "gacha") { S.left++; return render(); }
   S.cart++;
   const items = [], n = R(t[4][0], t[4][1]);
   for (let i = 0; i < n; i++) {
@@ -132,17 +140,20 @@ async function customer() {
     items.push({ id: p.id, name: p.name, price: price(p), qty: Math.min(R(t[5][0], t[5][1]), Number(p.stock)), optionText: "기본", variantKey: "", image: p.image || "", kind: "goods", _p: p });
   }
   if (!items.length) { S.left++; log(who + " 살 만한 게 없다며 나감"); return render(); }
-  if (kind === "cart" || !chance(t[3])) { S.left++; log("🛒 " + who + " (" + t[0] + ") 담고 이탈 · " + items[0].name.slice(0, 12)); return render(); }
+  if (kind === "cart" || !chance(t[3] * 0.3)) { S.left++; log("🛒 " + who + " (" + t[0] + ") 담고 이탈 · " + items[0].name.slice(0, 12)); return render(); }
   await saveOrder(who, t, items, kind === "fail" || chance(0.03));
   render();
 }
 
+const HW = [.15, .08, .05, .05, .05, .1, .2, .4, .6, .7, .8, .9, 1.3, 1.2, .9, .8, .8, .9, 1.1, 1.5, 2, 2.2, 1.6, .6], HS = HW.reduce((a, b) => a + b, 0);
 function delay() {
-  S.mood = Math.min(2.4, Math.max(0.35, S.mood * (0.8 + Math.random() * 0.4)));
-  let d = -Math.log(1 - Math.random()) * S.speed * S.mood;
-  if (S.burst > 0) { S.burst--; d *= 0.12; } else if (chance(0.07)) S.burst = R(3, 7);
-  if (chance(0.06)) d *= R(3, 6);
-  return Math.max(250, Math.min(d, S.speed * 8));
+  const d = new Date(S.clock), k = Math.floor(S.clock / 86400000);
+  if (k !== S.day) { S.day = k; S.dayMood = 0.5 + Math.random() * 1.1; if ([0, 5, 6].includes(d.getDay())) S.dayMood *= 1.3; }
+  let rate = S.daily * S.dayMood * HW[d.getHours()] / HS / 60;
+  if (S.clock < S.viral) rate *= 3;
+  const gap = -Math.log(1 - Math.random()) / Math.max(rate, 0.0005) * 60000;
+  S.clock += gap;
+  return Math.max(200, Math.min(gap / S.speed, 120000));
 }
 function loop() { if (!S.on) return; customer().catch(e => console.warn(e)); S.t = setTimeout(loop, delay()); }
 
@@ -152,6 +163,6 @@ $("#simGo").onclick = async () => {
   $("#simGo").textContent = "준비 중...";
   await load();
   if (!S.products.length) { log("재고 있는 상품이 없어요"); return render(); }
-  S.on = true; log("가게 문 열었습니다!"); render(); loop();
+  const n0 = new Date(); n0.setHours(9, 0, 0, 0); if (!S.clock) S.clock = n0.getTime(); S.on = true; log("가게 문 열었습니다!"); render(); loop();
 };
 render();
