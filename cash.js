@@ -161,3 +161,5 @@ document.addEventListener("click", e => {
   const b = e.target.closest("#cashMount [data-act]"); if (b) act(b.dataset.act);
 });
 new MutationObserver(() => { const m = document.querySelector("#cashMount"); if (m && !m.dataset.ok) render(); }).observe(document.body, { childList: true, subtree: true });
+// 관리자 대시보드가 모듈보다 먼저 렌더링된 경우에도 자산 패널을 즉시 표시한다.
+render();
