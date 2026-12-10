@@ -646,37 +646,52 @@ $("#aiStart").onclick=async()=>{
 async function resetAiData(){
  if(state.running){state.running=false;clearTimeout(state.timer);clearInterval(state.weatherTimer);}
  localStorage.removeItem("shoppingmall_ai_simulator_enabled");
- const status=$("#aiStatus");status.textContent="AI 데이터 초기화 중…";
+ const status=$("#aiStatus");
+ status.textContent="AI 고객 데이터 초기화 중…";
  $("#aiReset").disabled=true;$("#aiStart").disabled=true;
+ let stage="AI 데이터 조회";
  try{
-  const [orders,customers,activities,reviews]=await Promise.all([
+  const [orders,customers,activities,reviews,coupons,restocks]=await Promise.all([
    getDocs(collection(db,"shoppingmall_orders")),
    getDocs(collection(db,"shoppingmall_ai_customers")),
    getDocs(collection(db,"shoppingmall_ai_activity")),
-   getDocs(collection(db,"shoppingmall_reviews"))
+   getDocs(collection(db,"shoppingmall_reviews")),
+   getDocs(collection(db,"shoppingmall_coupons")),
+   getDocs(collection(db,"shoppingmall_restock"))
   ]);
-  const refs=[
-   ...orders.docs.filter(d=>d.data().aiCustomer===true||(d.data().simulated===true&&d.data().aiCustomerId)).map(d=>d.ref),
-   ...customers.docs.map(d=>d.ref),
-   ...activities.docs.map(d=>d.ref),
-   ...reviews.docs.filter(d=>d.data().simulated===true||d.data().aiCustomerId).map(d=>d.ref),
-   doc(db,"shoppingmall_ai_clock","current")
+  const groups=[
+   ["AI 가상 주문",orders.docs.filter(d=>d.data().aiCustomer===true||(d.data().simulated===true&&d.data().aiCustomerId)).map(d=>d.ref)],
+   ["AI 고객",customers.docs.map(d=>d.ref)],
+   ["AI 활동 기록",activities.docs.filter(d=>d.data().simulated===true||d.data().customerId).map(d=>d.ref)],
+   ["AI 후기·문의",reviews.docs.filter(d=>d.data().simulated===true||!!d.data().aiCustomerId||d.data().name==="매입처 영업팀").map(d=>d.ref)],
+   ["AI 발급 쿠폰",coupons.docs.filter(d=>d.data().simulated===true).map(d=>d.ref)],
+   ["AI 재입고 신청",restocks.docs.filter(d=>d.data().simulated===true||!!d.data().aiCustomerId||String(d.data().phone||"").startsWith("AI-")||String(d.data().phone||"").startsWith("SIM-")).map(d=>d.ref)],
+   ["AI 시뮬레이션 시계",[doc(db,"shoppingmall_ai_clock","current")]]
   ];
-  for(let i=0;i<refs.length;i+=450){
-   const batch=writeBatch(db);refs.slice(i,i+450).forEach(ref=>batch.delete(ref));await batch.commit();
+  for(const [name,refs] of groups){
+   if(!refs.length)continue;
+   stage=name+" 삭제";
+   for(let i=0;i<refs.length;i+=450){
+    const batch=writeBatch(db);
+    refs.slice(i,i+450).forEach(ref=>batch.delete(ref));
+    await batch.commit();
+   }
   }
   state.customers=[];state.orders=[];state.claims=[];state.draws=[];state.dailyCount=0;state.dayKey=localDayKey(Date.now());
   state.stats={visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0};
   state.logs=[];$("#aiLog").innerHTML="";
   await persistClock();
-  log("초기화 완료 · AI 고객/가상 주문/활동/AI 후기 삭제 · 상품은 유지했어.");
- }catch(e){log("초기화 실패: "+(e.message||"데이터 삭제 오류"));console.error(e);}
- finally{$("#aiReset").disabled=false;$("#aiStart").disabled=false;render();}
+  log("초기화 완료 · AI 가상 주문/고객/활동/후기/문의/쿠폰/재입고 신청만 삭제했어. 일반 주문·후기와 상품·재고·판매량은 유지했어.");
+ }catch(e){
+  log("초기화 실패 · "+stage+": "+(e.message||"데이터 삭제 오류"));
+  console.error("AI 데이터 초기화 실패:",stage,e);
+ }finally{
+  $("#aiReset").disabled=false;$("#aiStart").disabled=false;render();
+ }
 }
 $("#aiReset").onclick=()=>{
  if(state.running){state.running=false;clearTimeout(state.timer);clearInterval(state.weatherTimer);log("영업 종료");render();}
- if(window.resetHistory){window.resetHistory();return;}
- if(!confirm("AI 고객, 가상 주문·결제내역, 활동 기록과 AI 후기를 모두 삭제할까? 상품 데이터는 유지돼. 이 작업은 되돌릴 수 없어."))return;
+ if(!confirm("AI 고객, AI 가상 주문·활동·후기·문의·쿠폰·재입고 신청만 삭제할까? 일반 주문·후기와 상품·재고·판매량은 유지돼. 이 작업은 되돌릴 수 없어."))return;
  resetAiData();
 };
 
