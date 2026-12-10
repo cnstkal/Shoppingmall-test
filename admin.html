@@ -25,12 +25,17 @@
 <details class="pm-sec"><summary>옵션 · 옵션별 재고</summary>
 <label>상품 옵션 (한 줄에 하나)<textarea id="pOptions" rows="2" placeholder="색상:핑크,블루&#10;버전:A,B"></textarea></label>
 <label>옵션별 재고<textarea id="pVariantStock" rows="2" placeholder="색상:핑크=5,블루=3"></textarea></label>
-<label>등급별 할인율<textarea id="pGradeRate" rows="2" placeholder="A급=0&#10;B급=0.3&#10;불량=0.5"></textarea></label>
-<p class="pm-hint">옵션명이 ‘등급’일 때 적용돼. 0.3은 30% 할인, 0은 할인 없음이야.</p></details>
+</details>
+<details class="pm-sec" open><summary>품질 등급 (A·B·불량)</summary>
+<p class="pm-hint">비워두면 해당 등급은 만들지 않아요. 등급별 재고 합계가 상품 재고가 돼요.</p>
+<div class="pm-two"><label>A급 재고<input id="gA" type="number" min="0" placeholder="0"></label><label>A급 할인율 (%)<input id="gARate" type="number" min="0" max="100" value="0"></label></div>
+<div class="pm-two"><label>B급 재고<input id="gB" type="number" min="0" placeholder="0"></label><label>B급 할인율 (%)<input id="gBRate" type="number" min="0" max="100" value="30"></label></div>
+<div class="pm-two"><label>불량 재고<input id="gD" type="number" min="0" placeholder="0"></label><label>불량 할인율 (%)<input id="gDRate" type="number" min="0" max="100" value="50"></label></div>
+</details>
 <details class="pm-sec"><summary>상세 정보 (브랜드·소재 등)</summary>
 <div class="pm-two"><label>브랜드<input id="pBrand" placeholder="브랜드명"></label><label>테마 (가챠·쿠지 하위 카테고리로 표시)<input id="pTheme" placeholder="테마명"></label></div>
 <div class="pm-two"><label>크기<input id="pSize" placeholder="10 × 15cm"></label><label>소재<input id="pMaterial" placeholder="아크릴, 면"></label></div>
 <div class="pm-two"><label>제조국<input id="pOrigin" placeholder="중국"></label><label>구성품<input id="pContents" placeholder="본품 1개"></label></div></details>
 </div>
 <div class="pm-bar"><button type="button" class="light-button" id="cancelModal">취소</button><button class="dark-button">상품 저장</button></div>
-</form></div><div class="toast" id="toast"></div><script type="module" src="app.js?v=202612102200"></script><script type="module" src="product-types.js?v=11"></script><script type="module" src="option-editor.js?v=3"></script><script type="module" src="draft.js?v=1"></script><script type="module" src="cash.js?v=1"></script><script type="module" src="hero.js?v=1"></script><script type="module" src="ai-simulator.js?v=15"></script><script type="module" src="features.js?v=202612092310"></script><script src="pc-header.js?v=202612091815"></script></body></html>
+</form></div><div class="toast" id="toast"></div><script type="module" src="app.js?v=202612102330"></script><script type="module" src="product-types.js?v=11"></script><script type="module" src="option-editor.js?v=3"></script><script type="module" src="draft.js?v=1"></script><script type="module" src="cash.js?v=1"></script><script type="module" src="hero.js?v=1"></script><script type="module" src="ai-simulator.js?v=15"></script><script type="module" src="features.js?v=202612092310"></script><script src="pc-header.js?v=202612091815"></script></body></html>
