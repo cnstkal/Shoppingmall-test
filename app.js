@@ -40,7 +40,7 @@ function rollMaterials(){
   const now=Date.now();
   for(const m of MATERIALS){
     const state=materialPrices[m.key]||{index:1,at:0};
-    if(now-Number(state.at||0)<6*3600000)continue;
+    if(now-Number(state.at||0)<24*3600000)continue;
     let idx=Number(state.index||1);
     const shock=Math.random()<0.05?(Math.random()<0.5?1.2:0.85):1;
     idx=idx*(1+(Math.random()-0.5)*0.06)*shock;
@@ -50,11 +50,11 @@ function rollMaterials(){
 }
 function rollIntlMarket(){
   const now=Date.now();
-  if(now-Number(intlMarket.cny.at||0)>=6*3600000){
+  if(now-Number(intlMarket.cny.at||0)>=24*3600000){
     const r=Number(intlMarket.cny.rate||190)*(1+(Math.random()-0.5)*0.02);
     intlMarket.cny={rate:Math.round(Math.max(170,Math.min(210,r))),at:now};
   }
-  if(now-Number(intlMarket.freight.at||0)>=12*3600000){
+  if(now-Number(intlMarket.freight.at||0)>=24*3600000){
     const shock=Math.random()<0.08?(Math.random()<0.5?1.4:0.8):1;
     const f=Number(intlMarket.freight.perUnit||1500)*(1+(Math.random()-0.5)*0.1)*shock;
     intlMarket.freight={perUnit:Math.round(Math.max(800,Math.min(3000,f))),at:now};
