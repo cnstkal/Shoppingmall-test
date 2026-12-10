@@ -76,6 +76,24 @@ function mountAdmin(){
   const nav=$(".admin-sidebar nav"), main=$("#adminContent");if(!nav||!main)return;
   const entries=[["customers","고객 관리"],["analytics","매출 분석"],["kujiLog","쿠지 당첨 기록"],["claims","취소·교환·반품"],["ranking","고객 랭킹"]];
   entries.forEach(([key,label])=>{const a=document.createElement("a");a.href="#"+key;a.dataset.extraView=key;a.textContent=label;nav.appendChild(a)});
+  const links=[...nav.querySelectorAll("a")], byKey=Object.fromEntries(links.map(a=>[a.dataset.view||a.dataset.extraView,a]));
+  const groups=[
+    {title:"대시보드",keys:["dashboard"],single:true},
+    {title:"상품 · 매입",keys:["products","procurement","auction"]},
+    {title:"주문 · 고객",keys:["orders","customers","claims","ranking"]},
+    {title:"콘텐츠 · 혜택",keys:["notices","coupons","reviews","kujiLog"]},
+    {title:"분석 · 시뮬레이션",keys:["analytics","ai-simulator"]}
+  ];
+  if(!byKey.auction){const a=document.createElement("a");a.href="#auction";a.dataset.view="auction";a.textContent="경매 관리";byKey.auction=a}
+  nav.replaceChildren();
+  groups.forEach(g=>{
+    const items=g.keys.map(k=>byKey[k]).filter(Boolean);if(!items.length)return;
+    if(g.single){nav.appendChild(items[0]);return}
+    const details=document.createElement("details");details.className="admin-nav-group";
+    const summary=document.createElement("summary");summary.textContent=g.title;
+    const list=document.createElement("div");list.className="admin-nav-items";
+    items.forEach(a=>list.appendChild(a));details.append(summary,list);nav.appendChild(details);
+  });
   const panel=document.createElement("section");panel.id="extraAdminPanel";panel.hidden=true;main.after(panel);
   nav.addEventListener("click",e=>{const a=e.target.closest("[data-extra-view]");if(!a)return;e.preventDefault();extraView=a.dataset.extraView;nav.querySelectorAll("a").forEach(x=>x.classList.toggle("selected",x===a));main.hidden=true;panel.hidden=false;renderExtra()});
   const originalNavLinks=[...nav.querySelectorAll("a:not([data-extra-view])")];
