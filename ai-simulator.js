@@ -512,13 +512,13 @@ async function catchUp(){
 }
 // 하루 문의 제한 상태
 let supportToday={key:"",n:0};
-// AI 가상 고객의 1:1 고객센터 문의 생성 (방문당 4%, 하루 최대 3건)
+// AI 가상 고객의 상품 희망/고객센터 문의 생성 (방문당 1.2%, 하루 최대 8건)
 async function postSupportInquiry(){
  const dk=localDayKey(Date.now());
  if(supportToday.key!==dk)supportToday={key:dk,n:0};
- if(supportToday.n>=3||!state.customers.length||!chance(0.003))return;
+ if(supportToday.n>=8||!state.customers.length||!chance(0.012))return;
  const c=pick(state.customers);
- const cat=tierOf(c)==="다이아"&&chance(0.6)?"재입고·신상품 알림":pick(["제품 요청","추천 요청"]);
+ const cat=chance(0.7)?"제품 요청":chance(0.5)?"추천 요청":"재입고·신상품 알림";
  const prompt=[
   "너는 온라인 굿즈 쇼핑몰 고객이야. 고객센터에 1:1 문의를 하나 써.",
   "반드시 JSON 객체 하나만 반환해. 다른 설명은 쓰지 마.",
