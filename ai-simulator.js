@@ -274,7 +274,7 @@ async function writeReview(c,p,question=false,decision={}){
 }
 async function createOrder(c,p,decision){
  const qty=Math.max(1,Math.min(3,Number(decision.quantity)||1,Number(p.stock)||1));
- const subtotal=price(p)*qty,mine=state.coupons.find(x=>String(x.memberUid)===String(c.id)&&x.active!==false&&(!x.expiresAt||x.expiresAt>=new Date(now()).toISOString().slice(0,10))),coupon=mine||(state.coupons.length&&chance(.18)?pick(state.coupons):null);
+ const today=new Date(now()).toISOString().slice(0,10),generalCoupons=state.coupons.filter(x=>!x.memberUid&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),subtotal=price(p)*qty,mine=state.coupons.find(x=>String(x.memberUid)===String(c.id)&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),coupon=mine||(generalCoupons.length&&chance(.18)?pick(generalCoupons):null);
  let discount=0;
  if(coupon){const val=Number(coupon.value||coupon.amount||0);discount=coupon.kind==="percent"?Math.floor(subtotal*val/100):Math.min(subtotal,val);if(coupon.minimumOrder&&subtotal<Number(coupon.minimumOrder))discount=0;if(coupon.maxDiscount)discount=Math.min(discount,Number(coupon.maxDiscount));}
  const shipping=subtotal-discount>=50000?0:3000,total=subtotal-discount+shipping;
