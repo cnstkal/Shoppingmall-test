@@ -1,5 +1,5 @@
 import { db } from "./firebase.js";
-import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 // 현금 장부: 시작 잔액 + 판매 − 매입 − 이자 + 대출 − 상환 ± 직접 기록
 const LED = "shoppingmall_ledger", SETREF = doc(db, LED, "settings"), YEAR = 365 * 86400000;
@@ -8,19 +8,94 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const TYPE = { sale: "판매", purchase: "매입", interest: "이자", borrow: "대출", repay: "상환", manual: "직접 기록" };
 let cache = null, cacheAt = 0;
 
+function monthlyDueAt(start, offset) {
+  const d = new Date(start), day = d.getDate();
+  const target = new Date(d.getFullYear(), d.getMonth() + offset, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(day, lastDay));
+  target.setHours(d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
+  return target.getTime();
+}
+
 async function load(force) {
   if (!force && cache && Date.now() - cacheAt < 20000) return cache;
   const [sSnap, lSnap, oSnap] = await Promise.all([getDoc(SETREF), getDocs(collection(db, LED)), getDocs(collection(db, "shoppingmall_orders"))]);
   const now = Date.now();
   let s = sSnap.exists() ? sSnap.data() : null;
-  if (!s) { s = { startCash: -5000000, startAt: now, loan: 0, rate: 0, lastAccrual: now }; await setDoc(SETREF, s); }
   const entries = lSnap.docs.filter(d => d.id !== "settings").map(d => ({ id: d.id, ...d.data() }));
-  // 이자: 마지막 계산 이후 경과분을 한 번에 차감 (페이지를 안 열었어도 나중에 정확히 계산됨)
-  if (s.loan > 0 && s.rate > 0 && now > s.lastAccrual) {
-    const interest = Math.round(s.loan * s.rate / 100 * (now - s.lastAccrual) / YEAR);
-    if (interest > 0) { const e = { type: "interest", amount: -interest, at: now, note: "대출 이자 (연 " + s.rate + "%)" }; const ref = await addDoc(collection(db, LED), e); entries.push({ id: ref.id, ...e }); }
+  if (!s) {
+    s = { startCash: -5000000, startAt: now, loan: 3000000, rate: 12, monthlyDue: 100000, loanStartedAt: now, loanConfigured: true, lastAccrual: now };
+    await setDoc(SETREF, s);
+    const initial = { type: "borrow", amount: 3000000, at: now, note: "초기 대출 설정" };
+    const initialRef = doc(db, LED, "initial_loan");
+    await setDoc(initialRef, initial);
+    entries.push({ id: initialRef.id, ...initial });
+  } else if (!s.loanConfigured) {
+    const oldLoan = Number(s.loan) || 0;
+    const initialLoan = oldLoan > 0 ? oldLoan : 3000000;
+    const patch = {
+      loan: initialLoan,
+      rate: Number(s.rate) > 0 ? Number(s.rate) : 12,
+      monthlyDue: Number(s.monthlyDue) > 0 ? Number(s.monthlyDue) : 100000,
+      loanStartedAt: Number(s.loanStartedAt) || now,
+      loanConfigured: true,
+      lastAccrual: Number(s.lastAccrual) || now
+    };
+    await updateDoc(SETREF, patch);
+    s = { ...s, ...patch };
+    if (oldLoan <= 0) {
+      const initial = { type: "borrow", amount: initialLoan, at: now, note: "초기 대출 설정" };
+      const initialRef = doc(db, LED, "initial_loan");
+      await setDoc(initialRef, initial);
+      entries.push({ id: initialRef.id, ...initial });
+    }
+  } else {
+    const patch = {};
+    if (!(Number(s.monthlyDue) > 0)) patch.monthlyDue = 100000;
+    if (!(Number(s.rate) > 0)) patch.rate = 12;
+    if (!Number(s.loanStartedAt)) patch.loanStartedAt = now;
+    if (Object.keys(patch).length) { await updateDoc(SETREF, patch); s = { ...s, ...patch }; }
   }
-  if (now > s.lastAccrual) { await updateDoc(SETREF, { lastAccrual: now }); s.lastAccrual = now; }
+
+  // 마지막 계산 이후 발생한 이자를 장부에 반영
+  if (s.loan > 0 && s.rate > 0 && now > Number(s.lastAccrual || now)) {
+    const interest = Math.round(s.loan * s.rate / 100 * (now - s.lastAccrual) / YEAR);
+    if (interest > 0) {
+      const e = { type: "interest", amount: -interest, at: now, note: "대출 이자 (연 " + s.rate + "%)" };
+      const ref = await addDoc(collection(db, LED), e);
+      entries.push({ id: ref.id, ...e });
+    }
+  }
+  if (now > Number(s.lastAccrual || 0)) {
+    await updateDoc(SETREF, { lastAccrual: now });
+    s.lastAccrual = now;
+  }
+
+  // 대출 실행일 기준 매달 같은 날짜에 최소 원금 상환을 자동 처리
+  const loanStart = Number(s.loanStartedAt || now);
+  const startDate = new Date(loanStart), nowDate = new Date(now);
+  const elapsedMonths = Math.max(0, (nowDate.getFullYear() - startDate.getFullYear()) * 12 + nowDate.getMonth() - startDate.getMonth());
+  for (let offset = 1; offset <= elapsedMonths; offset++) {
+    const dueAt = monthlyDueAt(loanStart, offset);
+    if (dueAt > now) continue;
+    const dueDate = new Date(dueAt);
+    const monthKey = dueDate.getFullYear() + "-" + String(dueDate.getMonth() + 1).padStart(2, "0");
+    const dueRef = doc(db, LED, "auto_repay_" + monthKey);
+    const result = await runTransaction(db, async tx => {
+      const [settingsSnap, dueSnap] = await Promise.all([tx.get(SETREF), tx.get(dueRef)]);
+      if (dueSnap.exists() || !settingsSnap.exists()) return null;
+      const current = settingsSnap.data(), balance = Math.max(0, Number(current.loan) || 0);
+      const due = Math.min(Math.max(0, Number(current.monthlyDue) || 100000), balance);
+      if (!due) return null;
+      const entry = { type: "repay", amount: -due, at: dueAt, note: "월 최소 자동 상환 (" + monthKey + ")" };
+      tx.set(dueRef, entry);
+      tx.update(SETREF, { loan: balance - due, lastDueMonth: monthKey });
+      return { id: dueRef.id, ...entry };
+    });
+    if (result) entries.push(result);
+  }
+  const refreshedSettings = await getDoc(SETREF);
+  if (refreshedSettings.exists()) s = refreshedSettings.data();
   const sales = oSnap.docs.map(d => d.data())
     .filter(o => Number(o.createdAt || 0) >= s.startAt && o.status !== "결제 실패" && o.paymentStatus !== "가상 결제 실패" && !String(o.status || "").includes("취소"))
     .reduce((t, o) => t + Number(o.total || 0), 0);
@@ -38,6 +113,7 @@ function card(d) {
   return '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">현금 잔액</h3><small class="pm-hint">' + new Date(s.startAt).toLocaleDateString("ko-KR") + " 시작</small></div>"
     + '<div class="stat-grid" style="margin:12px 0"><div class="stat-card"><span>현재 잔액</span><strong style="color:' + (cash < 0 ? "#c44" : "#16834a") + '">' + won(cash) + '</strong></div><div class="stat-card"><span>대출 잔액</span><strong>' + won(s.loan) + '</strong></div><div class="stat-card"><span>순자산 (잔액 − 대출)</span><strong style="color:' + (net < 0 ? "#c44" : "#16834a") + '">' + won(net) + '</strong></div><div class="stat-card"><span>이번 달 예상 이자</span><strong>' + won(monthly) + '</strong><small>연 ' + s.rate + '%</small></div></div>'
     + '<p class="pm-hint">판매 +' + won(sales) + " · 매입 " + won(by.purchase) + " · 이자 " + won(by.interest) + " · 대출 +" + won(by.borrow) + " · 상환 " + won(by.repay) + " · 직접 " + won(by.manual) + "</p>"
+    + '<p class="pm-hint">월 최소 자동 상환액 ' + won(s.monthlyDue || 100000) + ' · 대출 실행일 기준 매월 같은 날짜에 상환돼.</p>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0"><input id="cashAmt" type="number" inputmode="numeric" placeholder="금액 (원)" style="margin:0;min-width:0"><input id="cashNote" placeholder="메모 (월세, 키링 판매 등)" style="margin:0;min-width:0">'
     + '<button type="button" class="small-btn" data-act="borrow">대출 받기</button><button type="button" class="small-btn" data-act="repay">대출 상환</button><button type="button" class="small-btn" data-act="in">수입 기록</button><button type="button" class="small-btn" data-act="out">지출 기록</button>'
     + '<div style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><span class="pm-hint" style="white-space:nowrap">연 이자율(%)</span><input id="cashRate" type="number" step="0.1" min="0" max="100" value="' + s.rate + '" style="margin:0;flex:1;min-width:0"><button type="button" class="small-btn" data-act="rate">저장</button></div></div>'
