@@ -45,8 +45,7 @@ panel.style.cssText = "position:relative;width:100%;max-width:100%;box-sizing:bo
 panel.innerHTML = `
   <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:16px">✦ 자율형 AI 고객 시뮬레이터</strong><span style="font-size:11px;color:#aaa">ADMIN TOOL</span></header>
   <div id="aiBody">
-    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키</label><div style="display:flex;gap:6px"><input id="aiGeminiKey" type="password" autocomplete="off" placeholder="AIza..." style="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white"><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 11px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">Gemini API 키가 있어야 시작할 수 있어. AI 응답 실패 시 임의 주문은 생성하지 않아.</p>
-    <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
+    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키 (여러 개면 한 줄에 하나)</label><div style="display:flex;gap:6px"><textarea id="aiGeminiKey" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza..." style="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white;-webkit-text-security:disc"></textarea><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 11px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">한 키의 한도가 다 차면 다음 키로 자동 전환해. 페이지를 닫았던 동안의 방문은 다음에 열 때 채워 넣어(최대 48시간).</p>\n    <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
       <span style="align-self:center;color:#bbb;font-size:11px;padding:0 6px">방문 시점 완전 랜덤</span>
@@ -59,7 +58,7 @@ mountAiSimulator();
 document.addEventListener("ai-simulator-mount",mountAiSimulator);
 new MutationObserver(mountAiSimulator).observe(document.body,{childList:true,subtree:true});
 $("#aiGeminiKey").value=localStorage.getItem("shoppingmall_gemini_api_key")||"";
-$("#aiSaveKey").onclick=()=>{const key=$("#aiGeminiKey").value.trim();if(key){localStorage.setItem("shoppingmall_gemini_api_key",key);log("Gemini API 키를 이 브라우저에 저장했어.");}else{localStorage.removeItem("shoppingmall_gemini_api_key");log("저장된 Gemini API 키를 삭제했어.");}};
+$("#aiSaveKey").onclick=()=>{const key=$("#aiGeminiKey").value.trim();if(key){localStorage.setItem("shoppingmall_gemini_api_key",key);keyRest.clear();log("Gemini API 키 "+geminiKeys().length+"개를 이 브라우저에 저장했어.");}else{localStorage.removeItem("shoppingmall_gemini_api_key");log("저장된 Gemini API 키를 삭제했어.");}};
 const log = message => { const entry={at:state.clock||Date.now(),message};state.logs.unshift(entry);state.logs=state.logs.slice(0,40);const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").prepend(el);while($("#aiLog").children.length>35)$("#aiLog").lastChild.remove(); };
 function render(){
  $("#aiStatus").textContent=state.running?"● 자율 영업 중":"○ 영업 대기";
@@ -119,7 +118,7 @@ async function loadData(){
  const today=localDayKey(Date.now());
  const saved=clockSnap.exists()?clockSnap.data():null;
  if(saved?.dayKey===today){state.dayKey=today;state.dailyCount=Number(saved.dailyCount)||0;state.nextVisitAt=Number(saved.nextVisitAt)||0;}
- else{state.dayKey=today;state.dailyCount=0;await persistClock();}
+ else{state.dayKey=today;state.dailyCount=0;state.nextVisitAt=Number(saved?.nextVisitAt)||0;await persistClock();}
  render();
 }
 function activityMessage(a){
@@ -139,7 +138,7 @@ function createPersona(){
  return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,speech:pick(SPEECH).id,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:Date.now(),lastVisit:0,simulated:true};
 }
 async function getCustomer(){
- if(state.customers.length&&chance(0.32)){
+ if(state.customers.length&&chance(0.12)){
   const c=pick(state.customers);return {...c,isReturning:true};
  }
  const c=createPersona(),ref=await addDoc(collection(db,"shoppingmall_ai_customers"),c);c.id=ref.id;state.customers.push(c);return c;
@@ -152,6 +151,7 @@ function rankProduct(c,p){
  if((c.recentProductIds||[]).slice(-5).includes(String(p.id)))score-=7;
  const ratio=price(p)/Math.max(1,c.budget||30000);
  score+=ratio<0.45?2:ratio<0.8?1:ratio>1.5?-3:-1;
+ score+=popularityOf(p);
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  return score;
 }
@@ -161,21 +161,55 @@ function chooseProduct(c){
 }
 function localDecision(customer,product){
  const ratio=price(product)/Math.max(1,Number(customer.budget)||30000);
- let buy=0.08+Number(customer.impulse||0.4)*0.30+(state.weather.effect||0);
+ let buy=0.03+Number(customer.impulse||0.4)*0.14+(state.weather.effect||0)*0.3;
  if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
  buy=Math.max(0.02,Math.min(0.72,buy));
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:ratio<0.45&&customer.impulse>0.7?2:1};
- if(r<buy+0.13)return {action:"cart"};
- if(r<buy+0.17)return {action:"question",message:speechMsg(customer,"q")};
- if(r<buy+0.20)return {action:"review",message:speechMsg(customer,"r"),rating:4};
+ if(r<buy+0.10)return {action:"cart"};
+ if(r<buy+0.13)return {action:"question",message:speechMsg(customer,"q")};
  return {action:"leave"};
+}
+const keyRest=new Map(); // 키별 다시 써볼 수 있는 시각
+const geminiKeys=()=>[...new Set($("#aiGeminiKey").value.split(/[\s,]+/).filter(Boolean))];
+async function callGemini(prompt,config){
+ const keys=geminiKeys();
+ if(!keys.length)throw new Error("Gemini API 키를 먼저 입력하고 저장해 줘.");
+ let last="모든 키의 한도가 찼어. 잠시 뒤 다시 시도해.";
+ for(let i=0;i<keys.length;i++){
+  if(Date.now()<(keyRest.get(keys[i])||0))continue;
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":keys[i]},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",...config}})});
+  const data=await response.json().catch(()=>({}));
+  if(response.ok){state.aiCalls++;return JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text||"{}");}
+  last=data.error?.message||"Gemini API 연결 실패";
+  const badKey=response.status===401||response.status===403||/api key/i.test(last);
+  if(response.status!==429&&!badKey)break;
+  keyRest.set(keys[i],Date.now()+(badKey?24*3600000:3600000));
+  log("🔑 "+(i+1)+"번 키 "+(badKey?"사용 불가":"한도 초과")+(i+1<keys.length?" · 다음 키로 전환":""));
+ }
+ throw new Error(last);
+}
+// 인기 점수(0~10): 6시간에 한 번만 AI에게 묻고 저장해 둬서 토큰을 아낌
+const POP_KEY="shoppingmall_ai_popularity";
+async function refreshPopularity(){
+ let saved={};try{saved=JSON.parse(localStorage.getItem(POP_KEY))||{}}catch{}
+ state.popularity=saved.scores||{};
+ if(Date.now()-Number(saved.at||0)<6*3600000)return;
+ const list=state.products.filter(p=>Number(p.stock)>0).sort((a,b)=>Number(b.sold||0)-Number(a.sold||0)).slice(0,40).map(p=>[String(p.id),String(p.name||"").slice(0,30),p.category||p.type||"",price(p),Number(p.sold||0)]);
+ if(!list.length)return;
+ localStorage.setItem(POP_KEY,JSON.stringify({at:Date.now(),scores:state.popularity})); // 실패해도 바로 다시 부르지 않음
+ try{
+  const out=await callGemini("한국 굿즈샵 상품 목록 [id,이름,분류,가격,판매량]이야. 판매량과 한국에서의 캐릭터·굿즈 인기를 보고 각 상품의 인기 점수를 0~10 정수로 매겨. {\"id\":점수} JSON만 반환.\n"+JSON.stringify(list),{temperature:0.2,maxOutputTokens:1000});
+  state.popularity=out;localStorage.setItem(POP_KEY,JSON.stringify({at:Date.now(),scores:out}));
+  log("📈 인기 상품 분석 갱신");
+ }catch(error){log("인기 분석 실패 · "+error.message);}
+}
+function popularityOf(p){
+ const top=Math.max(1,...state.products.map(x=>Number(x.sold||0)));
+ return Math.min(10,Math.max(0,Number(state.popularity?.[String(p.id)])||0))*0.5+Number(p.sold||0)/top*3;
 }
 async function askGemini(customer,product,stage){
  try{
-  const apiKey=$("#aiGeminiKey").value.trim();
-  if(!apiKey)throw new Error("Gemini API 키를 먼저 입력하고 저장해 줘. AI 연결 없이는 고객 행동을 실행하지 않아.");
-  const model="gemini-3.5-flash-lite";
   const prompt=[
    "너는 한국 온라인 굿즈 쇼핑몰을 실제 사람처럼 이용하는 가상 고객 에이전트야.",
    "고객 프로필과 최근 기억을 바탕으로 이번 방문에서 자연스럽고 일관된 행동 하나를 결정해.",
@@ -192,24 +226,19 @@ async function askGemini(customer,product,stage){
    "selected product: "+JSON.stringify(product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null),
    "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock})))
   ].join("\n");
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.85,responseMimeType:"application/json"}})});
-  const data=await response.json();
-  if(!response.ok)throw Error(data.error?.message||"Gemini API 연결 실패");
-  const raw=data.candidates?.[0]?.content?.parts?.[0]?.text||"{}";
-  state.aiCalls++;
-  return JSON.parse(raw);
+  return await callGemini(prompt,{temperature:0.85});
  }catch(error){console.warn("AI decision fallback:",error);log("Gemini 오류 · "+(error.message||"응답 실패"));return null;}
 }
 
 async function recordActivity(c,action,details={}){
- await addDoc(collection(db,"shoppingmall_ai_activity"),{customerId:c.id,customerName:c.name,persona:c.type,action,details,createdAt:Date.now(),simulated:true});
+ await addDoc(collection(db,"shoppingmall_ai_activity"),{customerId:c.id,customerName:c.name,persona:c.type,action,details,createdAt:now(),simulated:true});
 }
 async function saveProfile(c,patch){
  Object.assign(c,patch);const stored=state.customers.find(x=>String(x.id)===String(c.id));if(stored)Object.assign(stored,patch);if(c.id)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),patch);
 }
 async function writeReview(c,p,question=false,decision={}){
  const text=String(decision.message||"").slice(0,500)||speechMsg(c,question?"q":"r");
- await addDoc(collection(db,"shoppingmall_reviews"),{title:question?"상품 문의":"구매 후기",option:"",images:[],productId:String(p.id),productName:p.name,type:question?"question":"review",category:question?"상품":"후기",name:c.name,text,rating:question?0:Number(decision.rating||5),image:"",createdAt:Date.now(),status:"미답변",simulated:true,aiCustomerId:c.id});
+ await addDoc(collection(db,"shoppingmall_reviews"),{title:question?"상품 문의":"구매 후기",option:"",images:[],productId:String(p.id),productName:p.name,type:question?"question":"review",category:question?"상품":"후기",name:c.name,text,rating:question?0:Number(decision.rating||5),image:"",createdAt:now(),status:"미답변",simulated:true,aiCustomerId:c.id});
  if(question)state.stats.questions++;else state.stats.reviews++;
  await recordActivity(c,question?"question":"review",{productId:String(p.id),text});
  log((question?"❓ ":"⭐ ")+c.name+" "+(question?"문의":"후기")+" · "+p.name);
@@ -221,22 +250,23 @@ async function createOrder(c,p,decision){
  if(coupon){const val=Number(coupon.value||coupon.amount||0);discount=coupon.kind==="percent"?Math.floor(subtotal*val/100):Math.min(subtotal,val);if(coupon.minimumOrder&&subtotal<Number(coupon.minimumOrder))discount=0;if(coupon.maxDiscount)discount=Math.min(discount,Number(coupon.maxDiscount));}
  const shipping=subtotal-discount>=50000?0:3000,total=subtotal-discount+shipping;
  const failed=decision.action==="payment_failed"||chance(.025);
- const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:price(p),qty,optionText:"기본",variantKey:"",image:p.image||"",kind:"goods"}],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*.01),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":"결제 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date().toLocaleString("ko-KR"),createdAt:Date.now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,cancelRequested:!failed&&chance(.035)};
+ const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:price(p),qty,optionText:"기본",variantKey:"",image:p.image||"",kind:"goods"}],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*.01),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":"결제 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date(now()).toLocaleString("ko-KR"),createdAt:now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,cancelRequested:!failed&&chance(.035)};
  const ref=await addDoc(collection(db,"shoppingmall_orders"),order);
  if(!failed){await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;c.favoriteProductIds=[...new Set([...(c.favoriteProductIds||[]),String(p.id)])];log("💳 "+c.name+" "+p.name+" "+money(total)+" 구매");}
  else{state.stats.failures++;log("⚠️ "+c.name+" 결제 실패 · "+p.name);}
  await recordActivity(c,failed?"payment_failed":"purchase",{orderId:ref.id,productId:String(p.id),total:failed?0:total});
- await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,favoriteProductIds:c.favoriteProductIds,lastVisit:Date.now(),memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
+ await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,favoriteProductIds:c.favoriteProductIds,lastVisit:now(),memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
  if(!failed&&chance(.22)){await writeReview(c,p,false,{message:speechMsg(c,"r"),rating:rand(4,5)});}
 }
 async function visit(){
+ if(!simTime)await refreshPopularity();
  const c=await getCustomer();state.stats.visits++;state.dailyCount++;
- const p=chooseProduct(c);await saveProfile(c,{lastVisit:Date.now(),visits:(c.visits||0)+1});
+ const p=chooseProduct(c);await saveProfile(c,{lastVisit:now(),visits:(c.visits||0)+1});
  await recordActivity(c,"visit",{returning:!!c.isReturning});
  if(!p){state.stats.abandoned++;log(c.name+" · 둘러볼 상품이 없어 이탈");return;}
  log((c.isReturning?"↩ ":"👤 ")+c.name+" ("+c.age+"세 "+c.job+" · "+c.type+") 방문");
  const recent=[...(c.recentProductIds||[]),String(p.id)].slice(-12);await saveProfile(c,{recentProductIds:recent});
- const d=state.dailyCount%20===0?await askGemini(c,p,"shopping"):localDecision(c,p);
+ const d=!simTime&&state.dailyCount%20===0?await askGemini(c,p,"shopping"):localDecision(c,p);
  if(!d||!["purchase","cart","leave","browse","question","review","payment_failed"].includes(d.action)){
   log("⚠️ "+c.name+" · AI 응답이 유효하지 않아 이번 행동은 실행하지 않았어.");
   await recordActivity(c,"ai_unavailable",{productId:String(p.id),reason:"invalid_ai_response"});
@@ -258,9 +288,29 @@ function ensureRealDay(){
  state.clock=now;
  if(key!==state.dayKey){state.dayKey=key;state.dailyCount=0;log("📅 날짜 변경 · 오늘 방문 집계 초기화");persistClock().catch(console.error);}
 }
-function nextDelay(){
- // 하루 방문 목표나 상한 없이 매 방문 간격을 독립적으로 무작위 결정
- return rand(60*1000,90*60*1000);
+function nextDelay(from=Date.now()){
+ // 갓 오픈한 가게: 평균 간격만 시간대별로 두고, 실제 간격은 매번 완전 무작위(지수분포)
+ const h=new Date(from).getHours();
+ const meanMin=h<8?180:h<12?60:h<18?45:h<23?35:90;
+ return Math.max(20*1000,-Math.log(1-Math.random())*meanMin*60*1000);
+}
+// 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
+let simTime=0;
+const now=()=>simTime||Date.now();
+async function catchUp(){
+ let at=Math.max(state.nextVisitAt,Date.now()-48*3600000),count=0;
+ const today=localDayKey(Date.now());
+ while(state.running&&at<=Date.now()&&count<100){
+  simTime=state.clock=at;
+  const before=state.dailyCount;
+  try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));break;}
+  finally{simTime=0;}
+  if(localDayKey(at)!==today)state.dailyCount=before;
+  count++;at+=nextDelay(at);
+  state.nextVisitAt=at;await persistClock();render();
+ }
+ state.clock=Date.now();
+ if(count)log("🕘 닫혀 있던 동안 방문 "+count+"명 반영");
 }
 async function tick(){
  if(!state.running)return;
@@ -271,7 +321,7 @@ async function tick(){
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
  render();if(state.running)state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
 }
-async function startSimulation(){
+async function startSimulation(resume){
  if(state.running)return;
  $("#aiStart").disabled=true;
  try{
@@ -281,14 +331,17 @@ async function startSimulation(){
   ensureRealDay();
   state.running=true;
   localStorage.setItem("shoppingmall_ai_simulator_enabled","1");
-  const maxGap=90*60*1000;
+  $("#aiStart").disabled=false;render();
+  const maxGap=24*3600000;
+  // 직접 종료하지 않았던 경우에만 밀린 방문을 채움
+  if(resume&&state.nextVisitAt&&state.nextVisitAt<=Date.now()){await refreshPopularity();await catchUp();if(!state.running)return;}
   if(!state.nextVisitAt||state.nextVisitAt<=Date.now()||state.nextVisitAt-Date.now()>maxGap)state.nextVisitAt=Date.now()+nextDelay();
   clearTimeout(state.timer);
   await persistClock();
-  log("영업 재개 · 다음 고객 방문까지 "+Math.ceil((state.nextVisitAt-Date.now())/60000)+"분");render();
+  render();
   state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
   clearInterval(state.weatherTimer);state.weatherTimer=setInterval(refreshWeather,3*60*60*1000);
- }catch(e){log("초기화 실패: "+e.message);if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"&&$("#aiGeminiKey").value.trim())state.timer=setTimeout(startSimulation,30000);}
+ }catch(e){log("초기화 실패: "+e.message);if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"&&$("#aiGeminiKey").value.trim())state.timer=setTimeout(()=>startSimulation(resume),30000);}
  finally{$("#aiStart").disabled=false;render();}
 }
 $("#aiStart").onclick=async()=>{
@@ -296,7 +349,7 @@ $("#aiStart").onclick=async()=>{
   state.running=false;localStorage.removeItem("shoppingmall_ai_simulator_enabled");
   clearTimeout(state.timer);clearInterval(state.weatherTimer);log("영업 종료");render();return;
  }
- await startSimulation();
+ await startSimulation(false);
 };
 
 async function resetAiData(){
@@ -339,5 +392,5 @@ $("#aiReset").onclick=()=>{
 render();
 if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"){
  log("저장된 AI 모드 실행 상태를 확인했어. 자동으로 영업을 재개할게.");
- startSimulation();
+ startSimulation(true);
 }
