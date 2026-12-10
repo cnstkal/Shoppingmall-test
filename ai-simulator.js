@@ -9,10 +9,10 @@ const chance = p => Math.random()<p;
 const money = n => Number(n||0).toLocaleString("ko-KR")+"원";
 const TIERS=[{name:"다이아",monthly:1000000},{name:"골드",monthly:400000},{name:"실버",monthly:200000}];
 const TIER_BENEFIT={브론즈:{point:0.01,buy:0,price:0,coupon:0,off:0},실버:{point:0.02,buy:0.02,price:0.05,coupon:0.1,off:5},골드:{point:0.03,buy:0.05,price:0.1,coupon:0.2,off:10},다이아:{point:0.05,buy:0.08,price:0.2,coupon:0.35,off:15}};
-function viralMult(p){const v=state.viral;if(!v||String(v.productId)!==String(p.id))return 1;const t=(Date.now()-v.startedAt)/3600000;if(t<0)return 1;let x=t<v.peakH?t/v.peakH:Math.exp(-(t-v.peakH)/v.decayH);if(v.longTerm)x=Math.max(x,0.35);return 1+v.strength*x;}
-function viralActive(){const v=state.viral;if(!v)return false;if(v.longTerm)return true;const t=(Date.now()-v.startedAt)/3600000;return t<v.peakH+v.decayH*4;}
+function viralMult(p){const v=state.viral;if(!v||String(v.productId)!==String(p.id))return 1;const t=(now()-v.startedAt)/3600000;if(t<0)return 1;let x=t<v.peakH?t/v.peakH:Math.exp(-(t-v.peakH)/v.decayH);if(v.longTerm)x=Math.max(x,0.35);return 1+v.strength*x;}
+function viralActive(){const v=state.viral;if(!v)return false;if(v.longTerm)return true;const t=(now()-v.startedAt)/3600000;return t<v.peakH+v.decayH*4;}
 async function loadViral(){const snap=await getDoc(doc(db,"shoppingmall_viral","current"));state.viral=snap.exists()?snap.data():null;state.viralEndLogged=false;}
-function flashActive(){const f=state.flash;return !!f&&!f.closed&&Number(f.endsAt)>Date.now()&&Number(f.remaining)>0}
+function flashActive(){const f=state.flash;return !!f&&!f.closed&&Number(f.endsAt)>now()&&Number(f.remaining)>0}
 function flashFor(p){return flashActive()&&String(state.flash.productId)===String(p.id)?state.flash:null}
 async function loadFlash(){const snap=await getDoc(doc(db,"shoppingmall_flash","current"));state.flash=snap.exists()?snap.data():null;}
 async function endFlash(){
@@ -106,7 +106,16 @@ const savedKeys=()=>{try{const k=JSON.parse(localStorage.getItem(KEY_STORE));if(
 function addKeyRow(v=""){const row=document.createElement("div");row.style.cssText="display:flex;gap:6px";const inp=document.createElement("input");inp.type="password";inp.className="aiKeyInput";inp.autocomplete="off";inp.placeholder="AIza...";inp.value=v;inp.style.cssText="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white";const del=document.createElement("button");del.type="button";del.textContent="✕";del.style.cssText="background:#4a2929;color:#fff;border:0;border-radius:8px;padding:0 11px";del.onclick=()=>row.remove();row.append(inp,del);$("#aiKeyList").append(row);}
 (savedKeys().length?savedKeys():[""]).forEach(k=>addKeyRow(k));
 $("#aiAddKey").onclick=()=>addKeyRow("");
-$("#aiSpeed").value=String(timeScale());$("#aiSpeed").onchange=e=>{localStorage.setItem("shoppingmall_time_scale",e.target.value);log("⏩ "+e.target.value+"배속 적용");};
+$("#aiSpeed").value=String(timeScale());$("#aiSpeed").onchange=e=>{
+ const previous=Number(localStorage.getItem("shoppingmall_time_scale"))||1;
+ resetGameClockAnchor();
+ localStorage.setItem("shoppingmall_time_scale",e.target.value);
+ if(state.running){
+  clearTimeout(state.timer);
+  state.timer=setTimeout(tick,Math.max(250,(state.nextVisitAt-now())/timeScale()));
+ }
+ log("⏩ "+e.target.value+"배속 적용 · 시뮬레이션 시간도 "+e.target.value+"배로 진행");
+};
 $("#aiSaveKey").onclick=()=>{const keys=[...new Set([...panel.querySelectorAll(".aiKeyInput")].map(i=>i.value.trim()).filter(Boolean))];localStorage.setItem(KEY_STORE,JSON.stringify(keys));localStorage.removeItem("shoppingmall_gemini_api_key");keyRest.clear();log("Gemini API 키 "+keys.length+"개를 저장했어.");};
 const log = message => { const entry={at:state.clock||Date.now(),message};state.logs.unshift(entry);state.logs=state.logs.slice(0,40);const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").prepend(el);while($("#aiLog").children.length>35)$("#aiLog").lastChild.remove(); };
 function render(){
@@ -210,7 +219,7 @@ function rankProduct(c,p){
  score+=ratio<0.45?2:ratio<0.8?1:ratio>1.5?-3:-1;
  score+=popularityOf(p);
  if(p.createdAt&&(Date.now()-Number(p.createdAt))*timeScale()<86400000)score+=1.5;
- if(state.fever&&state.fever.id===String(p.id)&&Date.now()<state.fever.until)score+=6;
+ if(state.fever&&state.fever.id===String(p.id)&&now()<state.fever.until)score+=6;
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  const cat=catOfProduct(p);score+=Math.min(4,affinityOf(c,cat)*0.4);if(p.genre)score+=Math.min(3,affinityOf(c,"g:"+p.genre)*0.5);if(c.lastCategory===cat)score+=0.5;
  if(score>0)score*=viralMult(p);
@@ -218,7 +227,7 @@ function rankProduct(c,p){
  return score;
 }
 function chooseProduct(c){
- const pool=state.products.filter(p=>Number(p.stock)>0&&(!p.endDate||p.endDate>=new Date().toISOString().slice(0,10))&&!(p.type==="limited"&&p.saleOpenAt&&Date.now()<new Date(p.saleOpenAt).getTime()));
+ const pool=state.products.filter(p=>Number(p.stock)>0&&(!p.endDate||p.endDate>=new Date().toISOString().slice(0,10))&&!(p.type==="limited"&&p.saleOpenAt&&now()<new Date(p.saleOpenAt).getTime()));
  const ranked=pool.map(p=>({p,score:Math.max(0.2,rankProduct(c,p))}));if(!ranked.length)return null;const total=ranked.reduce((s,x)=>s+x.score,0);let n=Math.random()*total;for(const x of ranked){n-=x.score;if(n<=0)return x.p}return ranked[ranked.length-1].p;
 }
 // 방문 상황: 같은 상품이라도 손님이 왜 왔는지에 따라 구매·문의·후기가 달라짐
@@ -237,7 +246,7 @@ function pickSituation(){let r=Math.random()*TOTAL_SIT;for(const x of SITUATIONS
 function reviewBoost(p){const rs=(state.reviewCache||[]).filter(r=>String(r.productId)===String(p.id)&&r.type==="review");if(!rs.length)return 0;const avg=rs.reduce((s,r)=>s+Number(r.rating||0),0)/rs.length,detail=rs.filter(r=>String(r.text||"").length>=40).length;return Math.max(-0.15,Math.min(0.15,(avg-3)*0.05+Math.min(detail,3)*0.03));}
 function repBoost(){return Math.max(-0.1,Math.min(0.1,Number(localStorage.getItem("shoppingmall_reputation")||0)*0.005));}
 function feverBoost(p){return state.fever&&state.fever.id===String(p.id)&&Date.now()<state.fever.until?0.15:0;}
-function trendBoost(c,p){let b=0;const ints=c.interests||[];if(state.niche&&String(state.niche.id)===String(p.id)&&ints.includes(p.category))b+=0.2;if(state.contagion&&Date.now()<state.contagion.until&&p.category===state.contagion.cat&&ints.includes(p.category))b+=0.08;if(c.collector&&c.series&&p.genre===c.series)b+=0.1;return b;}
+function trendBoost(c,p){let b=0;const ints=c.interests||[];if(state.niche&&String(state.niche.id)===String(p.id)&&ints.includes(p.category))b+=0.2;if(state.contagion&&now()<state.contagion.until&&p.category===state.contagion.cat&&ints.includes(p.category))b+=0.08;if(c.collector&&c.series&&p.genre===c.series)b+=0.1;return b;}
 function seasonBoost(p){const d=new Date(now()),m=d.getMonth()+1,day=d.getDate();if(m===11&&day>=20||m===12&&day<=2)return 0.1;if(m===12&&day>=15)return 0.08;if(m===3&&day<=15&&p.category==="문구")return 0.1;return 0;}
 function localDecision(customer,product,sit={}){
  const ratio=price(product)/Math.max(1,Number(customer.budget)||30000);
@@ -344,7 +353,7 @@ async function createOrder(c,p,decision){
  const failed=decision.action==="payment_failed"||chance(.025);
  const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:fl?Number(fl.price):price(p),qty,optionText:"기본",variantKey:"",image:p.image||"",kind:"goods"}],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*TIER_BENEFIT[tierOf(c)].point),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":"결제 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date(now()).toLocaleString("ko-KR"),createdAt:now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,customerTier:tierOf(c),cancelRequested:!failed&&chance(.035)};
  const ref=await addDoc(collection(db,"shoppingmall_orders"),order);
- if(!failed){state.contagion={cat:p.category,until:Date.now()+3*3600000};await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;
+ if(!failed){state.contagion={cat:p.category,until:now()+3*3600000};await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;
  const tierBefore=tierOf(c),earned=Math.floor(total*TIER_BENEFIT[tierBefore].point),prev=monthSpentOf(c);
  c.monthKey=monthKey(now());c.monthSpent=prev+total;c.points=(c.points||0)+earned;
  if(mine){await updateDoc(doc(db,"shoppingmall_coupons",mine.id),{active:false,usedAt:now()});mine.active=false;}
@@ -431,11 +440,11 @@ async function fulfillRestocks(){
 
 async function aiBid(c){
  const snap=await getDocs(collection(db,"shoppingmall_auctions"));state.auctions=snap.docs.map(d=>({id:d.id,...d.data()}));
- const open=state.auctions.filter(a=>a.status==="진행 중"&&Number(a.endAt)>Date.now());if(!open.length)return;
+ const open=state.auctions.filter(a=>a.status==="진행 중"&&Number(a.endAt)>now());if(!open.length)return;
  const a=pick(open),p=state.products.find(x=>String(x.id)===String(a.productId)),ints=c.interests||[];
  if(!p||(!ints.includes(p.category)&&!chance(0.2)))return;
  const ref=doc(db,"shoppingmall_auctions",a.id),fresh=await getDoc(ref);if(!fresh.exists())return;
- const current={id:fresh.id,...fresh.data()};if(current.status!=="진행 중"||Number(current.endAt)<=Date.now())return;
+ const current={id:fresh.id,...fresh.data()};if(current.status!=="진행 중"||Number(current.endAt)<=now())return;
  const bids=current.bids||[];if(bids.some(b=>String(b.customerId)===String(c.id)))return;
  const top=Number(current.topBid||current.startPrice||0),start=Number(current.startPrice||0);
  const rarityFactor=p.rarity==="rare"?1.6:1.2;
@@ -454,11 +463,11 @@ async function substituteBuy(c){if(!c.waitlist)return false;const out=state.prod
 async function visit(){
  if(!simTime)await refreshPopularity();
  const c=await getCustomer();state.stats.visits++;state.dailyCount++;
- const rare=state.products.filter(p=>p.rarity==="rare"&&Number(p.stock)>0);if(rare.length&&(!state.fever||Date.now()>=state.fever.until)&&chance(0.01)){const f=pick(rare);state.fever={id:String(f.id),until:Date.now()+6*3600000};log("🔥 "+f.name+" 수집 열풍!");}
+ const rare=state.products.filter(p=>p.rarity==="rare"&&Number(p.stock)>0);if(rare.length&&(!state.fever||now()>=state.fever.until)&&chance(0.01)){const f=pick(rare);state.fever={id:String(f.id),until:now()+6*3600000};log("🔥 "+f.name+" 수집 열풍!");}
  if(chance(0.03)&&c.interests?.length&&CATS.some(x=>!c.interests.includes(x))){const add=pick(CATS.filter(x=>!c.interests.includes(x))),drop=pick(c.interests),aff=Object.fromEntries(Object.entries(c.affinity||{}).map(([k,v])=>[k,v*0.8]));await saveProfile(c,{interests:[...c.interests.filter(x=>x!==drop),add],affinity:aff});log("🔄 "+c.name+" 관심 변화: "+drop+" → "+add);}
  const p=chooseProduct(c);if(p&&!simTime&&chance(0.2))bumpWish(p.id,1);await saveProfile(c,{lastVisit:now(),visits:(c.visits||0)+1});
  if(c.collector&&!c.series&&p?.genre){c.series=p.genre;await saveProfile(c,{series:p.genre});}
- if(chance(0.004)){const old=state.products.filter(x=>Number(x.sold||0)<=2&&Number(x.stock)>0);if(old.length){const f=pick(old);state.fever={id:String(f.id),until:Date.now()+12*3600000};log("📈 "+f.name+" 역주행!");}}
+ if(chance(0.004)){const old=state.products.filter(x=>Number(x.sold||0)<=2&&Number(x.stock)>0);if(old.length){const f=pick(old);state.fever={id:String(f.id),until:now()+12*3600000};log("📈 "+f.name+" 역주행!");}}
  if(!state.niche||chance(0.01)){const low=state.products.filter(x=>Number(x.sold||0)<=3&&Number(x.stock)>0);if(low.length){state.niche=pick(low);log("💎 숨은 명품 발견 · "+state.niche.name);}}
  await recordActivity(c,"visit",{returning:!!c.isReturning});
  log((c.isReturning?"↩ ":"👤 ")+c.name+" ("+c.age+"세 "+c.job+" · "+c.type+") 방문");
@@ -486,20 +495,23 @@ async function persistClock(){
  await setDoc(doc(db,"shoppingmall_ai_clock","current"),{dayKey:state.dayKey,dailyCount:state.dailyCount,nextVisitAt:state.nextVisitAt||0,updatedAt:Date.now()},{merge:true});
 }
 function ensureRealDay(){
- const now=Date.now(),key=localDayKey(now);
+ const now=wallNow(),key=localDayKey(now);
  state.clock=now;
  if(key!==state.dayKey){state.dayKey=key;state.dailyCount=0;log("📅 날짜 변경 · 오늘 방문 집계 초기화");persistClock().catch(console.error);}
 }
-function nextDelay(from=Date.now()){
+function nextDelay(from=now()){
  // 갓 오픈한 가게: 평균 간격만 시간대별로 두고, 실제 간격은 매번 완전 무작위(지수분포)
  const h=new Date(from).getHours();
  // 손님 유입을 확실히 늘리되 한꺼번에 몰리지 않도록 간격을 분산
  const meanMin=h<8?1:h<12?0.6:h<18?0.5:h<23?0.5:1;
- const raw=Math.max(10*1000,Math.min(3*60*1000,-Math.log(1-Math.random())*meanMin*60*1000));return Math.max(2000,raw/timeScale()); // 방문 간격 10초~3분 (배속 적용)
+ const raw=Math.max(10*1000,Math.min(3*60*1000,-Math.log(1-Math.random())*meanMin*60*1000));return raw; // 가상 시간 기준 방문 간격
 }
 // 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
 let simTime=0;
-const now=()=>simTime||Date.now();
+let gameAnchorWall=Date.now(),gameAnchorTime=Date.now();
+const wallNow=()=>Date.now();
+const now=()=>simTime||((state.running?gameAnchorTime+(wallNow()-gameAnchorWall)*timeScale():wallNow()));
+function resetGameClockAnchor(){gameAnchorTime=now();gameAnchorWall=wallNow();}
 async function catchUp(){
  let at=Math.max(state.nextVisitAt,Date.now()-48*3600000),count=0;
  const today=localDayKey(Date.now());
@@ -630,9 +642,9 @@ async function tick(){
  try{await postShippedReviews();}catch(e){console.warn("후기 처리 실패",e);}
  try{await reputationTick();}catch(e){console.warn("평판 처리 실패",e);}
  clearTimeout(state.timer);
- state.nextVisitAt=Date.now()+nextDelay();
+ state.nextVisitAt=now()+nextDelay();
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
- render();if(state.running)state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
+ render();if(state.running)state.timer=setTimeout(tick,Math.max(250,(state.nextVisitAt-now())/timeScale()));
 }
 async function startSimulation(resume){
  if(state.running)return;
@@ -647,9 +659,9 @@ async function startSimulation(resume){
   $("#aiStart").disabled=false;render();
   const maxGap=24*3600000;
   // 직접 종료하지 않았던 경우에만 밀린 방문을 채움
-  if(resume&&state.nextVisitAt&&state.nextVisitAt<=Date.now()){await refreshPopularity();await catchUp();if(!state.running)return;}
-  if(!state.nextVisitAt||state.nextVisitAt<=Date.now()||state.nextVisitAt-Date.now()>maxGap)state.nextVisitAt=Date.now()+5000;
-  state.nextVisitAt=Math.min(state.nextVisitAt||Infinity,Date.now()+3000); // 영업 시작하면 3초 안에 첫 손님 입장
+  if(resume&&state.nextVisitAt&&state.nextVisitAt<=now()){await refreshPopularity();await catchUp();if(!state.running)return;}
+  if(!state.nextVisitAt||state.nextVisitAt<=Date.now()||state.nextVisitAt-Date.now()>maxGap)state.nextVisitAt=now()+5000;
+  state.nextVisitAt=Math.min(state.nextVisitAt||Infinity,now()+3000); // 영업 시작하면 3초 안에 첫 손님 입장
   clearTimeout(state.timer);
   await persistClock();
   render();
