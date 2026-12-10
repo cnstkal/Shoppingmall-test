@@ -9,7 +9,7 @@ const SHAPES = ["rabbit", "strawberry", "bear", "cat", "cherry", "duck", "clover
 
 const TIERS = { "S상": "최고급 경품, 대형 피규어 등", "A상": "큰 인형, 대형 아크릴 스탠드", "B상": "중형 인형, 아크릴 블록", "C상": "아크릴 스탠드, 쿠션", "D상": "키링, 스트랩, 미니 굿즈", "E상": "캔뱃지, 클리어파일", "F상": "엽서, 포토카드, 작은 소품" };
 async function upload(file) {
-  const f = new FormData(); f.append("file", file); f.append("upload_preset", "Everything");
+  const f = new FormData(); f.append("file", file); f.append("upload_preset", "editvideo");
   const r = await fetch("https://api.cloudinary.com/v1_1/dbljkloal/image/upload", { method: "POST", body: f }), j = await r.json();
   if (!r.ok) throw Error(j.error?.message || "이미지 업로드 실패");
   return j.secure_url;
