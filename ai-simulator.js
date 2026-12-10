@@ -65,7 +65,7 @@ const personas = [
   {type:"수집광",job:"대학원생",budget:70000,patience:0.8,impulse:0.6,price:0.4,interests:["키링","가챠","문구"],collector:true,waitlist:true}
 ];
 const SPEECH=[
- {id:"polite",desc:"정중한 존댓말(~합니다, ~드립니다)",q:["배송은 보통 며칠 정도 소요되는지 문의드립니다.","실물 색상이 사진과 동일한지 확인 부탁드립니다.","상품의 실제 크기와 소재를 알려주시면 감사하겠습니다."],r:["포장 상태가 깔끔했고 만족스럽게 사용하고 있습니다.","상품 품질이 기대 이상이어서 재구매 의사가 있습니다.","배송도 빠르고 구성이 좋았습니다. 감사합니다."]},
+ {id:"polite",desc:"정중한 존댓말(~합니다, ~드립니다)",q:["배송은 보통 며칠 정도 소요되는지 문의드립니다.","실물 색상이 사진과 동일한지 확인 부탁드립니다.","상품의 실제 크기와 소재를 알려주시면 감사하겠습니다.","옵션별 재고가 남아 있는지 확인 부탁드립니다.","선물 포장 서비스가 가능한가요?","교환이나 반품은 어떤 절차로 진행되나요?","주문 후 옵션 변경이 가능한지 문의드립니다.","예약 상품은 정확히 언제 발송되나요?","여러 상품을 한 번에 주문하면 합배송되나요?","파손 방지를 위한 포장은 어떻게 해주시나요?","상품 구성품이 사진에 나온 내용과 동일한가요?","결제 수단을 변경할 수 있을까요?"],r:["포장 상태가 깔끔했고 만족스럽게 사용하고 있습니다.","상품 품질이 기대 이상이어서 재구매 의사가 있습니다.","배송도 빠르고 구성이 좋았습니다. 감사합니다."]},
  {id:"casual",desc:"친근한 해요체, ㅎㅎ 정도의 가벼운 표현",q:["색감이 사진이랑 비슷한가요? ㅎㅎ","배송 얼마나 걸려요?","실물 색감도 사진이랑 비슷한가요? 궁금해요!"],r:["생각보다 예뻐서 만족해요 ㅎㅎ","포장 꼼꼼하게 해주셔서 좋았어요!","친구 선물로도 괜찮을 것 같아요."]},
  {id:"banmal",desc:"반말 메모체(~함, ~인듯, ~임)",q:["사진이랑 색 똑같음? 궁금함","배송 며칠 걸림?","실물 크기 어느 정도인지 아는 사람"],r:["생각보다 괜찮음. 포장도 굿","가격 대비 만족함 ㅇㅇ","퀄 나쁘지 않음. 재구매 의사 있음"]},
  {id:"short",desc:"극단적으로 짧은 단답",q:["배송 언제","색 사진이랑 같나요","소재가 뭔가요?"],r:["좋아요","만족","괜찮네요"]},
@@ -235,10 +235,10 @@ function chooseProduct(c){
 const SITUATIONS=[
  {w:58},
  {w:10,buy:.12,label:"급하게 필요해서 왔어요"},
- {w:2,buy:-.04,q:true},
+ {w:8,buy:-.04,q:true},
  {w:8,buy:.05,label:"선물 찾는 중"},
  {w:5,review:["배송이 너무 늦었어요.","박스가 찌그러져 왔어요.","사진이랑 색이 달라요."],rating:[1,2,2]},
- {w:1,q:true,ask:"실물 색상은 사진과 비슷한가요?"},
+ {w:7,q:true,ask:pick(["배송은 며칠 정도 걸리나요?","상품 크기가 상세페이지와 동일한가요?","선물 포장도 가능한가요?","옵션별 재고가 남아 있나요?","교환이나 반품은 어떻게 신청하나요?","상품 소재를 자세히 알 수 있을까요?","주문 후 옵션 변경이 가능한가요?"])},
  {w:7,buy:.08,label:"친구가 추천해서요"},
  {w:9,buy:-.1,label:"구경하러 왔어요"}
 ];
@@ -262,9 +262,9 @@ function localDecision(customer,product,sit={}){
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
  if(sit.review&&r<buy+0.3)return {action:"review",message:pick(sit.review),rating:pick(sit.rating)};
  if(sit.q&&r<buy+0.10)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
- if(vm>1.5&&chance(0.04))return {action:"question",message:speechMsg(customer,"q")};
+ if(vm>1.5&&chance(0.15))return {action:"question",message:speechMsg(customer,"q")};
  if(r<buy+0.10)return {action:"cart"};
- if(r<buy+0.112)return {action:"question",message:speechMsg(customer,"q")};
+ if(r<buy+0.13)return {action:"question",message:speechMsg(customer,"q")};
  return {action:"leave"};
 }
 const keyRest=new Map(); // 키별 다시 써볼 수 있는 시각
