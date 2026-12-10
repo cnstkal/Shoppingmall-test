@@ -188,9 +188,7 @@ const RARE_EVENTS=[
   return {status:"unavailable",availableQty:0,event:"결함 로트 전량 회수 · "+stock+"개 폐기"};
  }},
  {p:.003,apply:async row=>{
-  const fee=Math.round(30000+Math.random()*70000);
-  await window.cashRecord?.({type:"expense",amount:-fee,note:"보관료·지연비 · "+row.productName});
-  return {status:"unavailable",availableQty:0,event:"통관 보류 · 보관료 "+money(fee)};
+  return {status:"unavailable",availableQty:0,event:"통관 보류"};
  }},
  {p:.003,apply:async row=>{
   const ref=Math.max(0,Number(row.currentCost||row.baseCost||0));
