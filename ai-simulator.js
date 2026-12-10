@@ -271,8 +271,58 @@ async function createOrder(c,p,decision){
  else{state.stats.failures++;log("⚠️ "+c.name+" 결제 실패 · "+p.name);}
  await recordActivity(c,failed?"payment_failed":"purchase",{orderId:ref.id,productId:String(p.id),total:failed?0:total});
  await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,favoriteProductIds:c.favoriteProductIds,lastVisit:now(),memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
- if(!failed&&chance(.22)){await writeReview(c,p,false,{message:speechMsg(c,"r"),rating:rand(4,5)});}
+
 }
+
+async function aiReview(c,p){
+ const prompt=[
+  "너는 한국 온라인 굿즈 쇼핑몰에서 상품을 구매하고 배송받은 가상 고객이야. 실제 고객처럼 짧은 구매 후기를 작성해.",
+  "반드시 JSON 객체 하나만 반환해. 설명이나 마크다운은 쓰지 마.",
+  '형식: {"rating":1~5 정수,"message":"후기 내용"}',
+  "message는 한국어 1~2문장, 60자 이내로 작성해. 고객 말투: "+speechOf(c).desc,
+  "상품의 실제 정보에 맞춰 디자인, 크기, 색감, 소재, 포장 중 알맞은 요소를 구체적으로 언급해. 정보에 없는 특징을 지어내지 말고 과장 광고도 쓰지 마.",
+  "상품: "+JSON.stringify({name:p.name,category:p.category,desc:p.desc,price:price(p)}),
+  "고객: "+JSON.stringify({name:c.name,job:c.job,type:c.type})
+ ].join("\n");
+ const out=await callGemini(prompt,{temperature:0.9,maxOutputTokens:150});
+ const message=String(out.message||"").trim().slice(0,60);
+ if(!message)throw new Error("빈 후기");
+ return {message,rating:Math.min(5,Math.max(1,Math.round(Number(out.rating)||4)))};
+}
+let reviewJobBusy=false;
+async function postShippedReviews(){
+ if(reviewJobBusy)return;
+ reviewJobBusy=true;
+ try{
+  const snap=await getDocs(collection(db,"shoppingmall_orders"));
+  const order=snap.docs
+   .map(d=>({id:d.id,...d.data()}))
+   .filter(o=>(o.aiCustomer===true||o.simulated===true&&o.aiCustomerId)&&o.status==="배송 완료"&&!o.aiReviewChecked)
+   .sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0))[0];
+  if(!order)return;
+  // 확률 판정 결과와 무관하게 한 번만 확인해 중복 후기와 반복 호출을 방지
+  await updateDoc(doc(db,"shoppingmall_orders",order.id),{aiReviewChecked:true,aiReviewCheckedAt:Date.now()});
+  if(!chance(.3))return;
+  const customer=state.customers.find(x=>String(x.id)===String(order.aiCustomerId));
+  const item=order.items?.[0];
+  if(!customer||!item){log("후기 생성 건너뜀 · 고객 또는 상품 정보 없음");return;}
+  const product=state.products.find(x=>String(x.id)===String(item.id))||{
+   id:item.id,name:item.name||item.productName||"상품",category:item.category||"",desc:item.desc||"",price:item.price
+  };
+  try{
+   const review=await aiReview(customer,product);
+   await writeReview(customer,product,false,review);
+   await updateDoc(doc(db,"shoppingmall_orders",order.id),{aiReviewGenerated:true,aiReviewGeneratedAt:Date.now()});
+  }catch(error){
+   log("후기 생성 실패 · "+(error.message||"AI 응답 오류"));
+  }
+ }catch(error){
+  log("배송 완료 후기 확인 실패 · "+(error.message||"주문 조회 오류"));
+ }finally{
+  reviewJobBusy=false;
+ }
+}
+
 async function visit(){
  if(!simTime)await refreshPopularity();
  const c=await getCustomer();state.stats.visits++;state.dailyCount++;
@@ -331,7 +381,7 @@ async function catchUp(){
 async function tick(){
  if(!state.running)return;
  ensureRealDay();
- try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
+ try{await visit();await postShippedReviews();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
  clearTimeout(state.timer);
  state.nextVisitAt=Date.now()+nextDelay();
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
@@ -342,7 +392,7 @@ async function startSimulation(resume){
  $("#aiStart").disabled=true;
  try{
   if(!$("#aiGeminiKey").value.trim()){log("Gemini API 키를 입력해야 AI 고객 시뮬레이션을 시작할 수 있어.");return;}
-  await loadData();await refreshWeather();
+  await loadData();await postShippedReviews();await refreshWeather();
   if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
   ensureRealDay();
   state.running=true;
