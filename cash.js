@@ -116,7 +116,7 @@ async function load(force) {
 
 function card(d) {
   const { s, entries, sales, cash, by } = d, net = cash - s.loan, monthly = Math.round(s.loan * s.rate / 100 / 12);
-  const rows = entries.slice().sort((a, b) => b.at - a.at).slice(0, 15).map(e =>
+  const rows = entries.slice().sort((a, b) => b.at - a.at).slice(0, 5).map(e =>
     '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:14px"><span>' + new Date(e.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " · " + (TYPE[e.type] || e.type) + " " + esc(e.note || "") + '</span><b style="white-space:nowrap;color:' + (e.amount < 0 ? "#c44" : "#16834a") + '">' + (e.amount > 0 ? "+" : "") + won(e.amount) + "</b></div>").join("");
   return '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">현금 잔액</h3><small class="pm-hint">' + new Date(s.startAt).toLocaleDateString("ko-KR") + " 시작</small></div>"
     + '<div class="stat-grid" style="margin:12px 0"><div class="stat-card"><span>현재 잔액</span><strong style="color:' + (cash < 0 ? "#c44" : "#16834a") + '">' + won(cash) + '</strong></div><div class="stat-card"><span>대출 잔액</span><strong>' + won(s.loan) + '</strong></div><div class="stat-card"><span>순자산 (잔액 − 대출)</span><strong style="color:' + (net < 0 ? "#c44" : "#16834a") + '">' + won(net) + '</strong></div><div class="stat-card"><span>이번 달 예상 이자</span><strong>' + won(monthly) + '</strong><small>연 ' + s.rate + '%</small></div></div>'
