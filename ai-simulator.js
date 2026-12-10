@@ -583,7 +583,7 @@ async function postSellerOffer(){
 async function advanceShipping(){
  const CHECK_KEY="shoppingmall_ai_shipping_checked_at";
  const nowMs=Date.now(),last=Number(localStorage.getItem(CHECK_KEY)||0);
- if(nowMs-last<30*1000)return;
+ if(nowMs-last<5*1000)return;
  localStorage.setItem(CHECK_KEY,String(nowMs));
  try{
   const snap=await getDocs(collection(db,"shoppingmall_orders"));
@@ -598,7 +598,7 @@ async function advanceShipping(){
     rawAt&&typeof rawAt.toMillis==="function"?rawAt.toMillis():
     rawAt&&typeof rawAt.seconds==="number"?rawAt.seconds*1000:0;
    if(!baseAt)continue;
-   const required=status==="결제 완료"?60*1000:status==="상품 준비 중"?2*60*1000:5*60*1000;
+   const required=5*1000;
    if(nowMs-baseAt<required)continue;
    await updateDoc(doc(db,"shoppingmall_orders",orderDoc.id),{status:next,statusAt:nowMs,updatedAt:nowMs});
    console.info("AI 시뮬레이션 배송 상태 변경:",orderDoc.id,status,"→",next);
