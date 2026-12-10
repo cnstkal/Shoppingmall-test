@@ -260,7 +260,7 @@ async function callGemini(prompt,config){
  let last="모든 키의 한도가 찼어. 잠시 뒤 다시 시도해.";
  for(let i=0;i<keys.length;i++){
   if(Date.now()<(keyRest.get(keys[i])||0))continue;
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":keys[i]},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",...config}})});
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":keys[i]},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.3,maxOutputTokens:80,...config}})});
   const data=await response.json().catch(()=>({}));
   if(response.ok){state.aiCalls++;return JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text||"{}");}
   last=data.error?.message||"Gemini API 연결 실패";
@@ -281,7 +281,7 @@ async function refreshPopularity(){
  if(!list.length)return;
  localStorage.setItem(POP_KEY,JSON.stringify({at:Date.now(),scores:state.popularity})); // 실패해도 바로 다시 부르지 않음
  try{
-  const out=await callGemini("한국 굿즈샵 상품 목록 [id,이름,분류,가격,판매량]이야. 판매량과 한국에서의 캐릭터·굿즈 인기를 보고 각 상품의 인기 점수를 0~10 정수로 매겨. {\"id\":점수} JSON만 반환.\n"+JSON.stringify(list),{temperature:0.2,maxOutputTokens:1000});
+  const out=await callGemini("한국 굿즈샵 상품 목록 [id,이름,분류,가격,판매량]이야. 판매량과 한국에서의 캐릭터·굿즈 인기를 보고 각 상품의 인기 점수를 0~10 정수로 매겨. {\"id\":점수} JSON만 반환.\n"+JSON.stringify(list),{temperature:0.1,maxOutputTokens:350});
   state.popularity=out;localStorage.setItem(POP_KEY,JSON.stringify({at:Date.now(),scores:out}));
   log("📈 인기 상품 분석 갱신");
  }catch(error){log("인기 분석 실패 · "+error.message);}
@@ -308,7 +308,7 @@ async function askGemini(customer,product,stage){
    "selected product: "+JSON.stringify(product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null),
    "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,5).map(p=>[String(p.id),p.name,p.category,price(p)]))
   ].join("\n");
-  return await callGemini(prompt,{temperature:0.85,maxOutputTokens:120});
+  return await callGemini(prompt,{temperature:0.3,maxOutputTokens:80});
  }catch(error){console.warn("AI decision fallback:",error);log("Gemini 오류 · "+(error.message||"응답 실패"));return null;}
 }
 
@@ -361,7 +361,7 @@ async function aiReview(c,p){
   "상품: "+JSON.stringify({name:p.name,category:p.category,desc:p.desc,price:price(p)}),
   "고객: "+JSON.stringify({name:c.name,job:c.job,type:c.type})
  ].join("\n");
- const out=await callGemini(prompt,{temperature:0.9,maxOutputTokens:150});
+ const out=await callGemini(prompt,{temperature:0.4,maxOutputTokens:80});
  const message=String(out.message||"").trim().slice(0,60);
  if(!message)throw new Error("빈 후기");
  return {message,rating:Math.min(5,Math.max(1,Math.round(Number(out.rating)||4)))};
@@ -532,7 +532,7 @@ async function postSupportInquiry(){
   "고객 관심 분류: "+(c.interests||[]).join(", ")+" / 직업: "+c.job
  ].join("\n");
  let out;
- try{out=await callGemini(prompt,{temperature:0.9,maxOutputTokens:150});}
+ try{out=await callGemini(prompt,{temperature:0.4,maxOutputTokens:80});}
  catch(e){log("문의 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
  const inquiryText=String(out.text||"").trim().slice(0,300);
  if(!inquiryText)return;
@@ -555,7 +555,7 @@ async function postSellerOffer(){
   "가격 조건이나 최소 수량 같은 구체적인 제안을 한 가지 넣어. 과장된 광고 문구는 쓰지 마."
  ].join("\n");
  let out;
- try{out=await callGemini(prompt,{temperature:0.9,maxOutputTokens:180});}
+ try{out=await callGemini(prompt,{temperature:0.4,maxOutputTokens:80});}
  catch(e){log("판매 제안 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
  const offerText=String(out.text||"").trim().slice(0,300);
  if(!offerText)return;
