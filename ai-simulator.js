@@ -232,14 +232,14 @@ function chooseProduct(c){
 }
 // 방문 상황: 같은 상품이라도 손님이 왜 왔는지에 따라 구매·문의·후기가 달라짐
 const SITUATIONS=[
- {w:50},
- {w:8,buy:.12,label:"급하게 필요해서 왔어요"},
- {w:8,buy:-.04,q:true},
- {w:6,buy:.05,label:"선물 찾는 중"},
+ {w:58},
+ {w:10,buy:.12,label:"급하게 필요해서 왔어요"},
+ {w:2,buy:-.04,q:true},
+ {w:8,buy:.05,label:"선물 찾는 중"},
  {w:5,review:["배송이 너무 늦었어요.","박스가 찌그러져 왔어요.","사진이랑 색이 달라요."],rating:[1,2,2]},
- {w:5,q:true,ask:"실물 색상은 사진과 비슷한가요?"},
- {w:4,buy:.08,label:"친구가 추천해서요"},
- {w:4,buy:-.1,label:"구경하러 왔어요"}
+ {w:1,q:true,ask:"실물 색상은 사진과 비슷한가요?"},
+ {w:7,buy:.08,label:"친구가 추천해서요"},
+ {w:9,buy:-.1,label:"구경하러 왔어요"}
 ];
 const TOTAL_SIT=SITUATIONS.reduce((s,x)=>s+x.w,0);
 function pickSituation(){let r=Math.random()*TOTAL_SIT;for(const x of SITUATIONS){if((r-=x.w)<=0)return x}return SITUATIONS[0]}
@@ -260,10 +260,10 @@ function localDecision(customer,product,sit={}){
  if(flashFor(product))buy=Math.min(0.9,buy+0.25);
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
  if(sit.review&&r<buy+0.3)return {action:"review",message:pick(sit.review),rating:pick(sit.rating)};
- if(sit.q&&r<buy+0.3)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
- if(vm>1.5&&chance(0.15))return {action:"question",message:speechMsg(customer,"q")};
+ if(sit.q&&r<buy+0.10)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
+ if(vm>1.5&&chance(0.04))return {action:"question",message:speechMsg(customer,"q")};
  if(r<buy+0.10)return {action:"cart"};
- if(r<buy+0.13)return {action:"question",message:speechMsg(customer,"q")};
+ if(r<buy+0.112)return {action:"question",message:speechMsg(customer,"q")};
  return {action:"leave"};
 }
 const keyRest=new Map(); // 키별 다시 써볼 수 있는 시각
