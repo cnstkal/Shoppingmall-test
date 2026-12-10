@@ -6,6 +6,9 @@ const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const chance = p => Math.random()<p;
 const money = n => Number(n||0).toLocaleString("ko-KR")+"원";
+const TIERS=[{name:"VIP",visits:15,spent:300000},{name:"골드",visits:8,spent:150000},{name:"실버",visits:3,spent:50000}];
+const tierOf=c=>(TIERS.find(t=>Number(c.visits||0)>=t.visits||Number(c.totalSpent||0)>=t.spent)||{name:"일반"}).name;
+const TIER_TRAIT={일반:{buy:0,price:0},실버:{buy:0.02,price:0.05},골드:{buy:0.05,price:0.1},VIP:{buy:0.08,price:0.2}};
 const dayMs = 86400000;
 const surnames = "김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민".split("");
 const given = ["서윤","민지","지우","하늘","수아","예은","유나","지안","도윤","하린","시우","나연","현우","은채","채원","유찬","소율","준호","태양","다은","재민","세린","민서","건우"];
@@ -179,10 +182,11 @@ function pickSituation(){let r=Math.random()*TOTAL_SIT;for(const x of SITUATIONS
 function localDecision(customer,product,sit={}){
  const ratio=price(product)/Math.max(1,Number(customer.budget)||30000);
  let buy=0.03+Number(customer.impulse||0.4)*0.14+(state.weather.effect||0)*0.3;
- if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*0.08);
+ buy+=TIER_TRAIT[tierOf(customer)].buy;
+ if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*(1-TIER_TRAIT[tierOf(customer)].price)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
  buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)));
- const r=Math.random();if(r<buy)return {action:"purchase",quantity:ratio<0.45&&customer.impulse>0.7?2:1};
+ const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="VIP"&&chance(0.3))?2:1};
  if(sit.review&&r<buy+0.3)return {action:"review",message:pick(sit.review),rating:pick(sit.rating)};
  if(sit.q&&r<buy+0.3)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
  if(r<buy+0.10)return {action:"cart"};
@@ -253,7 +257,11 @@ async function recordActivity(c,action,details={}){
  await addDoc(collection(db,"shoppingmall_ai_activity"),{customerId:c.id,customerName:c.name,persona:c.type,action,details,createdAt:now(),simulated:true});
 }
 async function saveProfile(c,patch){
- Object.assign(c,patch);const stored=state.customers.find(x=>String(x.id)===String(c.id));if(stored)Object.assign(stored,patch);if(c.id)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),patch);
+ Object.assign(c,patch);
+ const before=c.tier||"일반",after=tierOf(c);
+ if(after!==before){c.tier=after;patch={...patch,tier:after};log("🏅 "+c.name+" "+before+" → "+after+" 등급 상승");}
+ const stored=state.customers.find(x=>String(x.id)===String(c.id));if(stored)Object.assign(stored,patch);
+ if(c.id)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),patch);
 }
 async function writeReview(c,p,question=false,decision={}){
  const text=String(decision.message||"").slice(0,500)||speechMsg(c,question?"q":"r");
@@ -390,12 +398,12 @@ async function postSupportInquiry(){
  if(supportToday.key!==dk)supportToday={key:dk,n:0};
  if(supportToday.n>=3||!state.customers.length||!chance(0.04))return;
  const c=pick(state.customers);
- const cat=pick(["제품 요청","추천 요청"]);
+ const cat=tierOf(c)==="VIP"&&chance(0.6)?"재입고·신상품 알림":pick(["제품 요청","추천 요청"]);
  const prompt=[
   "너는 온라인 굿즈 쇼핑몰 고객이야. 고객센터에 1:1 문의를 하나 써.",
   "반드시 JSON 객체 하나만 반환해. 다른 설명은 쓰지 마.",
   '형식: {"title":"제목 20자 이내","text":"내용 1~2문장 80자 이내"}',
-  "문의 유형: "+cat+". "+(cat==="제품 요청"?"갖고 싶은 상품 종류를 구체적으로 요청해.":"내 취향에 맞는 상품 종류를 추천해 달라고 해."),
+  "문의 유형: "+cat+". "+(cat==="제품 요청"?"갖고 싶은 상품 종류를 구체적으로 요청해.":cat==="재입고·신상품 알림"?"단골 고객으로서 재입고나 신상품 입고 알림을 요청해. 장르 수준으로만 말해.":"내 취향에 맞는 상품 종류를 추천해 달라고 해."),
   "특정 작품명, 캐릭터명, 브랜드명은 쓰지 마. 장르나 분위기 수준으로만 말해. 예: 귀여운 동물 캐릭터 키링, 레트로 감성 문구류.",
   "고객 말투: "+speechOf(c).desc,
   "고객 관심 분류: "+(c.interests||[]).join(", ")+" / 직업: "+c.job
@@ -406,6 +414,7 @@ async function postSupportInquiry(){
  const inquiryText=String(out.text||"").trim().slice(0,300);
  if(!inquiryText)return;
  await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:cat,title:String(out.title||cat).slice(0,30),name:c.name,text:inquiryText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true,aiCustomerId:c.id});
+ if(cat==="재입고·신상품 알림"){const sp=state.products.find(p=>Number(p.stock)<=0);if(sp)await addDoc(collection(db,"shoppingmall_restock"),{productId:String(sp.id),productName:sp.name,phone:"SIM-"+c.id.slice(-8),status:"대기",createdAt:Date.now(),simulated:true,customerTier:"VIP"});}
  supportToday.n++;
  state.stats.questions++;
  await recordActivity(c,"question",{text:inquiryText});
