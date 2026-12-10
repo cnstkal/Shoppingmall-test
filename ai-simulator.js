@@ -45,7 +45,7 @@ panel.style.cssText = "position:relative;width:100%;max-width:100%;box-sizing:bo
 panel.innerHTML = `
   <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:16px">✦ 자율형 AI 고객 시뮬레이터</strong><span style="font-size:11px;color:#aaa">ADMIN TOOL</span></header>
   <div id="aiBody">
-    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키 (여러 개면 한 줄에 하나)</label><div style="display:flex;gap:6px"><textarea id="aiGeminiKey" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza..." style="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white;-webkit-text-security:disc"></textarea><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 11px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">한 키의 한도가 다 차면 다음 키로 자동 전환해. 페이지를 닫았던 동안의 방문은 다음에 열 때 채워 넣어(최대 48시간).</p>\n    <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
+    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키 (칸마다 하나씩)</label><div id="aiKeyList" style="display:grid;gap:6px"></div><div style="display:flex;gap:6px;margin-top:6px"><button id="aiAddKey" type="button" style="flex:1;background:#333;color:#fff;border:1px solid #555;border-radius:8px;padding:9px">＋ 키 추가</button><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 14px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">한 키의 한도가 다 차면 다음 키로 자동 전환해. 페이지를 닫았던 동안의 방문은 다음에 열 때 채워 넣어(최대 48시간).</p>\n    <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
       <span style="align-self:center;color:#bbb;font-size:11px;padding:0 6px">방문 시점 완전 랜덤</span>
@@ -57,8 +57,12 @@ function mountAiSimulator(){const mount=document.querySelector("#aiSimulatorMoun
 mountAiSimulator();
 document.addEventListener("ai-simulator-mount",mountAiSimulator);
 new MutationObserver(mountAiSimulator).observe(document.body,{childList:true,subtree:true});
-$("#aiGeminiKey").value=localStorage.getItem("shoppingmall_gemini_api_key")||"";
-$("#aiSaveKey").onclick=()=>{const key=$("#aiGeminiKey").value.trim();if(key){localStorage.setItem("shoppingmall_gemini_api_key",key);keyRest.clear();log("Gemini API 키 "+geminiKeys().length+"개를 이 브라우저에 저장했어.");}else{localStorage.removeItem("shoppingmall_gemini_api_key");log("저장된 Gemini API 키를 삭제했어.");}};
+const KEY_STORE="shoppingmall_gemini_api_keys";
+const savedKeys=()=>{try{const k=JSON.parse(localStorage.getItem(KEY_STORE));if(Array.isArray(k))return k}catch{}const old=localStorage.getItem("shoppingmall_gemini_api_key");return old?old.split(/[\s,]+/).filter(Boolean):[]};
+function addKeyRow(v=""){const row=document.createElement("div");row.style.cssText="display:flex;gap:6px";const inp=document.createElement("input");inp.type="password";inp.className="aiKeyInput";inp.autocomplete="off";inp.placeholder="AIza...";inp.value=v;inp.style.cssText="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white";const del=document.createElement("button");del.type="button";del.textContent="✕";del.style.cssText="background:#4a2929;color:#fff;border:0;border-radius:8px;padding:0 11px";del.onclick=()=>row.remove();row.append(inp,del);$("#aiKeyList").append(row);}
+(savedKeys().length?savedKeys():[""]).forEach(k=>addKeyRow(k));
+$("#aiAddKey").onclick=()=>addKeyRow("");
+$("#aiSaveKey").onclick=()=>{const keys=[...new Set([...panel.querySelectorAll(".aiKeyInput")].map(i=>i.value.trim()).filter(Boolean))];localStorage.setItem(KEY_STORE,JSON.stringify(keys));localStorage.removeItem("shoppingmall_gemini_api_key");keyRest.clear();log("Gemini API 키 "+keys.length+"개를 저장했어.");};
 const log = message => { const entry={at:state.clock||Date.now(),message};state.logs.unshift(entry);state.logs=state.logs.slice(0,40);const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").prepend(el);while($("#aiLog").children.length>35)$("#aiLog").lastChild.remove(); };
 function render(){
  $("#aiStatus").textContent=state.running?"● 자율 영업 중":"○ 영업 대기";
@@ -186,7 +190,7 @@ function localDecision(customer,product,sit={}){
  return {action:"leave"};
 }
 const keyRest=new Map(); // 키별 다시 써볼 수 있는 시각
-const geminiKeys=()=>[...new Set($("#aiGeminiKey").value.split(/[\s,]+/).filter(Boolean))];
+const geminiKeys=()=>savedKeys();
 async function callGemini(prompt,config){
  const keys=geminiKeys();
  if(!keys.length)throw new Error("Gemini API 키를 먼저 입력하고 저장해 줘.");
@@ -474,7 +478,7 @@ async function startSimulation(resume){
  if(state.running)return;
  $("#aiStart").disabled=true;
  try{
-  if(!$("#aiGeminiKey").value.trim()){log("Gemini API 키를 입력해야 AI 고객 시뮬레이션을 시작할 수 있어.");return;}
+  if(!savedKeys().length){log("Gemini API 키를 입력해야 AI 고객 시뮬레이션을 시작할 수 있어.");return;}
   await loadData();await postShippedReviews();await refreshWeather();
   if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
   ensureRealDay();
@@ -490,7 +494,7 @@ async function startSimulation(resume){
   render();
   state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
   clearInterval(state.weatherTimer);state.weatherTimer=setInterval(refreshWeather,3*60*60*1000);
- }catch(e){log("초기화 실패: "+e.message);if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"&&$("#aiGeminiKey").value.trim())state.timer=setTimeout(()=>startSimulation(resume),30000);}
+ }catch(e){log("초기화 실패: "+e.message);if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"&&savedKeys().length)state.timer=setTimeout(()=>startSimulation(resume),30000);}
  finally{$("#aiStart").disabled=false;render();}
 }
 $("#aiStart").onclick=async()=>{
