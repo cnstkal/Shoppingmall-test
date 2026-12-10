@@ -334,7 +334,7 @@ async function saveProfile(c,patch){
  const before=c.tier||"브론즈",after=tierOf(c,now());
  if(after!==before){c.tier=after;patch={...patch,tier:after};log("🏅 "+c.name+" "+before+" → "+after+" 등급 변경");}
  const stored=state.customers.find(x=>String(x.id)===String(c.id));if(stored)Object.assign(stored,patch);
- if(c.id)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),patch);
+ if(c.id){const safePatch=Object.fromEntries(Object.entries(patch).filter(([,value])=>value!==undefined));if(Object.keys(safePatch).length)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),safePatch);}
 }
 async function writeReview(c,p,question=false,decision={}){
  state.reviewCache=[...(state.reviewCache||[]),{productId:String(p.id),type:question?"question":"review",rating:question?0:Number(decision.rating||5),text:String(decision.message||"")}];
