@@ -22,6 +22,7 @@ const PROMO_COL="shoppingmall_promotions",DAY=86400000;
 let procurementRows=[],procurementBusy=false,auctions=[];
 const MATERIALS=[{key:"paper",name:"종이",base:1},{key:"plastic",name:"플라스틱",base:1},{key:"fabric",name:"원단",base:1},{key:"metal",name:"금속",base:1}];
 let materialPrices=read("object_materials",null)||Object.fromEntries(MATERIALS.map(m=>[m.key,{index:1,at:0}]));
+let intlMarket=read("object_intl_market",null)||{cny:{rate:190,at:0},freight:{perUnit:1500,at:0},customs:{rate:0.05,at:0}};
 const PROC_COL="shoppingmall_procurement";
 const procStatusLabel={available:"매입 가능",limited:"공급 부족",unavailable:"일시 품절",discontinued:"단종"};
 async function ensureProcurement(){
@@ -47,6 +48,32 @@ function rollMaterials(){
   }
   write("object_materials",materialPrices);
 }
+function rollIntlMarket(){
+  const now=Date.now();
+  if(now-Number(intlMarket.cny.at||0)>=6*3600000){
+    const r=Number(intlMarket.cny.rate||190)*(1+(Math.random()-0.5)*0.02);
+    intlMarket.cny={rate:Math.round(Math.max(170,Math.min(210,r))),at:now};
+  }
+  if(now-Number(intlMarket.freight.at||0)>=12*3600000){
+    const shock=Math.random()<0.08?(Math.random()<0.5?1.4:0.8):1;
+    const f=Number(intlMarket.freight.perUnit||1500)*(1+(Math.random()-0.5)*0.1)*shock;
+    intlMarket.freight={perUnit:Math.round(Math.max(800,Math.min(3000,f))),at:now};
+  }
+  if(now-Number(intlMarket.customs.at||0)>=24*3600000){
+    const c=Number(intlMarket.customs.rate??0.05)+(Math.random()-0.5)*0.01;
+    intlMarket.customs={rate:Math.max(0.02,Math.min(0.1,c)),at:now};
+  }
+  write("object_intl_market",intlMarket);
+}
+function isChinaSourced(p){return /중국|China/i.test(String(p?.origin||""));}
+function landedCost(p){
+  const base=Number(p?.cost||0);
+  if(!base||!isChinaSourced(p))return base;
+  const krw=base*(Number(intlMarket.cny.rate||190)/190);
+  const freight=Number(intlMarket.freight.perUnit||1500);
+  const customs=(krw+freight)*Number(intlMarket.customs.rate??0.05);
+  return Math.round(krw+freight+customs);
+}
 function materialMultiplier(category){
   const map={"문구":"paper","패션잡화":"fabric","생활소품":"plastic","키링":"metal","가챠":"plastic","쿠지":"plastic"};
   const key=map[category]||"paper";
@@ -56,6 +83,7 @@ function procurementEvent(row){
   const roll=Math.random(),old=Math.max(0,Number(row.currentCost)||0),base=Math.max(0,Number(row.baseCost)||0),ref=old||base||1000;
   const prod=products.find(x=>String(x.id)===String(row.productId)),mat=materialMultiplier(prod?.category);
   const adjRef=Math.round(ref*mat);
+  const intl=prod&&isChinaSourced(prod)?(Number(intlMarket.cny.rate||190)/190)*(1+Number(intlMarket.customs.rate??0.05))+Number(intlMarket.freight.perUnit||1500)*(1+Number(intlMarket.customs.rate??0.05))/Math.max(1,adjRef):1;
   const span=(a,b)=>a+Math.random()*(b-a),int=(a,b)=>Math.floor(span(a,b+1));
   let status=row.status||"available",cost=old,event="",qty=Number(row.availableQty??100),minOrder=Number(row.minOrder||1),supplier=row.supplier||"기본 공급처";
   if(status==="discontinued"){
@@ -88,12 +116,13 @@ function procurementEvent(row){
   else if(roll<.97){minOrder=int(5,20);event="대량 매입 조건 변경";}
   else if(roll<.98){cost=Math.round(adjRef*.5);status="available";qty=int(30,80);minOrder=1;event="재고 대박 · 오래된 재고 특가 제안";}
   else{status="available";qty=Math.max(qty,100);event="생산량 증산 소식";}
+  if(cost>0)cost=Math.round(cost*intl);
   const entry={at:Date.now(),event,previousCost:old,currentCost:cost,status,availableQty:qty,minOrder,supplier};
   return {...row,supplier,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+(status==="discontinued"?Math.floor(24+Math.random()*24):Math.floor(18+Math.random()*36))*3600000,history:[entry,...(row.history||[])].slice(0,20)};
 }
 async function runProcurementMarket(){
   if(procurementBusy)return false;procurementBusy=true;let changed=false;
-  try{rollMaterials();await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const next=procurementEvent(row);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;}}
+  try{rollMaterials();rollIntlMarket();await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const next=procurementEvent(row);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;}}
   if(changed)await ensureProcurement();return changed;}finally{procurementBusy=false;}
 }
 let procurementTimer=null,procurementBooting=false;
@@ -425,7 +454,7 @@ const kstDay=t=>new Date(t).toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
 function marginReport(){
  const paid=orders.filter(o=>Number(o.total)>0&&!String(o.status||"").includes("취소")&&!String(o.status||"").includes("실패")&&!String(o.paymentStatus||"").includes("환불"));
  const monthCounts={};for(const o of paid){const d=new Date(o.createdAt||Date.now()),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");monthCounts[k]=(monthCounts[k]||0)+1}
- const byDay={};for(const o of paid){let sourcing=0,units=0;for(const it of o.items||[]){if(it.kind==="gachaPrize")continue;const p=products.find(x=>String(x.id)===String(it.id));const c=it.cost!=null&&it.cost!==""?Number(it.cost):p?.cost;if(c!=null&&c!=="")sourcing+=Number(c)*Number(it.qty||1);units+=Number(it.qty||1)}
+ const byDay={};for(const o of paid){let sourcing=0,units=0;for(const it of o.items||[]){if(it.kind==="gachaPrize")continue;const p=products.find(x=>String(x.id)===String(it.id));const raw=it.cost!=null&&it.cost!==""?Number(it.cost):p?.cost;const c=raw!=null&&raw!==""&&p?landedCost({...p,cost:raw}):raw;if(c!=null&&c!=="")sourcing+=Number(c)*Number(it.qty||1);units+=Number(it.qty||1)}
  const day=kstDay(o.createdAt||Date.now()),month=day.slice(0,7),d=byDay[day]||(byDay[day]={day,orders:0,revenue:0,sourcing:0,inbound:0,card:0,packaging:0,outbound:0,server:0,unknownCost:0});
  const revenue=Math.max(0,Number(o.subtotal||0)-Number(o.discount||0));d.orders++;d.revenue+=revenue;d.sourcing+=sourcing;d.inbound+=Number(operatingCosts.inboundFreight||0)*units;d.card+=Math.max(0,Number(o.total||0))*Number(operatingCosts.cardRate||0)/100;d.packaging+=Number(operatingCosts.packaging||0);d.outbound+=Number(operatingCosts.outboundShipping||0);d.server+=Number(operatingCosts.monthlyServer||0)/Math.max(1,monthCounts[month]||1);
  if((o.items||[]).some(it=>it.kind!=="gachaPrize"&&(it.cost==null||it.cost==="")&&!products.find(x=>String(x.id)===String(it.id))?.cost))d.unknownCost++}
