@@ -216,8 +216,18 @@ async function runProcurementMarket(){
 let procurementTimer=null,procurementBooting=false;
 async function bootProcurementAutomation(){
   if(!isAdmin||procurementBooting)return;procurementBooting=true;
-  try{await ensureProcurement();await runProcurementMarket();await settleAuctions();if(!procurementTimer)procurementTimer=setInterval(async()=>{try{await settleAuctions();const changed=await runProcurementMarket();if(changed&&view==="procurement"&&$("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();}catch(err){console.error("Procurement automation:",err)}},30000);}
-  catch(err){console.error("Procurement automation init:",err)}finally{procurementBooting=false;}
+  try{
+    await ensureProcurement();
+    const navType=performance.getEntriesByType("navigation")[0]?.type;
+    const manualReload=view==="procurement"&&navType==="reload";
+    if(view!=="procurement"||manualReload){await runProcurementMarket();await settleAuctions();}
+    if(!procurementTimer)procurementTimer=setInterval(async()=>{
+      if(view==="procurement")return;
+      try{await settleAuctions();await runProcurementMarket();}
+      catch(err){console.error("Procurement automation:",err)}
+    },30000);
+  }catch(err){console.error("Procurement automation init:",err)}
+  finally{procurementBooting=false;}
 }
 // 쿠지·가챠는 라인업에서 수량을 정하므로 매입 대상에서 제외
 // 매입 목록에 보여줄 현재 판매 재고와 썸네일 (상품 관리와 같은 모양)
