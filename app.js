@@ -55,7 +55,7 @@ function materialMultiplier(category){
 function procurementEvent(row){
   const roll=Math.random(),old=Math.max(0,Number(row.currentCost)||0),base=Math.max(0,Number(row.baseCost)||0),ref=old||base||1000;
   const prod=products.find(x=>String(x.id)===String(row.productId)),mat=materialMultiplier(prod?.category);
-  const adjRef=Math.round(adjRef*mat);
+  const adjRef=Math.round(ref*mat);
   const span=(a,b)=>a+Math.random()*(b-a),int=(a,b)=>Math.floor(span(a,b+1));
   let status=row.status||"available",cost=old,event="",qty=Number(row.availableQty??100),minOrder=Number(row.minOrder||1),supplier=row.supplier||"기본 공급처";
   if(status==="discontinued"){
