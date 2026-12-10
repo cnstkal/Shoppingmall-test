@@ -8,6 +8,9 @@ const chance = p => Math.random()<p;
 const money = n => Number(n||0).toLocaleString("ko-KR")+"원";
 const TIERS=[{name:"다이아",monthly:1000000},{name:"골드",monthly:400000},{name:"실버",monthly:200000}];
 const TIER_BENEFIT={브론즈:{point:0.01,buy:0,price:0,coupon:0,off:0},실버:{point:0.02,buy:0.02,price:0.05,coupon:0.1,off:5},골드:{point:0.03,buy:0.05,price:0.1,coupon:0.2,off:10},다이아:{point:0.05,buy:0.08,price:0.2,coupon:0.35,off:15}};
+const CATS=["문구","키링","생활소품","가챠","쿠지","피규어","패션잡화"];
+const catOfProduct=p=>p.category||p.type||"기타";
+const affinityOf=(c,key)=>Number((c.affinity||{})[key]||0);
 const monthKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)};
 const monthSpentOf=(c,t=now())=>c.monthKey===monthKey(t)?Number(c.monthSpent||0):0;
 const tierOf=(c,t=now())=>(TIERS.find(x=>monthSpentOf(c,t)>=x.monthly)||{name:"브론즈"}).name;
@@ -162,6 +165,7 @@ function rankProduct(c,p){
  score+=ratio<0.45?2:ratio<0.8?1:ratio>1.5?-3:-1;
  score+=popularityOf(p);
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
+ const cat=catOfProduct(p);score+=Math.min(4,affinityOf(c,cat)*0.4);if(p.genre)score+=Math.min(3,affinityOf(c,"g:"+p.genre)*0.5);if(c.lastCategory===cat)score+=0.5;
  return score;
 }
 function chooseProduct(c){
@@ -185,6 +189,7 @@ function localDecision(customer,product,sit={}){
  const ratio=price(product)/Math.max(1,Number(customer.budget)||30000);
  let buy=0.03+Number(customer.impulse||0.4)*0.14+(state.weather.effect||0)*0.3;
  buy+=TIER_BENEFIT[tierOf(customer)].buy;
+ const cat=catOfProduct(product);if(affinityOf(customer,cat)>=3)buy+=0.03;if((customer.memory||[]).slice(-5).some(m=>/실패|지연/.test(m)))buy-=0.03;
  if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*(1-TIER_BENEFIT[tierOf(customer)].price)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
  buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)));
@@ -286,10 +291,10 @@ async function createOrder(c,p,decision){
  c.monthKey=monthKey(now());c.monthSpent=prev+total;c.points=(c.points||0)+earned;
  if(mine){await updateDoc(doc(db,"shoppingmall_coupons",mine.id),{active:false,usedAt:now()});mine.active=false;}
  if(chance(TIER_BENEFIT[tierBefore].coupon)){const exp=new Date(now()+30*dayMs).toISOString().slice(0,10),code="MEM"+Math.random().toString(36).slice(2,8).toUpperCase();const cref=await addDoc(collection(db,"shoppingmall_coupons"),{code,kind:"percent",value:TIER_BENEFIT[tierBefore].off,minimumOrder:0,maxDiscount:0,memberUid:c.id,expiresAt:exp,active:true,simulated:true});state.coupons.push({id:cref.id,code,kind:"percent",value:TIER_BENEFIT[tierBefore].off,memberUid:c.id,expiresAt:exp,active:true});log("🎟 "+c.name+" "+tierBefore+" 전용 "+TIER_BENEFIT[tierBefore].off+"% 쿠폰 발급");}
- c.favoriteProductIds=[...new Set([...(c.favoriteProductIds||[]),String(p.id)])];log("💳 "+c.name+" "+p.name+" "+money(total)+" 구매");}
+ c.favoriteProductIds=[...new Set([...(c.favoriteProductIds||[]),String(p.id)])];const cat=catOfProduct(p),genreKey=p.genre?"g:"+p.genre:null;c.affinity={...(c.affinity||{}),[cat]:affinityOf(c,cat)+qty,...(genreKey?{[genreKey]:affinityOf(c,genreKey)+qty}:{})};c.lastCategory=cat;log("💳 "+c.name+" "+p.name+" "+money(total)+" 구매");}
  else{state.stats.failures++;log("⚠️ "+c.name+" 결제 실패 · "+p.name);}
  await recordActivity(c,failed?"payment_failed":"purchase",{orderId:ref.id,productId:String(p.id),total:failed?0:total});
- await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,monthKey:c.monthKey,monthSpent:c.monthSpent||0,points:c.points||0,favoriteProductIds:c.favoriteProductIds,lastVisit:now(),memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
+ await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,monthKey:c.monthKey,monthSpent:c.monthSpent||0,points:c.points||0,favoriteProductIds:c.favoriteProductIds,affinity:c.affinity,lastCategory:c.lastCategory,lastVisit:now(),memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
 
 }
 
@@ -345,6 +350,7 @@ async function postShippedReviews(){
 async function visit(){
  if(!simTime)await refreshPopularity();
  const c=await getCustomer();state.stats.visits++;state.dailyCount++;
+ if(chance(0.03)&&c.interests?.length&&CATS.some(x=>!c.interests.includes(x))){const add=pick(CATS.filter(x=>!c.interests.includes(x))),drop=pick(c.interests),aff=Object.fromEntries(Object.entries(c.affinity||{}).map(([k,v])=>[k,v*0.8]));await saveProfile(c,{interests:[...c.interests.filter(x=>x!==drop),add],affinity:aff});log("🔄 "+c.name+" 관심 변화: "+drop+" → "+add);}
  const p=chooseProduct(c);await saveProfile(c,{lastVisit:now(),visits:(c.visits||0)+1});
  await recordActivity(c,"visit",{returning:!!c.isReturning});
  if(!p){state.stats.abandoned++;log(c.name+" · 둘러볼 상품이 없어 이탈");return;}
@@ -468,6 +474,7 @@ async function advanceShipping(){
    if(!baseAt)continue;
    const required=status==="결제 완료"?30*60*1000:status==="상품 준비 중"?2*60*60*1000:24*60*60*1000;
    if(nowMs-baseAt<required)continue;
+   if(next==="배송 완료"&&chance(0.1)){const cust=state.customers.find(x=>String(x.id)===String(order.aiCustomerId));await updateDoc(doc(db,"shoppingmall_orders",orderDoc.id),{delayed:true});if(cust){cust.memory=[...(cust.memory||[]),"배송이 늦었던 경험"].slice(-20);await updateDoc(doc(db,"shoppingmall_ai_customers",cust.id),{memory:cust.memory});log("🚚 "+cust.name+" 배송 지연 경험");}}
    await updateDoc(doc(db,"shoppingmall_orders",orderDoc.id),{status:next,statusAt:nowMs,updatedAt:nowMs});
    console.info("AI 시뮬레이션 배송 상태 변경:",orderDoc.id,status,"→",next);
   }
