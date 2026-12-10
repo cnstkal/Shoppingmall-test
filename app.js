@@ -226,14 +226,16 @@ function stockOf(r){const q=products.find(x=>String(x.id)===String(r.productId))
 function catOf(r){const q=products.find(x=>String(x.id)===String(r.productId));return q?(q.category||q.type||"GOODS"):"-"}
 function thumbOf(r){const q=products.find(x=>String(x.id)===String(r.productId));return q?.image?'<img src="'+esc(q.image)+'" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">':""}
 function buyButton(r){
- if(r.status==="discontinued")return '<button type="button" class="small-btn" data-find="'+esc(r.id)+'">매입처 찾기</button>';
  const p=products.find(x=>String(x.id)===String(r.productId));
  if(p&&(p.type==="kuji"||p.type==="gacha"||p.category==="가챠"))return '<small>상품 수정에서 수량 변경</small>';
+ const soldOut=!p||Number(p.stock||0)<=0;
+ if(soldOut||["unavailable","discontinued"].includes(r.status))return '<button type="button" class="small-btn" data-find="'+esc(r.id)+'">매입처 찾기</button>';
  const ok=(r.status==="available"||r.status==="limited")&&Number(r.availableQty)>=Number(r.minOrder||1);
  return '<div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="small-btn" data-nego="'+esc(r.id)+'"'+(ok?'':' disabled')+'>협상</button><button type="button" class="small-btn" data-buy="'+esc(r.id)+'"'+(ok?'':' disabled')+'>'+(ok?'매입하기':'매입 불가')+'</button></div>';
 }
 async function findSupplier(id){
- const r=procurementRows.find(x=>x.id===id);if(!r||r.status!=="discontinued")return;
+ const r=procurementRows.find(x=>x.id===id),p=r&&products.find(x=>String(x.id)===String(r.productId));
+ if(!r||!p||(p.type==="kuji"||p.type==="gacha"||p.category==="가챠")||!(Number(p.stock||0)<=0||["unavailable","discontinued"].includes(r.status)))return;
  if(Date.now()<Number(r.findCooldownUntil||0))return toast("오늘은 더 찾을 수 없어. 내일 다시 시도해 줘.");
  const ok=Math.random()<0.15;
  const patch={findCooldownUntil:Date.now()+24*3600000};
