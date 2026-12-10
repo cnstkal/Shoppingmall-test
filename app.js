@@ -58,8 +58,13 @@ function procurementEvent(row){
   else if(roll<.7){supplier=SUPPLIERS[int(0,SUPPLIERS.length-1)];cost=Math.round(ref*span(.9,1.15));qty=int(30,150);event="공급처 변경 · "+supplier;}
   else if(roll<.75){qty=Math.floor(qty/2);event="해외 배송 지연";}
   else if(roll<.8){status="discontinued";qty=0;event="공급처 단종";}
-  else if(roll<.9){status="available";qty=int(20,200);event="재입고";}
-  else if(roll<.95){minOrder=int(5,20);event="대량 매입 조건 변경";}
+  else if(roll<.82){status="unavailable";qty=0;event="물류 대란";}
+  else if(roll<.84){qty=Math.floor(qty/3);event="택배사 파업";}
+  else if(roll<.86){qty=Math.floor(qty/2);event="물류센터 처리 지연";}
+  else if(roll<.88){status="limited";qty=int(0,10);event="특정 지역 배송 중단";}
+  else if(roll<.9){minOrder=int(5,20);event="배송 지연으로 취소율 상승";}
+  else if(roll<.95){status="available";qty=int(20,200);event="재입고";}
+  else if(roll<.97){minOrder=int(5,20);event="대량 매입 조건 변경";}
   else{status="available";qty=Math.max(qty,100);event="생산량 증산 소식";}
   const entry={at:Date.now(),event,previousCost:old,currentCost:cost,status,availableQty:qty,minOrder,supplier};
   return {...row,supplier,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+(status==="discontinued"?Math.floor(24+Math.random()*24):Math.floor(18+Math.random()*36))*3600000,history:[entry,...(row.history||[])].slice(0,20)};
