@@ -432,7 +432,7 @@ function listen(name,cb){onSnapshot(collection(db,name),s=>cb(s.docs.map(d=>({..
 
 const adminInitialSnapshots=new Set();
 function adminFirstSnapshot(key){if(!isAdmin)return false;if(adminInitialSnapshots.has(key))return false;adminInitialSnapshots.add(key);return true;}
-function start(){listen(COL.products,v=>{products=v.sort((a,b)=>Number(a.id)-Number(b.id));if(!isAdmin)renderStore();else if(adminFirstSnapshot(COL.products))adminRender()});listen("shoppingmall_auctions",v=>{auctions=v.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));if(adminFirstSnapshot("shoppingmall_auctions")&&view==="auction")adminRender()});listen(COL.orders,v=>{orders=v.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));if(adminFirstSnapshot(COL.orders))adminRender()});listen(COL.reviews,v=>{reviews=v;if(adminFirstSnapshot(COL.reviews)&&view==="reviews")adminRender()});listen(COL.notices,v=>{notices=v.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));if(!isAdmin)renderNotices();else if(adminFirstSnapshot(COL.notices)&&view==="notices")adminRender()});listen(COL.coupons,v=>{coupons=v;if(adminFirstSnapshot(COL.coupons)&&view==="coupons")adminRender()});listen(PROMO_COL,v=>{promos=v;if(adminFirstSnapshot(PROMO_COL)&&view==="dashboard")adminRender()})}
+function start(){listen(COL.products,v=>{products=v.sort((a,b)=>Number(a.id)-Number(b.id));if(!isAdmin)renderStore();else{nav();if(adminFirstSnapshot(COL.products))adminRender()}});listen("shoppingmall_auctions",v=>{auctions=v.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));if(adminFirstSnapshot("shoppingmall_auctions")&&view==="auction")adminRender()});listen(COL.orders,v=>{orders=v.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));if(adminFirstSnapshot(COL.orders))adminRender()});listen(COL.reviews,v=>{reviews=v;if(adminFirstSnapshot(COL.reviews)&&view==="reviews")adminRender()});listen(COL.notices,v=>{notices=v.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));if(!isAdmin)renderNotices();else if(adminFirstSnapshot(COL.notices)&&view==="notices")adminRender()});listen(COL.coupons,v=>{coupons=v;if(adminFirstSnapshot(COL.coupons)&&view==="coupons")adminRender()});listen(PROMO_COL,v=>{promos=v;if(adminFirstSnapshot(PROMO_COL)&&view==="dashboard")adminRender()})}
 async function disposeStale(){const DAY=86400000,now=Date.now();const stale=products.filter(p=>p.type!=="mystery"&&Number(p.stock)>0&&Number(p.sold||0)===0&&p.updatedAt&&now-Number(p.updatedAt)>60*DAY);if(!stale.length)return;for(const p of stale){const qty=Number(p.stock),loss=Number(p.cost||0)*qty,fee=500*qty;await addDoc(collection(db,"shoppingmall_disposal"),{productId:String(p.id),productName:p.name,qty,loss,fee,createdAt:now,reason:"장기 미판매 폐기"});await updateDoc(doc(db,COL.products,String(p.id)),{stock:0,salePrice:Math.round(Number(p.price)*0.7),updatedAt:now});}toast(stale.length+"개 상품을 폐기 처리했어요.");}
 function rollOps(){const today=kstDay(Date.now());if(ops.lastDay===today)return false;ops.lastDay=today;const cost=(ops.insured?Math.round(50000/30):0)+procurementRows.filter(r=>r.exclusive).length*Math.round(100000/30);if(cost>0)window.cashRecord?.({type:"overhead",amount:-cost,note:"일 운영비 (임대·보험·독점 계약)"});saveOps();return true;}
 function rollAccidents(){
@@ -571,6 +571,16 @@ function nav(){document.querySelectorAll("[data-view]").forEach(a=>{a.classList.
   if(grp){const showG=view!=="reviews"&&hasNewReviews();let gd=grp.querySelector(".new-dot");
    if(showG&&!gd){gd=document.createElement("span");gd.className="new-dot";gd.setAttribute("aria-label","새 후기·문의");gd.style.cssText="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-left:6px;vertical-align:middle";grp.appendChild(gd)}
    if(!showG&&gd)gd.remove();}
+ }
+ 
+ const stockLink=document.querySelector('[data-view="procurement"]');
+ if(stockLink){
+  const zeroCount=products.filter(p=>Number(p.stock)===0).length;
+  let badge=stockLink.querySelector(".stock-zero-badge");
+  if(zeroCount>0){
+   if(!badge){badge=document.createElement("span");badge.className="stock-zero-badge";badge.setAttribute("aria-label","재고 0개 상품");stockLink.appendChild(badge);}
+   badge.textContent="품절 "+zeroCount;
+  }else if(badge)badge.remove();
  }
 }
 window.addEventListener("hashchange",()=>{const next=readAdminView();if(next!==view){editing=false;view=next;adminRender()}});
