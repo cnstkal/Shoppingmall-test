@@ -8,7 +8,7 @@ const chance = p => Math.random()<p;
 const money = n => Number(n||0).toLocaleString("ko-KR")+"원";
 const TIERS=[{name:"다이아",monthly:1000000},{name:"골드",monthly:400000},{name:"실버",monthly:200000}];
 const TIER_BENEFIT={브론즈:{point:0.01,buy:0,price:0,coupon:0,off:0},실버:{point:0.02,buy:0.02,price:0.05,coupon:0.1,off:5},골드:{point:0.03,buy:0.05,price:0.1,coupon:0.2,off:10},다이아:{point:0.05,buy:0.08,price:0.2,coupon:0.35,off:15}};
-const CATS=["문구","키링","생활소품","가챠","쿠지","피규어","패션잡화"];
+const CATS=["문구","키링","생활소품","패션잡화","가챠","쿠지","피규어"];
 const catOfProduct=p=>p.category||p.type||"기타";
 const affinityOf=(c,key)=>Number((c.affinity||{})[key]||0);
 const monthKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)};
