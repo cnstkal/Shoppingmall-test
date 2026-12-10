@@ -275,7 +275,7 @@ const POP_KEY="shoppingmall_ai_popularity";
 async function refreshPopularity(){
  let saved={};try{saved=JSON.parse(localStorage.getItem(POP_KEY))||{}}catch{}
  state.popularity=saved.scores||{};
- if(Date.now()-Number(saved.at||0)<6*3600000)return;
+ if(Date.now()-Number(saved.at||0)<12*3600000)return;
  const list=state.products.filter(p=>Number(p.stock)>0).sort((a,b)=>Number(b.sold||0)-Number(a.sold||0)).slice(0,40).map(p=>[String(p.id),String(p.name||"").slice(0,30),p.category||p.type||"",price(p),Number(p.sold||0)]);
  if(!list.length)return;
  localStorage.setItem(POP_KEY,JSON.stringify({at:Date.now(),scores:state.popularity})); // 실패해도 바로 다시 부르지 않음
@@ -300,14 +300,14 @@ async function askGemini(customer,product,stage){
    "question/review일 때는 자연스러운 한국어 구어체 한두 문장으로 message를 작성해. 과장된 광고 문구는 금지.",
    "한정수량 상품은 판매 오픈 전에는 구매할 수 없어. 오픈된 한정수량 상품은 인기도가 높고 희귀도가 높을수록 고객들이 빠르게 구매하려는 경향이 있어. 인기도가 낮고 일반 매물이면 구매하지 않고 재고가 남을 수 있어. 재고가 적으면 수량을 초과하지 마. 날씨 효과는 구매 행동에 반영해. 비 오는 날에는 평소보다 구매·장바구니 선택을 약 30%p 더 적극적으로 하고, 맑고 쨍쨍한 날에는 구매·장바구니 선택을 약 15%p 줄여.",
    "quantity는 1~3 정수, rating은 1~5 정수로 반환해.","message는 customer.speech 말투를 확실히 반영해서 쓰고, 상투적인 문장은 피해.",
-   `JSON 형식: {"action":"purchase","quantity":1,"rating":5,"message":"","reason":""}`,
+   `JSON 형식: {"action":"purchase","quantity":1,"rating":5,"message":""}`,
    "stage: "+stage,
    "today weather: "+JSON.stringify({label:state.weather.label,effect:state.weather.effect,temperature:state.weather.temperature,precipitation:state.weather.precipitation,precipitationProbability:state.weather.probability}),
-   "customer: "+JSON.stringify({name:customer.name,age:customer.age,job:customer.job,persona:customer.type,speech:speechOf(customer).desc,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-5),visits:customer.visits||0,orders:customer.orders||0}),
+   "customer: "+JSON.stringify({name:customer.name,age:customer.age,job:customer.job,persona:customer.type,speech:speechOf(customer).desc,budget:customer.budget,patience:customer.patience,impulse:customer.impulse,priceSensitivity:customer.priceSensitivity,interests:customer.interests,memory:(customer.memory||[]).slice(-2),visits:customer.visits||0,orders:customer.orders||0}),
    "selected product: "+JSON.stringify(product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null),
-   "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,20).map(p=>({id:String(p.id),name:p.name,category:p.category,price:price(p),stock:p.stock})))
+   "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,5).map(p=>[String(p.id),p.name,p.category,price(p)]))
   ].join("\n");
-  return await callGemini(prompt,{temperature:0.85});
+  return await callGemini(prompt,{temperature:0.85,maxOutputTokens:120});
  }catch(error){console.warn("AI decision fallback:",error);log("Gemini 오류 · "+(error.message||"응답 실패"));return null;}
 }
 
@@ -378,7 +378,7 @@ async function postShippedReviews(){
   if(!order)return;
   // 확률 판정 결과와 무관하게 한 번만 확인해 중복 후기와 반복 호출을 방지
   await updateDoc(doc(db,"shoppingmall_orders",order.id),{aiReviewChecked:true,aiReviewCheckedAt:Date.now()});
-  if(!chance(.3))return;
+  if(!chance(.1))return;
   const customer=state.customers.find(x=>String(x.id)===String(order.aiCustomerId));
   const item=order.items?.[0];
   if(!customer||!item){log("후기 생성 건너뜀 · 고객 또는 상품 정보 없음");return;}
@@ -462,7 +462,7 @@ async function visit(){
  if(!p){state.stats.abandoned++;log(c.name+" · 둘러볼 상품이 없어 이탈");return;}
  const recent=[...(c.recentProductIds||[]),String(p.id)].slice(-12);await saveProfile(c,{recentProductIds:recent});
  const sit=pickSituation();
- const d=!simTime&&state.dailyCount%20===0?await askGemini(c,p,"shopping"):localDecision(c,p,sit);
+ const d=!simTime&&state.dailyCount%50===0?await askGemini(c,p,"shopping"):localDecision(c,p,sit);
  if(!d||!["purchase","cart","leave","browse","question","review","payment_failed"].includes(d.action)){
   log("⚠️ "+c.name+" · AI 응답이 유효하지 않아 이번 행동은 실행하지 않았어.");
   await recordActivity(c,"ai_unavailable",{productId:String(p.id),reason:"invalid_ai_response"});
@@ -514,7 +514,7 @@ let supportToday={key:"",n:0};
 async function postSupportInquiry(){
  const dk=localDayKey(Date.now());
  if(supportToday.key!==dk)supportToday={key:dk,n:0};
- if(supportToday.n>=3||!state.customers.length||!chance(0.04))return;
+ if(supportToday.n>=3||!state.customers.length||!chance(0.003))return;
  const c=pick(state.customers);
  const cat=tierOf(c)==="다이아"&&chance(0.6)?"재입고·신상품 알림":pick(["제품 요청","추천 요청"]);
  const prompt=[
@@ -540,7 +540,7 @@ async function postSupportInquiry(){
 }
 const SELLER_ROLE=["소량 도매업체 담당자","해외 굿즈 공장 영업 담당자","중국 OEM 제조사 영업팀","위탁 판매 플랫폼 제안자"];
 async function postSellerOffer(){
- if(!chance(0.02))return;
+ if(!chance(0.0005))return;
  const role=pick(SELLER_ROLE);
  const prompt=[
   "너는 "+role+"야. 굿즈 쇼핑몰 운영자에게 먼저 연락하는 제안 메시지를 하나 써.",
