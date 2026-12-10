@@ -143,10 +143,29 @@ function stockOf(r){const q=products.find(x=>String(x.id)===String(r.productId))
 function catOf(r){const q=products.find(x=>String(x.id)===String(r.productId));return q?(q.category||q.type||"GOODS"):"-"}
 function thumbOf(r){const q=products.find(x=>String(x.id)===String(r.productId));return q?.image?'<img src="'+esc(q.image)+'" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">':""}
 function buyButton(r){
+ if(r.status==="discontinued")return '<button type="button" class="small-btn" data-find="'+esc(r.id)+'">매입처 찾기</button>';
  const p=products.find(x=>String(x.id)===String(r.productId));
  if(p&&(p.type==="kuji"||p.type==="gacha"||p.category==="가챠"))return '<small>상품 수정에서 수량 변경</small>';
  const ok=(r.status==="available"||r.status==="limited")&&Number(r.availableQty)>=Number(r.minOrder||1);
  return '<div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="small-btn" data-excl="'+esc(r.id)+'">'+(r.exclusive?"독점 해지":"독점 계약")+'</button><button type="button" class="small-btn" data-nego="'+esc(r.id)+'"'+(ok?'':' disabled')+'>협상</button><button type="button" class="small-btn" data-buy="'+esc(r.id)+'"'+(ok?'':' disabled')+'>'+(ok?'매입하기':'매입 불가')+'</button></div>';
+}
+async function findSupplier(id){
+ const r=procurementRows.find(x=>x.id===id);if(!r||r.status!=="discontinued")return;
+ if(Date.now()<Number(r.findCooldownUntil||0))return toast("오늘은 더 찾을 수 없어. 내일 다시 시도해 줘.");
+ const ok=Math.random()<0.15;
+ const patch={findCooldownUntil:Date.now()+24*3600000};
+ if(ok){
+  const supplier=SUPPLIERS[Math.floor(Math.random()*SUPPLIERS.length)];
+  const cost=Math.round(Number(r.baseCost||r.currentCost||1000)*(1.2+Math.random()*0.4));
+  Object.assign(patch,{status:"limited",supplier,currentCost:cost,availableQty:Math.floor(5+Math.random()*15),minOrder:1,lastEvent:"신규 매입처 발견 · "+supplier,history:[{at:Date.now(),event:"신규 매입처 발견 · "+supplier,currentCost:cost,status:"limited"},...(r.history||[])].slice(0,20)});
+  toast("매입처를 찾았어: "+supplier);
+ }else{
+  patch.lastEvent="매입처 찾기 실패";
+  toast("매입처를 찾지 못했어.");
+ }
+ await updateDoc(doc(db,PROC_COL,r.id),patch);
+ Object.assign(r,patch);
+ if($("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();
 }
 let buying=false;
 // 매입 창: 옵션·수량을 고르고 총액을 보여준 뒤 확정 (브라우저 팝업 대신 화면 안에 표시)
@@ -198,6 +217,7 @@ async function doBuy(r,p,qty,variant,price,bonus,d){
  }catch(err){alert("매입 실패: "+err.message)}finally{buying=false}
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(b)buyStock(b.dataset.buy)});
+document.addEventListener("click",e=>{const f=e.target.closest("[data-find]");if(f)findSupplier(f.dataset.find)});
 document.addEventListener("click",e=>{const f=e.target.closest("[data-pfilter]");if(!f)return;procFilter=f.dataset.pfilter;if($("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();});
 document.addEventListener("change",e=>{if(e.target.id!=="procCategory")return;procCategory=e.target.value;if($("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();});
 document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const f=e.target.closest("[data-pfilter]");if(!f)return;e.preventDefault();f.click();});
