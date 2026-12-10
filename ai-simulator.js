@@ -489,7 +489,7 @@ function nextDelay(from=Date.now()){
  // 갓 오픈한 가게: 평균 간격만 시간대별로 두고, 실제 간격은 매번 완전 무작위(지수분포)
  const h=new Date(from).getHours();
  const meanMin=h<8?180:h<12?60:h<18?45:h<23?35:90;
- return Math.max(20*1000,-Math.log(1-Math.random())*meanMin*60*1000);
+ return Math.max(20*1000,Math.min(50*60*1000,-Math.log(1-Math.random())*meanMin*60*1000)); // 최소 1시간에 1명은 반드시 방문 (최대 간격 50분)
 }
 // 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
 let simTime=0;
