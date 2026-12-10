@@ -8,6 +8,16 @@ const chance = p => Math.random()<p;
 const money = n => Number(n||0).toLocaleString("ko-KR")+"원";
 const TIERS=[{name:"다이아",monthly:1000000},{name:"골드",monthly:400000},{name:"실버",monthly:200000}];
 const TIER_BENEFIT={브론즈:{point:0.01,buy:0,price:0,coupon:0,off:0},실버:{point:0.02,buy:0.02,price:0.05,coupon:0.1,off:5},골드:{point:0.03,buy:0.05,price:0.1,coupon:0.2,off:10},다이아:{point:0.05,buy:0.08,price:0.2,coupon:0.35,off:15}};
+function viralMult(p){const v=state.viral;if(!v||String(v.productId)!==String(p.id))return 1;const t=(Date.now()-v.startedAt)/3600000;if(t<0)return 1;let x=t<v.peakH?t/v.peakH:Math.exp(-(t-v.peakH)/v.decayH);if(v.longTerm)x=Math.max(x,0.35);return 1+v.strength*x;}
+function viralActive(){const v=state.viral;if(!v)return false;if(v.longTerm)return true;const t=(Date.now()-v.startedAt)/3600000;return t<v.peakH+v.decayH*4;}
+async function loadViral(){const snap=await getDoc(doc(db,"shoppingmall_viral","current"));state.viral=snap.exists()?snap.data():null;state.viralEndLogged=false;}
+async function maybeStartViral(){
+ if(viralActive()||!state.products.length||!chance(0.005))return;
+ const pool=state.products.filter(p=>Number(p.stock)>=5);if(!pool.length)return;
+ const p=pick(pool),v={productId:String(p.id),productName:p.name,startedAt:Date.now(),peakH:rand(4,10),decayH:rand(24,60),strength:rand(3,8),longTerm:chance(0.3)};
+ await setDoc(doc(db,"shoppingmall_viral","current"),v);state.viral=v;state.viralEndLogged=false;
+ log("📣 SNS 화제: "+p.name+(v.longTerm?" (롱런 가능)":""));
+}
 const CATS=["문구","키링","생활소품","패션잡화","가챠","쿠지","피규어"];
 const catOfProduct=p=>p.category||p.type||"기타";
 const affinityOf=(c,key)=>Number((c.affinity||{})[key]||0);
@@ -166,6 +176,7 @@ function rankProduct(c,p){
  score+=popularityOf(p);
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  const cat=catOfProduct(p);score+=Math.min(4,affinityOf(c,cat)*0.4);if(p.genre)score+=Math.min(3,affinityOf(c,"g:"+p.genre)*0.5);if(c.lastCategory===cat)score+=0.5;
+ if(score>0)score*=viralMult(p);
  return score;
 }
 function chooseProduct(c){
@@ -193,9 +204,11 @@ function localDecision(customer,product,sit={}){
  if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*(1-TIER_BENEFIT[tierOf(customer)].price)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
  buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)));
+ const vm=viralMult(product);if(vm>1)buy=Math.min(0.85,buy*vm);
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
  if(sit.review&&r<buy+0.3)return {action:"review",message:pick(sit.review),rating:pick(sit.rating)};
  if(sit.q&&r<buy+0.3)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
+ if(vm>1.5&&chance(0.15))return {action:"question",message:speechMsg(customer,"q")};
  if(r<buy+0.10)return {action:"cart"};
  if(r<buy+0.13)return {action:"question",message:speechMsg(customer,"q")};
  return {action:"leave"};
@@ -489,6 +502,9 @@ async function tick(){
  ensureRealDay();
  try{await advanceShipping();}catch(e){console.warn("배송 처리 실패",e);}
  try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
+ try{if(state.viral&&viralActive()){const vm=viralMult({id:state.viral.productId});if(vm>1.5&&chance(Math.min(0.8,(vm-1)/8)))await visit();}}catch(e){console.warn("바이럴 방문 실패",e);}
+ try{await maybeStartViral();}catch(e){console.warn("바이럴 시작 실패",e);}
+ if(state.viral&&!viralActive()&&!state.viralEndLogged){state.viralEndLogged=true;log("📉 SNS 화제 종료: "+(state.viral.productName||"화제 상품"));}
  try{await postSupportInquiry();}catch(e){console.warn("문의 처리 실패",e);}
  try{await postSellerOffer();}catch(e){console.warn("판매 제안 처리 실패",e);}
  try{await postShippedReviews();}catch(e){console.warn("후기 처리 실패",e);}
@@ -502,7 +518,7 @@ async function startSimulation(resume){
  $("#aiStart").disabled=true;
  try{
   if(!savedKeys().length){log("Gemini API 키를 입력해야 AI 고객 시뮬레이션을 시작할 수 있어.");return;}
-  await loadData();await postShippedReviews();await refreshWeather();
+  await loadData();await loadViral();await postShippedReviews();await refreshWeather();
   if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
   ensureRealDay();
   state.running=true;
