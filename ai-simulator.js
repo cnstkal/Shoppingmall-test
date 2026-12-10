@@ -583,8 +583,7 @@ async function postSellerOffer(){
 async function advanceShipping(){
  const CHECK_KEY="shoppingmall_ai_shipping_checked_at";
  const nowMs=Date.now(),last=Number(localStorage.getItem(CHECK_KEY)||0);
- if(nowMs-last<5*60*1000)return;
- // 중복 실행 방지를 위해 읽기 전에 확인 시각을 기록
+ if(nowMs-last<30*1000)return;
  localStorage.setItem(CHECK_KEY,String(nowMs));
  try{
   const snap=await getDocs(collection(db,"shoppingmall_orders"));
@@ -599,14 +598,12 @@ async function advanceShipping(){
     rawAt&&typeof rawAt.toMillis==="function"?rawAt.toMillis():
     rawAt&&typeof rawAt.seconds==="number"?rawAt.seconds*1000:0;
    if(!baseAt)continue;
-   const required=status==="결제 완료"?30*60*1000:status==="상품 준비 중"?2*60*60*1000:24*60*60*1000;
+   const required=status==="결제 완료"?60*1000:status==="상품 준비 중"?2*60*1000:5*60*1000;
    if(nowMs-baseAt<required)continue;
-   if(next==="배송 완료"&&chance(0.1)){const cust=state.customers.find(x=>String(x.id)===String(order.aiCustomerId));await updateDoc(doc(db,"shoppingmall_orders",orderDoc.id),{delayed:true});if(cust){cust.memory=[...(cust.memory||[]),"배송이 늦었던 경험"].slice(-20);await updateDoc(doc(db,"shoppingmall_ai_customers",cust.id),{memory:cust.memory});log("🚚 "+cust.name+" 배송 지연 경험");}}
    await updateDoc(doc(db,"shoppingmall_orders",orderDoc.id),{status:next,statusAt:nowMs,updatedAt:nowMs});
    console.info("AI 시뮬레이션 배송 상태 변경:",orderDoc.id,status,"→",next);
   }
  }catch(error){
-  // 실패하면 다음 틱에서 재시도할 수 있도록 체크 시각 복구
   localStorage.removeItem(CHECK_KEY);
   throw error;
  }
