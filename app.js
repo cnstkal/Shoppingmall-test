@@ -338,10 +338,10 @@ async function negoSend(r,text){
     }else if(wantsStock&&!offer){
      if(Math.random()<.15+rel/120+mood){
       if(Math.random()<.5){const bonus=1+Math.floor(Math.random()*(2+Math.floor(rel/20)));deal={price:deal?.price??cost,min:1,bonus,until:now+DEAL_TIME};say(pick(["재고 "+bonus+"개 얹어드릴게요!","창고에 남은 거 "+bonus+"개 챙겨드릴게요."]))}
-      else{const pct=5+Math.floor(Math.random()*(rel/10+5));deal={price:Math.round(cost*(1-pct/100)),min:1,bonus:0,until:now+DEAL_TIME};say(pick(["통 크게 "+pct+"% 빼드릴게요!","에이, 기분이다! "+pct+"% 갑니다."]))}
+      else{const pct=5+Math.floor(Math.random()*(rel/10+5)),base=deal?.until>now?Number(deal.price):cost,nextPrice=Math.max(1,Math.round(base*(1-pct/100)));deal={price:nextPrice,min:1,bonus:0,until:now+DEAL_TIME};say(pick(["기존 협상가 "+money(base)+"에서 추가로 "+pct+"% 빼드릴게요!","에이, 기분이다! 기존 가격에서 "+pct+"% 더 깎아 "+money(nextPrice)+"에 드릴게요."]))}
      }else say(pick(["재고는 지금 빠듯해요.","그건 조금 어렵겠어요."]));
     }else{
-     const offerPrice=offer.price??Math.round(cost*(1-offer.pct/100)),ratio=cost?offerPrice/cost:1;
+     const base=deal?.until>now?Number(deal.price):cost,offerPrice=offer.price??Math.round(base*(1-offer.pct/100)),ratio=cost?offerPrice/cost:1;
      const chance=Math.min(.95,Math.max(.03,.9-(1-ratio)*4+relBoost+mood+(Math.random()*.2-.1)));
      if(Math.random()<chance){
       let price=offerPrice,bonus=0;
