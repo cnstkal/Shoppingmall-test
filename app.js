@@ -73,23 +73,45 @@ function buyButton(r){
  return '<div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="small-btn" data-nego="'+esc(r.id)+'"'+(ok?'':' disabled')+'>협상</button><button type="button" class="small-btn" data-buy="'+esc(r.id)+'"'+(ok?'':' disabled')+'>'+(ok?'매입하기':'매입 불가')+'</button></div>';
 }
 let buying=false;
-async function buyStock(id){
+// 매입 창: 옵션·수량을 고르고 총액을 보여준 뒤 확정 (브라우저 팝업 대신 화면 안에 표시)
+function buyStock(id){
  const r=procurementRows.find(x=>x.id===id),p=r&&products.find(x=>String(x.id)===String(r.productId));if(!p||buying)return;
- const deal=activeDeal(r),min=Math.max(Number(r.minOrder||1),deal?deal.min:1),max=Number(r.availableQty||0),price=deal?deal.price:Number(r.currentCost||0);
- let variant="";const keys=(p.options||[]).length===1?p.options[0].values.map(v=>p.options[0].name+":"+v).filter(k=>Object.prototype.hasOwnProperty.call(p.variantStock||{},k)):Object.keys(p.variantStock||{});
- if(keys.length){const n=prompt("어느 옵션을 매입할까? 번호를 입력해\n"+keys.map((k,i)=>(i+1)+". "+k+" (재고 "+p.variantStock[k]+")").join("\n"),"1");if(n===null)return;variant=keys[Number(n)-1];if(!variant)return alert("옵션 번호를 확인해 줘.");}
- const input=prompt(p.name+"\n개당 "+money(price)+" · "+min+"~"+max+"개\n몇 개 매입할까?",String(min));if(input===null)return;
- const qty=Number(input);if(!Number.isInteger(qty)||qty<min||qty>max)return alert(min+"개부터 "+max+"개까지 숫자로 입력해 줘.");
- if(!confirm(qty+"개"+(deal?.bonus?"(+덤 "+deal.bonus+"개)":"")+"를 "+money(price*qty)+"에 매입할까?"))return;
+ const deal=activeDeal(r),min=Math.max(Number(r.minOrder||1),deal?deal.min:1),max=Number(r.availableQty||0),price=deal?deal.price:Number(r.currentCost||0),bonus=deal?.bonus||0;
+ if(max<min)return alert("지금 매입할 수 있는 수량이 부족해.");
+ const opts=(p.options||[]).length===1?p.options[0].values.map(v=>p.options[0].name+":"+v).filter(k=>Object.prototype.hasOwnProperty.call(p.variantStock||{},k)):Object.keys(p.variantStock||{});
+ let d=$("#buyDialog");
+ if(!d){d=document.createElement("dialog");d.id="buyDialog";d.style.cssText="width:min(92vw,380px);border:0;border-radius:16px;padding:20px;box-shadow:0 12px 50px #0004";document.body.append(d);}
+ let qty=min,variant=opts[0]||"";
+ const clamp=v=>Math.min(max,Math.max(min,Math.round(Number(v)||min)));
+ const draw=()=>{
+  d.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><b style="font-size:16px">'+esc(p.name)+'</b><button type="button" data-bc style="border:0;background:none;font-size:20px;line-height:1">✕</button></div>'
+   +'<p class="form-note" style="margin:8px 0 14px">'+(deal?'합의가 '+money(price)+(bonus?' · 덤 '+bonus+'개':''):'개당 '+money(price))+' · '+min+'~'+max+'개 매입 가능</p>'
+   +(opts.length?'<div style="display:grid;gap:6px;margin-bottom:14px">'+opts.map(k=>'<label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid '+(k===variant?'#17182b':'#ddd')+';border-radius:8px;cursor:pointer"><input type="radio" name="buyOpt" value="'+esc(k)+'"'+(k===variant?' checked':'')+' style="margin:0"><span style="flex:1">'+esc(k.replace(/^[^:]*:/,''))+'</span><small style="color:#777">재고 '+Number(p.variantStock[k]||0)+'</small></label>').join("")+'</div>':'')
+   +'<div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px"><button type="button" data-qm class="small-btn" style="width:46px;height:46px;font-size:22px">−</button><input id="buyQty" type="number" inputmode="numeric" value="'+qty+'" style="width:110px;text-align:center;font-size:20px;font-weight:800;margin:0"><button type="button" data-qp class="small-btn" style="width:46px;height:46px;font-size:22px">＋</button></div>'
+   +'<div style="display:flex;justify-content:space-between;font-weight:800;font-size:17px;margin-bottom:16px"><span>총 금액</span><span id="buyTotal">'+money(price*qty)+'</span></div>'
+   +'<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px"><button type="button" class="small-btn" data-bc>취소</button><button type="button" class="dark-button" data-bok>'+qty+'개 매입 확정</button></div>';
+ };
+ d.onclick=e=>{
+  if(e.target.closest("[data-bc]"))return d.close();
+  if(e.target.closest("[data-qm]")){qty=clamp(qty-1);return draw();}
+  if(e.target.closest("[data-qp]")){qty=clamp(qty+1);return draw();}
+  if(e.target.closest("[data-bok]")){const v=Number($("#buyQty")?.value);if(!Number.isInteger(v)||v<min||v>max)return alert(min+"~"+max+"개 사이 숫자로 입력해 줘.");return doBuy(r,p,v,variant,price,bonus,d);}
+ };
+ d.onchange=e=>{if(e.target.name==="buyOpt"){variant=e.target.value;draw();}};
+ d.oninput=e=>{if(e.target.id==="buyQty"){const v=Number(e.target.value);if(Number.isFinite(v)&&$("#buyTotal"))$("#buyTotal").textContent=money(price*Math.max(0,Math.round(v)));}};
+ draw();if(!d.open)d.showModal();
+}
+async function doBuy(r,p,qty,variant,price,bonus,d){
  buying=true;
  try{
-  const have=Math.max(0,Number(p.stock)||0),old=Number(p.cost)||price;
-  const bonus=deal?.bonus||0,changes={stock:have+qty+bonus,cost:Math.round((old*have+price*qty)/(have+qty+bonus))};
-  if(variant)changes.variantStock={...p.variantStock,[variant]:Number(p.variantStock[variant]||0)+qty+bonus};
+  const max=Number(r.availableQty||0),have=Math.max(0,Number(p.stock)||0),old=Number(p.cost)||price,add=qty+bonus;
+  const changes={stock:have+add,cost:Math.round((old*have+price*qty)/(have+add))};
+  if(variant)changes.variantStock={...p.variantStock,[variant]:Number(p.variantStock[variant]||0)+add};
   await updateDoc(doc(db,COL.products,String(p.id)),changes);
-  const entry={at:Date.now(),event:"매입 "+qty+"개 ("+money(price*qty)+")",currentCost:price};
+  const entry={at:Date.now(),event:"매입 "+qty+"개"+(bonus?" (+덤 "+bonus+")":"")+" · "+money(price*qty),currentCost:price};
   const patch={nego:{...r.nego,deal:null},availableQty:max-qty,lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
   await updateDoc(doc(db,PROC_COL,r.id),patch);Object.assign(r,patch);
+  d.close();
   if($("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();
   toast("매입했어. 재고 "+changes.stock+"개");
  }catch(err){alert("매입 실패: "+err.message)}finally{buying=false}
