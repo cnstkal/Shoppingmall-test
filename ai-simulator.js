@@ -384,7 +384,7 @@ async function postShippedReviews(){
   if(!order)return;
   // 확률 판정 결과와 무관하게 한 번만 확인해 중복 후기와 반복 호출을 방지
   await updateDoc(doc(db,"shoppingmall_orders",order.id),{aiReviewChecked:true,aiReviewCheckedAt:Date.now()});
-  if(!chance(.1))return;
+  if(!chance(.03))return;
   const customer=state.customers.find(x=>String(x.id)===String(order.aiCustomerId));
   const item=order.items?.[0];
   if(!customer||!item){log("후기 생성 건너뜀 · 고객 또는 상품 정보 없음");return;}
@@ -468,7 +468,7 @@ async function visit(){
  if(!p){state.stats.abandoned++;log(c.name+" · 둘러볼 상품이 없어 이탈");return;}
  const recent=[...(c.recentProductIds||[]),String(p.id)].slice(-12);await saveProfile(c,{recentProductIds:recent});
  const sit=pickSituation();
- const d=!simTime&&state.dailyCount%50===0?await askGemini(c,p,"shopping"):localDecision(c,p,sit);
+ const d=!simTime&&state.dailyCount%300===0?await askGemini(c,p,"shopping"):localDecision(c,p,sit);
  if(!d||!["purchase","cart","leave","browse","question","review","payment_failed"].includes(d.action)){
   log("⚠️ "+c.name+" · AI 응답이 유효하지 않아 이번 행동은 실행하지 않았어.");
   await recordActivity(c,"ai_unavailable",{productId:String(p.id),reason:"invalid_ai_response"});
@@ -521,7 +521,7 @@ let supportToday={key:"",n:0};
 async function postSupportInquiry(){
  const dk=localDayKey(Date.now());
  if(supportToday.key!==dk)supportToday={key:dk,n:0};
- if(supportToday.n>=8||!state.customers.length||!chance(0.012))return;
+ if(supportToday.n>=3||!state.customers.length||!chance(0.003))return;
  const c=pick(state.customers);
  const cat=chance(0.7)?"제품 요청":chance(0.5)?"추천 요청":"재입고·신상품 알림";
  const genres=["판타지","로맨스","SF","추리·미스터리","공포·호러","일상·힐링","스포츠","아이돌·음악","마법소녀","메카·로봇","역사·시대극","모험·액션"];
