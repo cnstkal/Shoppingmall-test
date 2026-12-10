@@ -342,6 +342,11 @@ async function negoSend(r,text){
      }else say(pick(["재고는 지금 빠듯해요.","그건 조금 어렵겠어요."]));
     }else{
      const base=deal?.until>now?Number(deal.price):cost,offerPrice=offer.price??Math.round(base*(1-offer.pct/100)),ratio=cost?offerPrice/cost:1;
+     if(offerPrice<Math.round(base*.9)){
+      const counter=Math.max(1,Math.round(base*.9));
+      pending={type:"counter",price:counter};
+      say("에이, 너무 깎으셨네. 기분 나빠요 😅 그냥 기존 협상가에서 10% 할인한 "+money(counter)+"원으로 하죠. 괜찮으면 '좋아요'라고 해주세요.");
+     }else{
      const chance=Math.min(.95,Math.max(.03,.9-(1-ratio)*4+relBoost+mood+(Math.random()*.2-.1)));
      if(Math.random()<chance){
       let price=offerPrice,bonus=0;
@@ -353,6 +358,7 @@ async function negoSend(r,text){
      }else if(ratio<.75&&Math.random()<.25){left=0;resetAt=now+NEGO_REST;deal=null;rel=Math.max(0,rel-5);say("그 가격이면 얘기 끝이에요.")}
      else if(Math.random()<.4){const counter=Math.round((offerPrice+cost)/2);pending={type:"counter",price:counter};say("그럼 "+money(counter)+"는 어때요? 좋으면 '좋아요'라고 해주세요.")}
      else say(pick(["그 가격으로는 어렵겠어요.","저희도 남는 게 없어요.","윗선이 허락 안 할 거예요.","조금만 더 현실적으로 봐 주세요."]));
+     }
     }
     if(left<=0&&!(resetAt>now)){resetAt=now+NEGO_REST;say("협상 기회를 모두 썼어요. 3시간 뒤 다시 얘기해요.")}
    }
