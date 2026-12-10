@@ -495,8 +495,8 @@ async function persistClock(){
  await setDoc(doc(db,"shoppingmall_ai_clock","current"),{dayKey:state.dayKey,dailyCount:state.dailyCount,nextVisitAt:state.nextVisitAt||0,updatedAt:Date.now()},{merge:true});
 }
 function ensureRealDay(){
- const now=wallNow(),key=localDayKey(now);
- state.clock=now();
+ const gameNow=now(),key=localDayKey(gameNow);
+ state.clock=gameNow;
  if(key!==state.dayKey){state.dayKey=key;state.dailyCount=0;log("📅 날짜 변경 · 오늘 방문 집계 초기화");persistClock().catch(console.error);}
 }
 function nextDelay(from=now()){
@@ -655,6 +655,7 @@ async function startSimulation(resume){
   if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
   ensureRealDay();
   state.running=true;
+  gameAnchorWall=wallNow();gameAnchorTime=gameAnchorWall;
   localStorage.setItem("shoppingmall_ai_simulator_enabled","1");
   $("#aiStart").disabled=false;render();
   const maxGap=24*3600000;
