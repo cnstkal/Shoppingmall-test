@@ -549,6 +549,10 @@ function nav(){document.querySelectorAll("[data-view]").forEach(a=>{a.classList.
  if(link){let dot=link.querySelector(".new-dot");const show=view!=="reviews"&&hasNewReviews();
   if(show&&!dot){dot=document.createElement("span");dot.className="new-dot";dot.setAttribute("aria-label","새 후기·문의");dot.style.cssText="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-left:6px;vertical-align:middle";link.appendChild(dot)}
   if(!show&&dot)dot.remove();}}
+ const grp=link?.closest(".admin-nav-group")?.querySelector("summary");
+ if(grp){const showG=view!=="reviews"&&hasNewReviews();let gd=grp.querySelector(".new-dot");
+  if(showG&&!gd){gd=document.createElement("span");gd.className="new-dot";gd.setAttribute("aria-label","새 후기·문의");gd.style.cssText="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-left:6px;vertical-align:middle";grp.appendChild(gd)}
+  if(!showG&&gd)gd.remove();}
 window.addEventListener("hashchange",()=>{const next=readAdminView();if(next!==view){editing=false;view=next;adminRender()}});
 window.addEventListener("popstate",()=>{const next=readAdminView();if(next!==view){editing=false;view=next;adminRender()}});
 const kstDay=t=>new Date(t).toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
