@@ -57,18 +57,26 @@ async function load(force) {
     if (Object.keys(patch).length) { await updateDoc(SETREF, patch); s = { ...s, ...patch }; }
   }
 
-  // 마지막 계산 이후 발생한 이자를 장부에 반영
-  if (s.loan > 0 && s.rate > 0 && now > Number(s.lastAccrual || now)) {
-    const interest = Math.round(s.loan * s.rate / 100 * (now - s.lastAccrual) / YEAR);
-    if (interest > 0) {
-      const e = { type: "interest", amount: -interest, at: now, note: "대출 이자 (연 " + s.rate + "%)" };
-      const ref = await addDoc(collection(db, LED), e);
-      entries.push({ id: ref.id, ...e });
-    }
-  }
-  if (now > Number(s.lastAccrual || 0)) {
-    await updateDoc(SETREF, { lastAccrual: now });
-    s.lastAccrual = now;
+  // 이자는 한국 시간 기준 하루 한 번만 부과한다.
+  // 날짜별 고정 문서 ID + 트랜잭션으로 새로고침/중복 접속에도 중복 청구를 방지한다.
+  const localNow = new Date(now);
+  const interestDate = localNow.getFullYear() + "-" + String(localNow.getMonth() + 1).padStart(2, "0") + "-" + String(localNow.getDate()).padStart(2, "0");
+  if (s.loan > 0 && s.rate > 0) {
+    const interestRef = doc(db, LED, "auto_interest_" + interestDate);
+    const charged = await runTransaction(db, async tx => {
+      const [settingsSnap, interestSnap] = await Promise.all([tx.get(SETREF), tx.get(interestRef)]);
+      if (!settingsSnap.exists() || interestSnap.exists()) return null;
+      const current = settingsSnap.data();
+      const balance = Math.max(0, Number(current.loan) || 0);
+      const rate = Math.max(0, Number(current.rate) || 0);
+      const amount = Math.round(balance * rate / 100 / 365);
+      if (!amount) return null;
+      const entry = { type: "interest", amount: -amount, at: now, note: "일일 대출 이자 (연 " + rate + "%)" };
+      tx.set(interestRef, entry);
+      tx.update(SETREF, { lastInterestDate: interestDate });
+      return { id: interestRef.id, ...entry };
+    });
+    if (charged) entries.push(charged);
   }
 
   // 대출 실행일 기준 매달 같은 날짜에 최소 원금 상환을 자동 처리
