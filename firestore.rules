@@ -9,6 +9,7 @@ service cloud.firestore {
     match /shoppingmall_coupons/{id} { allow read, write: if true; }
     match /shoppingmall_member_coupons/{id} { allow read, write: if true; }
     match /shoppingmall_restock/{id} { allow read, write: if true; }
+    match /shoppingmall_disposal/{id} { allow read, write: if true; }
     match /shoppingmall_procurement/{id} { allow read, write: if true; }
     match /shoppingmall_flash/{id} { allow read, write: if true; }
     match /shoppingmall_viral/{id} { allow read, write: if true; }
