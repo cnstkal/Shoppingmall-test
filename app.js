@@ -187,7 +187,7 @@ const RARE_EVENTS=[
   const vs=Object.fromEntries(Object.keys(p?.variantStock||{}).map(k=>[k,0]));
   if(p){await updateDoc(doc(db,COL.products,pid),{stock:0,variantStock:vs});p.stock=0;p.variantStock=vs;}
   if(stock*cost>0)await window.cashRecord?.({type:"loss",amount:-stock*cost,note:"결함 회수 폐기 · "+row.productName+" "+stock+"개"});
-  return {status:"unavailable",availableQty:0,event:"결함 로트 전량 회수 · "+stock+"개 폐기"};
+  return {status:"discontinued",availableQty:0,event:"결함 로트 전량 회수 · "+stock+"개 폐기 · 재매입처 탐색 가능"};
  }},
  {p:.003,apply:async row=>{
   return {status:"unavailable",availableQty:0,event:"통관 보류"};
