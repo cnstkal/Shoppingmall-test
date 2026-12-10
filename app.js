@@ -88,7 +88,7 @@ const NEGO_TRIES=3,NEGO_REST=3*3600000,DEAL_TIME=3600000;
 const activeDeal=r=>r.nego?.deal&&r.nego.deal.until>Date.now()?r.nego.deal:null;
 function negoState(r){
  const n=r.nego||{};
- return n.resetAt>Date.now()?{left:n.left,resetAt:n.resetAt,deal:activeDeal(r),log:n.log||[],chatted:n.chatted}:{left:NEGO_TRIES,resetAt:0,deal:activeDeal(r),log:[]};
+ return n.resetAt>Date.now()?{left:n.left,resetAt:n.resetAt,deal:activeDeal(r),log:n.log||[],chatted:n.chatted,event:n.event,eventDone:n.eventDone}:{left:NEGO_TRIES,resetAt:0,deal:activeDeal(r),log:[]};
 }
 // 판매자 상황: [이름, 성공 확률 보정, 첫인사]
 const SCENES=[
@@ -123,7 +123,7 @@ function sellerAnswer(r,kind){
  const [,chance,off,angry]=NEGO_ASK[kind],scene=sceneOf(r);
  const mood=scene[1]+(r.status==="limited"?-.2:0)+(r.lastEvent==="매입가 하락"?.15:0)+(r.lastEvent==="매입가 상승"?-.1:0);
  const win=Math.random()<chance+mood,min=Number(r.minOrder||1),bulk=Math.min(Number(r.availableQty||0),Math.max(10,min*3));
- if(kind==="chat")return win?{extraTry:1,say:any(["덕분에 괜찮아요. 얘기 좀 더 나눠요!","말 걸어주는 분 오랜만이네요. 천천히 보세요.","요즘 한산했는데 반갑네요."])}:{say:any(["뭐, 그냥 그렇죠.","장사 얘기는 나중에 하시죠.","...네, 용건은요?"])};
+ if(kind==="chat")return win?{extraTry:1,say:any(["덕분에 괜찮아요. 말씀만이라도 고맙네요!","말 걸어주는 분 오랜만이네요. 천천히 보세요.","요즘 한산했는데 반갑네요."])}:{say:any(["뭐, 그냥 그렇죠.","장사 얘기는 나중에 하시죠.","...네, 용건은요?"])};
  if(!win){
   if(Math.random()<angry)return Math.random()<.5?{end:true,say:any(["그런 말씀이면 오늘은 거래 어렵겠네요.","다른 데서 사세요. 이만 끊겠습니다."])}:{raise:3,say:any(["그렇게 나오시면 가격 올릴 수밖에 없어요.","방금 본사에서 단가 조정이 내려왔네요. (+3%)"])};
   if(off>=5&&Math.random()<.35)return {off:2,say:any(["그건 무리고, 2% 정도는 해드릴게요.","음... 2%면 어떠세요?"])};
@@ -134,6 +134,31 @@ function sellerAnswer(r,kind){
  if(kind==="bulk")return {off,min:bulk,say:bulk+"개 이상 가져가시면 "+off+"% 빼드릴게요."};
  return {off,say:any(["좋아요, "+off+"% 빼드릴게요.","이번만이에요. "+off+"% 해드릴게요.","사장님께 여쭤봤는데 "+off+"% 가능하대요!","에이, 기분이다! "+off+"% 갑니다."])};
 }
+// 돌발 상황: [판매자 말, [[버튼, 성공확률, 성공 결과, 실패 결과]]]
+// pct: 현재가 대비 합의가(+면 웃돈), min: 최소 수량, bonus: 덤, gone: 물건을 놓침, end: 대화 종료
+const EVENTS=[
+ ["아 잠깐만요, 다른 분이 12% 더 얹어준다는데... 그쪽에 넘길까 해요.",[
+  ["15% 더 드릴게요",.95,{pct:15,say:"역시! 사장님께 드릴게요."},{gone:1,say:"죄송해요, 그새 계약했대요."}],
+  ["8%만 더 드릴게요",.5,{pct:8,say:"음... 단골 되실 것 같으니 드릴게요."},{gone:1,say:"그 금액이면 저쪽에 팔게요."}],
+  ["저랑 먼저 얘기했잖아요",.35,{pct:0,say:"맞는 말씀이에요. 원래 가격에 드릴게요."},{gone:1,end:1,say:"계약서 쓴 것도 아니잖아요."}],
+  ["그럼 그분께 파세요",.4,{pct:-5,say:"에이, 농담이에요! 5% 빼드릴 테니 가져가세요."},{gone:1,say:"네, 그럼 그렇게 할게요."}]]],
+ ["박스가 살짝 찌그러진 물량이 있는데, 20% 싸게 가져가실래요?",[
+  ["좋아요, 가져갈게요",1,{pct:-20,say:"감사해요! 내용물은 멀쩡해요."}],
+  ["30%면 가져갈게요",.35,{pct:-30,say:"창고 자리 때문에 드리는 거예요."},{say:"그럼 그냥 반품 보낼게요."}],
+  ["정상품으로 주세요",1,{say:"알겠어요, 정상품 가격은 그대로예요."}]]],
+ ["이번에 한꺼번에 20개 이상 가져가시면 15% 맞춰드릴게요. 어때요?",[
+  ["20개 콜!",1,{pct:-15,min:20,say:"시원시원하시네요!"}],
+  ["10개에 10%는요?",.55,{pct:-10,min:10,say:"좋아요, 그렇게 해요."},{say:"그 수량으론 어려워요."}],
+  ["괜찮아요",1,{say:"네, 다음에 또 기회 드릴게요."}]]],
+ ["곧 공장 단가가 오른대요. 지금 5% 웃돈 주고 잡아두시겠어요?",[
+  ["지금 잡을게요",1,{pct:5,bonus:2,say:"잘 생각하셨어요. 덤 2개 챙겨드릴게요."}],
+  ["웃돈 없이 해주면 살게요",.4,{pct:0,say:"특별히 그렇게 해드릴게요."},{say:"그건 안 돼요."}],
+  ["안 믿어요",.7,{say:"하하, 나중에 후회하셔도 몰라요."},{end:1,say:"못 믿으시면 거래하기 어렵죠."}]]],
+ ["배송이 밀려서 늦게 보내드려야 할 것 같아요. 죄송합니다.",[
+  ["그럼 10% 빼주세요",.6,{pct:-10,say:"저희 잘못이니 해드릴게요."},{say:"가격은 어렵고 최대한 빨리 보낼게요."}],
+  ["덤이라도 주세요",.8,{pct:0,bonus:2,say:"덤 2개 넣어드릴게요."},{say:"덤 여유분이 없어요."}],
+  ["괜찮아요, 천천히 주세요",1,{pct:-3,say:"이해해 주셔서 감사해요. 3% 빼드릴게요."}]]]
+];
 let negoBusy=false;
 function negoOpen(id){
  const r=procurementRows.find(x=>x.id===id);if(!r)return;
@@ -141,13 +166,51 @@ function negoOpen(id){
  if(!d){d=document.createElement("dialog");d.id="negoDialog";d.style.cssText="width:min(92vw,420px);border:0;border-radius:14px;padding:18px;box-shadow:0 12px 50px #0004";document.body.append(d);}
  const n=negoState(r),price=Number(r.currentCost||0);
  const bubble=(who,t)=>'<div style="display:flex;justify-content:'+(who==="me"?"flex-end":"flex-start")+';margin:6px 0"><span style="max-width:80%;padding:9px 12px;border-radius:12px;background:'+(who==="me"?"#2740c9;color:#fff":"#f0f1f5;color:#17182b")+'">'+esc(t)+'</span></div>';
- d.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(r.supplier||"판매자")+' · '+esc(r.productName)+'</b><button type="button" data-nclose>✕</button></div><p class="form-note">'+sceneOf(r)[0]+' · 현재가 '+money(price)+(n.deal?' · 합의가 <b>'+money(n.deal.price)+'</b>'+(n.deal.min>1?' ('+n.deal.min+'개 이상)':'')+(n.deal.bonus?' +덤 '+n.deal.bonus+'개':'')+' '+new Date(n.deal.until).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'까지':'')+'</p><div style="max-height:40vh;overflow:auto">'+bubble("seller",sceneOf(r)[2])+n.log.map(m=>bubble(m.who,m.text)).join("")+'</div><p class="form-note">'+(n.left>0?"남은 협상 "+n.left+"번":"판매자가 대화를 끝냈어. "+new Date(n.resetAt).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" 이후 다시 가능")+'</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+Object.entries(NEGO_ASK).map(([k,v])=>'<button type="button" class="small-btn" data-nask="'+k+'"'+(n.left>0?'':' disabled')+'>'+v[0]+'</button>').join("")+'<button type="button" class="dark-button" data-norder style="grid-column:1/-1">'+(n.deal?"합의가에 주문할게요":"현재가에 주문할게요")+'</button></div>';
+ d.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(r.supplier||"판매자")+' · '+esc(r.productName)+'</b><button type="button" data-nclose>✕</button></div><p class="form-note">'+sceneOf(r)[0]+' · 현재가 '+money(price)+(n.deal?' · 합의가 <b>'+money(n.deal.price)+'</b>'+(n.deal.min>1?' ('+n.deal.min+'개 이상)':'')+(n.deal.bonus?' +덤 '+n.deal.bonus+'개':'')+' '+new Date(n.deal.until).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'까지':'')+'</p><div style="max-height:40vh;overflow:auto">'+bubble("seller",sceneOf(r)[2])+n.log.map(m=>bubble(m.who,m.text)).join("")+'</div><p class="form-note">'+(n.left>0?"남은 협상 "+n.left+"번":"판매자가 대화를 끝냈어. "+new Date(n.resetAt).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" 이후 다시 가능")+'</p>'+(n.left>0&&n.event===undefined?'<div style="display:flex;gap:6px;margin-bottom:8px"><input id="negoPrice" type="number" inputmode="numeric" min="1" placeholder="개당 원하는 가격 (원)" style="flex:1;min-width:0;margin:0"><button type="button" class="small-btn" data-noffer>이 가격 제안</button></div>':'')+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+(n.event!==undefined?EVENTS[n.event][1].map((c,i)=>'<button type="button" class="small-btn" data-nev="'+i+'" style="grid-column:1/-1">'+c[0]+'</button>').join(""):Object.entries(NEGO_ASK).map(([k,v])=>'<button type="button" class="small-btn" data-nask="'+k+'"'+(n.left>0?'':' disabled')+'>'+v[0]+'</button>').join(""))+'<button type="button" class="dark-button" data-norder style="grid-column:1/-1">'+(n.deal?"합의가에 주문할게요":"현재가에 주문할게요")+'</button></div>';
+ if(n.left<=0&&n.event===undefined){
+  d.querySelectorAll("[data-nask]").forEach(x=>x.remove());
+  const order=d.querySelector("[data-norder]");
+  if(n.deal)order.textContent="확정하기 ("+money(n.deal.price)+")";
+  else{order.remove();d.insertAdjacentHTML("beforeend",'<p style="text-align:center;font-weight:800;color:#c44">협상 결렬</p>');}
+ }
  d.onclick=e=>{
   if(e.target.closest("[data-nclose]"))d.close();
   else if(e.target.closest("[data-norder]")){d.close();buyStock(r.id);}
-  else{const b=e.target.closest("[data-nask]");if(b)negoAsk(r,b.dataset.nask);}
+  else if(e.target.closest("[data-noffer]"))negoOffer(r);
+  else{const b=e.target.closest("[data-nask]"),v=e.target.closest("[data-nev]");if(b)negoAsk(r,b.dataset.nask);else if(v)negoEvent(r,Number(v.dataset.nev));}
  };
  if(!d.open)d.showModal();
+}
+async function negoSave(r,patch){
+ await updateDoc(doc(db,PROC_COL,r.id),patch);Object.assign(r,patch);
+ if($("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();
+ negoOpen(r.id);
+}
+async function negoEvent(r,i){
+ const n=negoState(r),c=EVENTS[n.event]?.[1][i];if(!c||negoBusy)return;negoBusy=true;
+ const a=Math.random()<c[1]?c[2]:c[3],patch={};
+ let deal=n.deal;
+ if(a.pct!==undefined)deal={price:Math.round(Number(r.currentCost||0)*(1+a.pct/100)),min:a.min||1,bonus:a.bonus||0,until:Date.now()+DEAL_TIME};
+ if(a.gone){deal=null;patch.status="unavailable";patch.availableQty=0;patch.lastEvent="다른 구매자에게 판매됨";}
+ patch.nego={left:a.end?0:n.left,chatted:!!n.chatted,eventDone:true,resetAt:n.resetAt||Date.now()+NEGO_REST,deal,log:[...n.log,{who:"me",text:c[0]},{who:"seller",text:a.say}]};
+ try{await negoSave(r,patch);}catch(err){alert("협상 저장 실패: "+err.message)}finally{negoBusy=false}
+}
+// 가격 직접 부르기: 낮출수록 거절 확률이 커지고, 웃돈이면 덤을 줌
+async function negoOffer(r){
+ const n=negoState(r),cur=Number(r.currentCost||0);if(n.left<=0||negoBusy||!cur)return;
+ const price=Math.round(Number($("#negoPrice")?.value));if(!(price>0))return alert("금액을 숫자로 입력해 줘.");
+ negoBusy=true;
+ const ratio=price/cur,x=Math.random(),chance=.85-(1-ratio)*5+sceneOf(r)[1];
+ let deal=n.deal,say,end=false;
+ const make=(p,bonus=0)=>({price:p,min:1,bonus,until:Date.now()+DEAL_TIME});
+ if(ratio>=1){const bonus=ratio>=1.2?3:ratio>=1.05?1:0;deal=make(price,bonus);say=bonus?"그렇게나요?! 덤 "+bonus+"개 바로 챙겨드릴게요.":"네, 좋습니다.";}
+ else if(x<chance){deal=make(price);say="좋아요, "+money(price)+"에 드릴게요.";}
+ else if(ratio<.7&&x>.5){end=true;deal=null;say="장난하세요? 이만 끊을게요.";}
+ else if(ratio>=.75&&n.left>1){const mid=Math.round((cur+price)/2);deal=make(mid);say="에이, 중간 잡아서 "+money(mid)+" 어때요?";}
+ else say=n.left>1?"그 가격엔 원가도 안 나와요.":"마지막까지 그 가격이면 어렵습니다. 없던 일로 하죠.";
+ const patch={nego:{left:end?0:n.left-1,chatted:!!n.chatted,eventDone:!!n.eventDone,event:n.event,resetAt:n.resetAt||Date.now()+NEGO_REST,deal,log:[...n.log,{who:"me",text:money(price)+"에 해주세요"},{who:"seller",text:say}]}};
+ if(patch.nego.event===undefined)delete patch.nego.event;
+ try{await negoSave(r,patch);}catch(err){alert("협상 저장 실패: "+err.message)}finally{negoBusy=false}
 }
 async function negoAsk(r,kind){
  const n=negoState(r);if(n.left<=0||negoBusy)return;negoBusy=true;
@@ -158,9 +221,12 @@ async function negoAsk(r,kind){
  if(a.raise){patch.currentCost=Math.round(Number(r.currentCost||0)*(1+a.raise/100));deal=null;}
  if(a.minOrder)patch.minOrder=a.minOrder;
  if(a.end)deal=null;
- const nego={left:a.end?0:n.left-1+(a.extraTry&&!n.chatted?1:0),chatted:n.chatted||!!a.extraTry,resetAt:n.resetAt||Date.now()+NEGO_REST,deal,log:[...n.log,{who:"me",text:NEGO_ASK[kind][0]},{who:"seller",text:a.say}]};
+ const nego={left:a.end?0:n.left-1,chatted:n.chatted||!!a.extraTry,resetAt:n.resetAt||Date.now()+NEGO_REST,deal,log:[...n.log,{who:"me",text:NEGO_ASK[kind][0]},{who:"seller",text:a.say}]};
+ // 25% 확률로 돌발 상황 (한 대화에 하나)
+ if(!a.end&&n.left>1&&!n.eventDone&&Math.random()<.25){nego.event=Math.floor(Math.random()*EVENTS.length);nego.log.push({who:"seller",text:EVENTS[nego.event][0]});}
+ nego.eventDone=!!n.eventDone||nego.event!==undefined;
  patch.nego=nego;
- try{await updateDoc(doc(db,PROC_COL,r.id),patch);Object.assign(r,patch);if($("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();negoOpen(r.id);}
+ try{await negoSave(r,patch);}
  catch(err){alert("협상 저장 실패: "+err.message)}finally{negoBusy=false}
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-nego]");if(b)negoOpen(b.dataset.nego)});
