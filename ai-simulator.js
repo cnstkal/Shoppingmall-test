@@ -631,6 +631,7 @@ async function startSimulation(resume){
   // 직접 종료하지 않았던 경우에만 밀린 방문을 채움
   if(resume&&state.nextVisitAt&&state.nextVisitAt<=Date.now()){await refreshPopularity();await catchUp();if(!state.running)return;}
   if(!state.nextVisitAt||state.nextVisitAt<=Date.now()||state.nextVisitAt-Date.now()>maxGap)state.nextVisitAt=Date.now()+5000;
+  state.nextVisitAt=Math.min(state.nextVisitAt||Infinity,Date.now()+3000); // 영업 시작하면 3초 안에 첫 손님 입장
   clearTimeout(state.timer);
   await persistClock();
   render();
