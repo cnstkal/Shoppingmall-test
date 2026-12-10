@@ -5,7 +5,7 @@ const $ = (s, root=document) => root.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const won = n => Number(n||0).toLocaleString("ko-KR")+"원";
 const admin = document.body.dataset.page === "admin";
-let products=[], orders=[], notices=[], restocks=[], claims=[], kujiDraws=[], selectedProduct=null, extraView="";
+let products=[], orders=[], notices=[], restocks=[], claims=[], kujiDraws=[], aiCustomers=[], reviewsAll=[], selectedProduct=null, extraView="";
 let renderToken=0;
 
 function csv(name, headers, rows){
@@ -19,6 +19,8 @@ listen("shoppingmall_orders",v=>{orders=v; if(admin)renderExtra()});
 listen("shoppingmall_notices",v=>{notices=v; if(!admin)showPopup()});
 listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
 listen("shoppingmall_kuji_draws",v=>{kujiDraws=v;if(admin)renderExtra()});listen("shoppingmall_claims",v=>{claims=v;if(admin)renderExtra()});
+listen("shoppingmall_ai_customers",v=>{aiCustomers=v;if(admin)renderExtra()});
+listen("shoppingmall_reviews",v=>{reviewsAll=v;if(admin)renderExtra()});
 function decorateLowStock(){return;
   if(admin)return;
   ["#allProducts","#recentProducts"].forEach(sel=>{
@@ -72,7 +74,7 @@ function showPopup(){
 
 function mountAdmin(){
   const nav=$(".admin-sidebar nav"), main=$("#adminContent");if(!nav||!main)return;
-  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["kujiLog","쿠지 당첨 기록"],["claims","취소·교환·반품"]];
+  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["kujiLog","쿠지 당첨 기록"],["claims","취소·교환·반품"],["ranking","고객 랭킹"]];
   entries.forEach(([key,label])=>{const a=document.createElement("a");a.href="#"+key;a.dataset.extraView=key;a.textContent=label;nav.appendChild(a)});
   const panel=document.createElement("section");panel.id="extraAdminPanel";panel.hidden=true;main.after(panel);
   nav.addEventListener("click",e=>{const a=e.target.closest("[data-extra-view]");if(!a)return;e.preventDefault();extraView=a.dataset.extraView;nav.querySelectorAll("a").forEach(x=>x.classList.toggle("selected",x===a));main.hidden=true;panel.hidden=false;renderExtra()});
@@ -122,6 +124,15 @@ async function renderExtra(){
     if(token!==renderToken)return;
     panel.innerHTML='<div class="panel"><h3>가챠 라인업 및 배출 수량 관리</h3><p class="form-note">상품명, 등급, 모양, 색상, 설명과 추첨 가중치를 수정할 수 있어. 가중치는 확률 비율이며 합계 100일 필요는 없어.</p><form id="gachaConfigForm"><div class="gacha-admin-list">'+lineup.map(p=>'<article class="gacha-admin-row" data-prize-row><input type="hidden" data-field="id" value="'+esc(p.id)+'"><label>상품명<input data-field="name" required value="'+esc(p.name)+'"></label><div class="form-two"><label>등급<select data-field="rarity">'+["SSR","SR","R","N"].map(x=>'<option '+(p.rarity===x?"selected":"")+'>'+x+'</option>').join("")+'</select></label><label>모양<select data-field="shape">'+["rabbit","strawberry","bear","cat","cherry","duck","clover"].map(x=>'<option value="'+x+'" '+(p.shape===x?"selected":"")+'>'+x+'</option>').join("")+'</select></label></div><div class="form-two"><label>가중치<input data-field="weight" type="number" min="0.01" step="0.01" required value="'+Number(p.weight||1)+'"></label><label>색상<input data-field="color" type="color" value="'+esc(p.color||"#f5b7cf")+'"></label></div><div class="form-two"><label>총 캡슐 수량<input data-field="quantity" type="number" min="0" value="'+Number(p.quantity??100)+'"></label><label>남은 캡슐 수량<input data-field="remaining" type="number" min="0" value="'+Number(p.remaining??p.quantity??100)+'"></label></div><p class="form-note">누적 배출 수량: '+Number(p.drawnCount||0)+'개</p><label>설명<input data-field="desc" value="'+esc(p.desc||"")+'"></label></article>').join("")+'</div><button class="primary-btn">가챠 라인업 저장</button></form><p class="form-note">변경 사항은 가챠 화면에 실시간 반영돼. 기존 획득 기록은 유지돼.</p></div>';
     $("#gachaConfigForm").onsubmit=async e=>{e.preventDefault();const rows=[...panel.querySelectorAll("[data-prize-row]")],prizes=rows.map(row=>{const v=k=>row.querySelector('[data-field="'+k+'"]').value;return{id:v("id"),name:v("name").trim(),rarity:v("rarity"),shape:v("shape"),weight:Number(v("weight")),quantity:Number(v("quantity")),remaining:Number(v("remaining")),drawnCount:Math.max(0,Number(v("quantity"))-Number(v("remaining"))),color:v("color"),desc:v("desc").trim()}});if(prizes.some(p=>!p.name||!Number.isFinite(p.weight)||p.weight<=0||p.remaining<0||p.quantity<0||p.remaining>p.quantity)){alert("상품명, 가중치, 총 수량과 남은 수량을 확인해 주세요.");return}await setDoc(doc(db,"shoppingmall_gacha_config","current"),{prizes,updatedAt:Date.now()});alert("가챠 라인업을 저장했습니다.")};
+  }else if(extraView==="ranking"){
+    const top=(arr,f,n=5)=>[...arr].sort((a,b)=>f(b)-f(a)).slice(0,n);
+    const rev={};reviewsAll.filter(r=>r.type==="review").forEach(r=>{const k=r.name||"익명";rev[k]=(rev[k]||0)+1});
+    const block=(title,rows)=>'<div class="panel"><h3>'+title+'</h3><table class="admin-table"><thead><tr><th>순위</th><th>이름</th><th>수치</th></tr></thead><tbody>'+(rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join(""):'<tr><td colspan="3">데이터 없음</td></tr>')+'</tbody></table></div>';
+    const byOrders=top(aiCustomers.filter(c=>(c.orders||0)>0),c=>c.orders||0).map(c=>[c.name,(c.orders||0)+"회 · "+won(c.totalSpent||0)]);
+    const byVisits=top(aiCustomers,c=>c.visits||0).map(c=>[c.name,(c.visits||0)+"회"]);
+    const revRows=Object.entries(rev).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>[k,v+"개"]);
+    const loyal=aiCustomers.filter(c=>(c.orders||0)>0).sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0)).slice(0,5).map(c=>[c.name,"가입 "+new Date(c.createdAt||0).toLocaleDateString("ko-KR")+" · "+(c.orders||0)+"회 구매"]);
+    panel.innerHTML=block("최다 구매 고객",byOrders)+block("최다 방문 고객",byVisits)+block("리뷰왕",revRows)+block("가장 오래된 단골",loyal);
   }
 }
 if(admin)mountAdmin();else{
