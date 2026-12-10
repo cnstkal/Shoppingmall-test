@@ -28,7 +28,7 @@ function renderBrowse(){
 }
 function renderList(){
  const t=type||"normal",special=type==="wish"||!!q;
- const base=live.filter(p=>type==="wish"?wl.includes(String(p.id)):q?(p.name+" "+(p.desc||"")).toLowerCase().includes(q):grp(p)===t);
+ const base=live.filter(p=>type==="wish"?wl.includes(String(p.id)):q?([p.name,p.desc,p.brand,p.category,p.genre,p.theme,p.type].some(v=>String(v||"").toLowerCase().includes(q))):grp(p)===t);
  const subs=special?[]:[...new Set(base.map(sub).filter(Boolean))],cur=subs.includes(cat)?cat:"",gname=(GROUPS.find(g=>g.key===t)||GROUPS[0]).name;
  $("#catTitleText").textContent=q?"검색 결과":type==="wish"?"찜한 상품":gname;
  $("#catCaret").hidden=!subs.length;$("#catTabs").hidden=!subs.length;
