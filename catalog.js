@@ -1,3 +1,4 @@
+import {bumpWish} from "./wishcount.js";
 import{db}from"./firebase.js";import{collection,onSnapshot,getDocs}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 if(document.querySelector("#catRoot")){
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>Number(n||0).toLocaleString("ko-KR")+"원";
@@ -49,7 +50,7 @@ function card(p){
  return'<article class="cg-card"><a href="'+href+'"><div class="cg-img">'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'" loading="lazy">':'')+(g==="normal"&&n<=0?'<em class="cg-sold">품절</em>':'')+'</div><h3>'+esc(p.name)+'</h3>'+(off?'<del>'+money(p.price)+'</del>':'')+'<div class="cg-price">'+(off?'<b class="cg-off">'+off+'%</b> ':'')+money(pr)+'</div>'+(g==="normal"&&n>0&&n<=5?'<span class="cg-tag">품절 임박 · '+n+'개</span>':'')+'</a><button type="button" class="cg-wish'+(wl.includes(String(p.id))?" on":"")+'" data-wish="'+esc(p.id)+'" aria-label="찜"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M20.5 8.8c0 5.1-8.5 11-8.5 11s-8.5-5.9-8.5-11A4.5 4.5 0 0 1 12 6.2a4.5 4.5 0 0 1 8.5 2.6Z"/></svg></button></article>';
 }
 document.addEventListener("click",e=>{
- const w=e.target.closest("[data-wish]");if(w){const id=w.dataset.wish;wl=wl.includes(id)?wl.filter(x=>x!==id):[...wl,id];localStorage.setItem("object_wishlist",JSON.stringify(wl));w.classList.toggle("on");if(type==="wish")renderList()}
+ const w=e.target.closest("[data-wish]");if(w){const id=w.dataset.wish;const on0=wl.includes(id);wl=on0?wl.filter(x=>x!==id):[...wl,id];bumpWish(id,on0?-1:1);localStorage.setItem("object_wishlist",JSON.stringify(wl));w.classList.toggle("on");if(type==="wish")renderList()}
  const g=e.target.closest("[data-g]");if(g){sel=g.dataset.g;sessionStorage.setItem("cat_sel",sel);renderBrowse()}
 });
 onSnapshot(collection(db,"shoppingmall_gacha_config"),snap=>{gachaProductIds=new Set(snap.docs.map(d=>String(d.id)));if(live.length){isList?renderList():renderBrowse()}},e=>console.warn("gacha catalog sync",e));
@@ -88,6 +89,6 @@ $("#catalogProducts").innerHTML=l.length?l.map(p=>card(p,wl)).join(""):'<p class
 document.querySelectorAll(".ws-title button").forEach(b=>b.onclick=()=>{src=b.dataset.src;document.querySelectorAll(".ws-title button").forEach(x=>x.classList.toggle("on",x===b));render()});
 ["#wsSale","#wsOn","#wsSort"].forEach(s=>$(s).onchange=render);
 $("#wsSearch").onclick=()=>document.querySelector("#siteSearchBtn")?.click();
-$("#catalogProducts").onclick=e=>{const h=e.target.closest(".ws-heart");if(!h)return;const id=h.dataset.id,w=rd("object_wishlist").map(String);localStorage.setItem("object_wishlist",JSON.stringify(w.includes(id)?w.filter(x=>x!==id):[...w,id]));render()};
+$("#catalogProducts").onclick=e=>{const h=e.target.closest(".ws-heart");if(!h)return;const id=h.dataset.id,w=rd("object_wishlist").map(String);const on0=w.includes(id);localStorage.setItem("object_wishlist",JSON.stringify(on0?w.filter(x=>x!==id):[...w,id]));bumpWish(id,on0?-1:1);render()};
 onSnapshot(collection(db,"shoppingmall_products"),s=>{all=s.docs.map(d=>({...d.data(),id:d.id}));render()});
 }

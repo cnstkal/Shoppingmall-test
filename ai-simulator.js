@@ -1,3 +1,4 @@
+import {bumpWish} from "./wishcount.js";
 import { db } from "./firebase.js";
 import { collection, getDocs, getDoc, addDoc, updateDoc, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -455,7 +456,7 @@ async function visit(){
  const c=await getCustomer();state.stats.visits++;state.dailyCount++;
  const rare=state.products.filter(p=>p.rarity==="rare"&&Number(p.stock)>0);if(rare.length&&(!state.fever||Date.now()>=state.fever.until)&&chance(0.01)){const f=pick(rare);state.fever={id:String(f.id),until:Date.now()+6*3600000};log("🔥 "+f.name+" 수집 열풍!");}
  if(chance(0.03)&&c.interests?.length&&CATS.some(x=>!c.interests.includes(x))){const add=pick(CATS.filter(x=>!c.interests.includes(x))),drop=pick(c.interests),aff=Object.fromEntries(Object.entries(c.affinity||{}).map(([k,v])=>[k,v*0.8]));await saveProfile(c,{interests:[...c.interests.filter(x=>x!==drop),add],affinity:aff});log("🔄 "+c.name+" 관심 변화: "+drop+" → "+add);}
- const p=chooseProduct(c);await saveProfile(c,{lastVisit:now(),visits:(c.visits||0)+1});
+ const p=chooseProduct(c);if(p&&!simTime&&chance(0.2))bumpWish(p.id,1);await saveProfile(c,{lastVisit:now(),visits:(c.visits||0)+1});
  if(c.collector&&!c.series&&p?.genre){c.series=p.genre;await saveProfile(c,{series:p.genre});}
  if(chance(0.004)){const old=state.products.filter(x=>Number(x.sold||0)<=2&&Number(x.stock)>0);if(old.length){const f=pick(old);state.fever={id:String(f.id),until:Date.now()+12*3600000};log("📈 "+f.name+" 역주행!");}}
  if(!state.niche||chance(0.01)){const low=state.products.filter(x=>Number(x.sold||0)<=3&&Number(x.stock)>0);if(low.length){state.niche=pick(low);log("💎 숨은 명품 발견 · "+state.niche.name);}}
