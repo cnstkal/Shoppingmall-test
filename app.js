@@ -374,14 +374,19 @@ function negoOpen(id){
  d.innerHTML='<div style="padding:14px 16px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="font-size:16px">'+esc(r.supplier||"공급처")+'</b><div style="font-size:12px;color:#777">'+esc(r.productName)+' · 현재가 '+money(cost)+'</div></div><button type="button" data-nclose style="border:0;background:none;font-size:20px">✕</button></div>'
  +'<div style="padding:10px 16px;border-bottom:1px solid #eee;font-size:13px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>호감도 '+n.rel+' · 거래 '+n.deals+'회</span><span>제안 기회 '+"●".repeat(n.left)+"○".repeat(Math.max(0,NEGO_TRIES-n.left))+'</span></div><div style="height:6px;background:#eee;border-radius:4px;overflow:hidden"><div style="width:'+n.rel+'%;height:100%;background:#f06595"></div></div></div>'
  +'<div id="negoLog" style="flex:1;overflow:auto;padding:12px 14px;background:#b2c7da">'+log.map(bubble).join("")+(n.pending?'<p style="text-align:center;font-size:12px;color:#17182b;margin:10px 0">제안 대기 중 · "좋아요" 또는 "싫어요"로 답해 주세요</p>':'')+'</div>'
- +'<div style="padding:10px;border-top:1px solid #eee"><div style="display:flex;gap:8px;align-items:center"><select id="negoChoice" '+(n.cool&&!n.pending?'disabled':'')+' style="flex:1;min-width:0;margin:0;border:1px solid #ccd0df;border-radius:18px;padding:13px;background:#fff;font-size:14px"><option value="">답변을 선택해 주세요</option>'
- +(n.pending?'<option value="좋아요">좋아요, 수락할게요</option><option value="싫어요">아니요, 거절할게요</option>':'<option value="5%">가격 5% 인하 요청</option><option value="10%">가격 10% 인하 요청</option><option value="15%">가격 15% 인하 요청</option><option value="'+Math.max(0,Math.round(cost))+'원">현재 제시가 '+money(cost)+'로 거래</option><option value="재고 더 주세요">덤 재고 요청</option><option value="독점">독점 거래 요청</option><option value="안녕하세요">가볍게 인사하기</option>')
- +'</select><button type="button" class="dark-button" data-nsend style="width:auto;padding:0 18px;border-radius:20px" '+(n.cool&&!n.pending?'disabled':'')+'>보내기</button></div>'
+ +'<div style="padding:12px;border-top:1px solid #eee;max-height:42vh;overflow:auto"><div style="font-size:13px;font-weight:800;margin-bottom:8px">'+(n.pending?'답변을 선택해 주세요':'원하는 답변을 눌러 주세요')+'</div>'
+ +(n.pending?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="small-btn" data-nchoice="좋아요">좋아요 · 수락</button><button type="button" class="small-btn" data-nchoice="싫어요">싫어요 · 거절</button></div>':'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+ +'<button type="button" class="small-btn" data-nchoice="5%">가격 5% 인하</button><button type="button" class="small-btn" data-nchoice="10%">가격 10% 인하</button><button type="button" class="small-btn" data-nchoice="15%">가격 15% 인하</button><button type="button" class="small-btn" data-nchoice="'+Math.max(0,Math.round(cost))+'원">현재가로 거래</button><button type="button" class="small-btn" data-nchoice="재고 더 주세요">덤 재고 요청</button><button type="button" class="small-btn" data-nchoice="독점">독점 거래 요청</button><button type="button" class="small-btn" data-nchoice="안녕하세요">가볍게 인사하기</button></div>'
+ +'<div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px;align-items:center"><input id="negoCustomPrice" type="number" min="1" step="1" inputmode="numeric" placeholder="직접 제시할 가격 (원)" style="margin:0;min-width:0"><button type="button" class="dark-button" data-ncustom style="width:auto;padding:0 18px">제시하기</button></div>')
  +(deal?'<button type="button" class="dark-button" data-norder style="width:100%;margin-top:8px">합의가 '+money(deal.price)+'로 주문하기'+(deal.bonus?' (덤 '+deal.bonus+'개)':'')+(deal.min>1?' · '+deal.min+'개 이상':'')+'</button>':'')
  +(n.cool&&!n.pending?'<p style="font-size:12px;color:#777;text-align:center;margin:8px 0 0">협상 재개: '+new Date(n.resetAt).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'</p>':'')+'</div>';
- const lg=d.querySelector("#negoLog");lg.scrollTop=lg.scrollHeight;const choice=d.querySelector("#negoChoice");
- const send=()=>{const v=choice.value;if(v)negoSend(r,v);else toast("답변을 먼저 선택해 주세요.")};
- d.onclick=e=>{if(e.target.closest("[data-nclose]"))return d.close();if(e.target.closest("[data-nsend]"))return send();if(e.target.closest("[data-norder]")){d.close();buyStock(r.id)}};
+ const lg=d.querySelector("#negoLog");lg.scrollTop=lg.scrollHeight;
+ d.onclick=e=>{
+  if(e.target.closest("[data-nclose]"))return d.close();
+  const choice=e.target.closest("[data-nchoice]");if(choice){if(choice.disabled)return;return negoSend(r,choice.dataset.nchoice)}
+  if(e.target.closest("[data-ncustom]")){const input=d.querySelector("#negoCustomPrice"),price=Math.round(Number(input?.value));if(!(price>0))return toast("제시할 가격을 원 단위로 입력해 주세요.");return negoSend(r,price+"원")}
+  if(e.target.closest("[data-norder]")){d.close();buyStock(r.id)}
+ };
  if(!d.open)d.showModal();
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-nego]");if(b)negoOpen(b.dataset.nego)});
