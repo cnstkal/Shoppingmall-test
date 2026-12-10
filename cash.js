@@ -39,7 +39,7 @@ async function load(force) {
       monthlyDue: Number(s.monthlyDue) > 0 ? Number(s.monthlyDue) : 100000,
       loanStartedAt: Number(s.loanStartedAt) || now,
       loanConfigured: true,
-      lastAccrual: Number(s.lastAccrual) || now
+      lastAccrual: Number(s.rate) > 0 ? (Number(s.lastAccrual) || now) : now
     };
     await updateDoc(SETREF, patch);
     s = { ...s, ...patch };
