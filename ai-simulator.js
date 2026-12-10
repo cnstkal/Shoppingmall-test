@@ -378,9 +378,13 @@ async function catchUp(){
  state.clock=Date.now();
  if(count)log("🕘 닫혀 있던 동안 방문 "+count+"명 반영");
 }
-// AI 가상 고객의 1:1 고객센터 문의 생성 (방문당 4% 확률)
+// 하루 문의 제한 상태
+let supportToday={key:"",n:0};
+// AI 가상 고객의 1:1 고객센터 문의 생성 (방문당 1%, 하루 최대 1건)
 async function postSupportInquiry(){
- if(!state.customers.length||!chance(0.04))return;
+ const dk=localDayKey(Date.now());
+ if(supportToday.key!==dk)supportToday={key:dk,n:0};
+ if(supportToday.n>=1||!state.customers.length||!chance(0.01))return;
  const c=pick(state.customers);
  const cat=pick(["제품 요청","추천 요청"]);
  const prompt=[
@@ -398,6 +402,7 @@ async function postSupportInquiry(){
  const inquiryText=String(out.text||"").trim().slice(0,300);
  if(!inquiryText)return;
  await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:cat,title:String(out.title||cat).slice(0,30),name:c.name,text:inquiryText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true,aiCustomerId:c.id});
+ supportToday.n++;
  state.stats.questions++;
  await recordActivity(c,"question",{text:inquiryText});
  log("📩 "+c.name+" · "+cat);
