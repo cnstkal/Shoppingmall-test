@@ -599,7 +599,20 @@ async function advanceShipping(){
   throw error;
  }
 }
-async function reputationTick(){const snap=await getDocs(collection(db,"shoppingmall_reviews"));let rep=Number(localStorage.getItem("shoppingmall_reputation")||0);const now=Date.now();for(const d of snap.docs){const r=d.data();if(!r.aiCustomerId||r.repCounted)continue;if(r.status==="답변 완료"){rep+=2;await updateDoc(doc(db,"shoppingmall_reviews",d.id),{repCounted:true});log("📣 응대 좋다는 입소문 · 평판 +2");}else if(now-Number(r.createdAt||0)>3*86400000){rep-=2;await updateDoc(doc(db,"shoppingmall_reviews",d.id),{repCounted:true});log("📣 미답변 불만 입소문 · 평판 -2");}}localStorage.setItem("shoppingmall_reputation",String(Math.max(-20,Math.min(20,rep))));}
+async function reputationTick(){
+ const snap=await getDocs(collection(db,"shoppingmall_reviews"));let rep=Number(localStorage.getItem("shoppingmall_reputation")||0);const now=Date.now();
+ for(const d of snap.docs){const r=d.data();if(!r.aiCustomerId||r.repCounted)continue;
+  if(r.status==="답변 완료"){
+   let score=2,verdict=null;
+   try{const out=await callGemini('너는 굿즈 쇼핑몰의 AI 고객이야. 네가 보낸 글과 운영자의 답변을 읽고 답변에 대한 만족도를 판정해.\n반드시 JSON 객체 하나만 반환: {"score":-2~2 정수,"mood":"만족 또는 보통 또는 불만","reason":"한 문장 40자 이내"}\n구체적이고 친절한 답변이면 +1~+2, 성의 없거나 틀린 답변이면 -1~-2.\n[내 글] '+r.text+'\n[운영자 답변] '+(r.reply||"(내용 없음)"),{temperature:0.3,maxOutputTokens:120});
+    verdict={mood:String(out.mood||"").slice(0,10),reason:String(out.reason||"").slice(0,60)};score=Math.max(-2,Math.min(2,Math.round(Number(out.score)||0)));}
+   catch(e){log("답변 판정 실패 · 기본 반영");verdict={mood:"판정 실패",reason:""};}
+   rep+=score;verdict.score=score;
+   await updateDoc(doc(db,"shoppingmall_reviews",d.id),{repCounted:true,aiVerdict:verdict});
+   log("📣 AI 고객 판정 · "+verdict.mood+" "+(score>0?"+":"")+score+(verdict.reason?" · "+verdict.reason:""));
+  }else if(now-Number(r.createdAt||0)>3*86400000){rep-=2;await updateDoc(doc(db,"shoppingmall_reviews",d.id),{repCounted:true});log("📣 미답변 불만 입소문 · 평판 -2");}
+ }
+ localStorage.setItem("shoppingmall_reputation",String(Math.max(-20,Math.min(20,rep))));}
 async function tick(){
  if(!state.running)return;
  ensureRealDay();
