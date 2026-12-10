@@ -378,9 +378,41 @@ async function catchUp(){
  state.clock=Date.now();
  if(count)log("🕘 닫혀 있던 동안 방문 "+count+"명 반영");
 }
+// 가상 주문 배송 상태 자동 진행 (AI 호출 없음, 5분마다 Firestore 확인)
+async function advanceShipping(){
+ const CHECK_KEY="shoppingmall_ai_shipping_checked_at";
+ const nowMs=Date.now(),last=Number(localStorage.getItem(CHECK_KEY)||0);
+ if(nowMs-last<5*60*1000)return;
+ // 중복 실행 방지를 위해 읽기 전에 확인 시각을 기록
+ localStorage.setItem(CHECK_KEY,String(nowMs));
+ try{
+  const snap=await getDocs(collection(db,"shoppingmall_orders"));
+  for(const orderDoc of snap.docs){
+   const order=orderDoc.data();
+   if(order.simulated!==true)continue;
+   const status=String(order.status||"");
+   const next=status==="결제 완료"?"상품 준비 중":status==="상품 준비 중"?"배송 중":status==="배송 중"?"배송 완료":null;
+   if(!next)continue;
+   const rawAt=order.statusAt??order.createdAt;
+   const baseAt=typeof rawAt==="number"?rawAt:
+    rawAt&&typeof rawAt.toMillis==="function"?rawAt.toMillis():
+    rawAt&&typeof rawAt.seconds==="number"?rawAt.seconds*1000:0;
+   if(!baseAt)continue;
+   const required=status==="결제 완료"?30*60*1000:status==="상품 준비 중"?2*60*60*1000:24*60*60*1000;
+   if(nowMs-baseAt<required)continue;
+   await updateDoc(doc(db,"shoppingmall_orders",orderDoc.id),{status:next,statusAt:nowMs,updatedAt:nowMs});
+   console.info("AI 시뮬레이션 배송 상태 변경:",orderDoc.id,status,"→",next);
+  }
+ }catch(error){
+  // 실패하면 다음 틱에서 재시도할 수 있도록 체크 시각 복구
+  localStorage.removeItem(CHECK_KEY);
+  throw error;
+ }
+}
 async function tick(){
  if(!state.running)return;
  ensureRealDay();
+ try{await advanceShipping();}catch(e){console.warn("배송 처리 실패",e);}
  try{await visit();await postShippedReviews();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
  clearTimeout(state.timer);
  state.nextVisitAt=Date.now()+nextDelay();
