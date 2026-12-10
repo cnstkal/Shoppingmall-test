@@ -59,7 +59,8 @@ const personas = [
   {type:"새벽 쇼핑형",job:"교대 근무자",budget:50000,patience:0.45,impulse:0.6,price:0.5,interests:["패션잡화","가챠"]},
   {type:"대량 구매형",job:"소품샵 운영자",budget:250000,patience:0.75,impulse:0.55,price:0.35,interests:["문구","생활소품","패션잡화"]},
   {type:"품절 대기 고객",job:"직장인",budget:60000,patience:0.7,impulse:0.5,price:0.5,interests:["키링","가챠","문구"],waitlist:true},
-  {type:"변덕쟁이",job:"대학생",budget:40000,patience:0.5,impulse:0.6,price:0.5,interests:["키링","가챠"],alt:["생활소품","패션잡화"]}
+  {type:"변덕쟁이",job:"대학생",budget:40000,patience:0.5,impulse:0.6,price:0.5,interests:["키링","가챠"],alt:["생활소품","패션잡화"]},
+  {type:"수집광",job:"대학원생",budget:70000,patience:0.8,impulse:0.6,price:0.4,interests:["키링","가챠","문구"],collector:true,waitlist:true}
 ];
 const SPEECH=[
  {id:"polite",desc:"정중한 존댓말(~합니다, ~드립니다)",q:["배송은 보통 며칠 정도 소요되는지 문의드립니다.","실물 색상이 사진과 동일한지 확인 부탁드립니다.","재입고 예정이 있는지 알려주시면 감사하겠습니다."],r:["포장 상태가 깔끔했고 만족스럽게 사용하고 있습니다.","상품 품질이 기대 이상이어서 재구매 의사가 있습니다.","배송도 빠르고 구성이 좋았습니다. 감사합니다."]},
@@ -180,7 +181,7 @@ function activityMessage(a){
 }
 function createPersona(){
  const p=pick(personas),name=pick(surnames)+pick(given);
- return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,speech:pick(SPEECH).id,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:Date.now(),lastVisit:0,waitlist:!!p.waitlist,alt:p.alt||[],drifted:false,simulated:true};
+ return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,speech:pick(SPEECH).id,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:Date.now(),lastVisit:0,waitlist:!!p.waitlist,alt:p.alt||[],collector:!!p.collector,series:"",drifted:false,simulated:true};
 }
 async function maybeDrift(c){
   if(!c.alt?.length||c.drifted||(c.visits||0)<3||!chance(0.3))return;
@@ -230,6 +231,7 @@ function pickSituation(){let r=Math.random()*TOTAL_SIT;for(const x of SITUATIONS
 function reviewBoost(p){const rs=(state.reviewCache||[]).filter(r=>String(r.productId)===String(p.id)&&r.type==="review");if(!rs.length)return 0;const avg=rs.reduce((s,r)=>s+Number(r.rating||0),0)/rs.length,detail=rs.filter(r=>String(r.text||"").length>=40).length;return Math.max(-0.15,Math.min(0.15,(avg-3)*0.05+Math.min(detail,3)*0.03));}
 function repBoost(){return Math.max(-0.1,Math.min(0.1,Number(localStorage.getItem("shoppingmall_reputation")||0)*0.005));}
 function feverBoost(p){return state.fever&&state.fever.id===String(p.id)&&Date.now()<state.fever.until?0.15:0;}
+function trendBoost(c,p){let b=0;const ints=c.interests||[];if(state.niche&&String(state.niche.id)===String(p.id)&&ints.includes(p.category))b+=0.2;if(state.contagion&&Date.now()<state.contagion.until&&p.category===state.contagion.cat&&ints.includes(p.category))b+=0.08;if(c.collector&&c.series&&p.genre===c.series)b+=0.1;return b;}
 function localDecision(customer,product,sit={}){
  const ratio=price(product)/Math.max(1,Number(customer.budget)||30000);
  let buy=0.03+Number(customer.impulse||0.4)*0.14+(state.weather.effect||0)*0.3;
@@ -237,7 +239,7 @@ function localDecision(customer,product,sit={}){
  const cat=catOfProduct(product);if(affinityOf(customer,cat)>=3)buy+=0.03;if((customer.memory||[]).slice(-5).some(m=>/실패|지연/.test(m)))buy-=0.03;
  if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*(1-TIER_BENEFIT[tierOf(customer)].price)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
- buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)+reviewBoost(product)+repBoost()+feverBoost(product)));
+ buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)+reviewBoost(product)+repBoost()+feverBoost(product)+trendBoost(customer,product)));
  const vm=viralMult(product);if(vm>1)buy=Math.min(0.85,buy*vm);
  if(flashFor(product))buy=Math.min(0.9,buy+0.25);
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
@@ -335,7 +337,7 @@ async function createOrder(c,p,decision){
  const failed=decision.action==="payment_failed"||chance(.025);
  const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:fl?Number(fl.price):price(p),qty,optionText:"기본",variantKey:"",image:p.image||"",kind:"goods"}],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*TIER_BENEFIT[tierOf(c)].point),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":"결제 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date(now()).toLocaleString("ko-KR"),createdAt:now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,customerTier:tierOf(c),cancelRequested:!failed&&chance(.035)};
  const ref=await addDoc(collection(db,"shoppingmall_orders"),order);
- if(!failed){await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;
+ if(!failed){state.contagion={cat:p.category,until:Date.now()+3*3600000};await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;
  const tierBefore=tierOf(c),earned=Math.floor(total*TIER_BENEFIT[tierBefore].point),prev=monthSpentOf(c);
  c.monthKey=monthKey(now());c.monthSpent=prev+total;c.points=(c.points||0)+earned;
  if(mine){await updateDoc(doc(db,"shoppingmall_coupons",mine.id),{active:false,usedAt:now()});mine.active=false;}
@@ -420,15 +422,21 @@ async function fulfillRestocks(){
   }
 }
 
+async function substituteBuy(c){if(!c.waitlist)return false;const out=state.products.find(p=>Number(p.stock)<=0&&(c.interests||[]).includes(p.category));if(!out||!chance(0.35))return false;const alt=state.products.filter(x=>Number(x.stock)>0&&x.category===out.category&&String(x.id)!==String(out.id));if(!alt.length)return false;const p=pick(alt);log("🔄 "+c.name+" · "+out.name+" 품절 → "+p.name+" 대체 구매");await createOrder(c,p,{action:"purchase",quantity:1});return true;}
+
 async function visit(){
  if(!simTime)await refreshPopularity();
  const c=await getCustomer();state.stats.visits++;state.dailyCount++;
  const rare=state.products.filter(p=>p.rarity==="rare"&&Number(p.stock)>0);if(rare.length&&(!state.fever||Date.now()>=state.fever.until)&&chance(0.01)){const f=pick(rare);state.fever={id:String(f.id),until:Date.now()+6*3600000};log("🔥 "+f.name+" 수집 열풍!");}
  if(chance(0.03)&&c.interests?.length&&CATS.some(x=>!c.interests.includes(x))){const add=pick(CATS.filter(x=>!c.interests.includes(x))),drop=pick(c.interests),aff=Object.fromEntries(Object.entries(c.affinity||{}).map(([k,v])=>[k,v*0.8]));await saveProfile(c,{interests:[...c.interests.filter(x=>x!==drop),add],affinity:aff});log("🔄 "+c.name+" 관심 변화: "+drop+" → "+add);}
  const p=chooseProduct(c);await saveProfile(c,{lastVisit:now(),visits:(c.visits||0)+1});
+ if(c.collector&&!c.series&&p?.genre){c.series=p.genre;await saveProfile(c,{series:p.genre});}
+ if(chance(0.004)){const old=state.products.filter(x=>Number(x.sold||0)<=2&&Number(x.stock)>0);if(old.length){const f=pick(old);state.fever={id:String(f.id),until:Date.now()+12*3600000};log("📈 "+f.name+" 역주행!");}}
+ if(!state.niche||chance(0.01)){const low=state.products.filter(x=>Number(x.sold||0)<=3&&Number(x.stock)>0);if(low.length){state.niche=pick(low);log("💎 숨은 명품 발견 · "+state.niche.name);}}
  await recordActivity(c,"visit",{returning:!!c.isReturning});
  log((c.isReturning?"↩ ":"👤 ")+c.name+" ("+c.age+"세 "+c.job+" · "+c.type+") 방문");
  if(c.waitlist&&await joinWaitlist(c))return;
+ if(await substituteBuy(c))return;
  if(!p){state.stats.abandoned++;log(c.name+" · 둘러볼 상품이 없어 이탈");return;}
  const recent=[...(c.recentProductIds||[]),String(p.id)].slice(-12);await saveProfile(c,{recentProductIds:recent});
  const sit=pickSituation();
