@@ -589,19 +589,15 @@ async function advanceShipping(){
   const snap=await getDocs(collection(db,"shoppingmall_orders"));
   for(const orderDoc of snap.docs){
    const order=orderDoc.data();
-   if(order.simulated!==true)continue;
-   const status=String(order.status||"");
-   const next=status==="결제 완료"?"상품 준비 중":status==="상품 준비 중"?"배송 중":status==="배송 중"?"배송 완료":null;
-   if(!next)continue;
-   const rawAt=order.statusAt??order.createdAt;
-   const baseAt=typeof rawAt==="number"?rawAt:
+   if(order.simulated!==true||order.status==="배송 완료")continue;
+   if(!["결제 완료","상품 준비 중","배송 중"].includes(String(order.status||"")))continue;
+   const rawAt=order.createdAt;
+   const createdAt=typeof rawAt==="number"?rawAt:
     rawAt&&typeof rawAt.toMillis==="function"?rawAt.toMillis():
     rawAt&&typeof rawAt.seconds==="number"?rawAt.seconds*1000:0;
-   if(!baseAt)continue;
-   const required=5*1000;
-   if(nowMs-baseAt<required)continue;
-   await updateDoc(doc(db,"shoppingmall_orders",orderDoc.id),{status:next,statusAt:nowMs,updatedAt:nowMs});
-   console.info("AI 시뮬레이션 배송 상태 변경:",orderDoc.id,status,"→",next);
+   if(!createdAt||nowMs-createdAt<20*1000)continue;
+   await updateDoc(doc(db,"shoppingmall_orders",orderDoc.id),{status:"배송 완료",statusAt:nowMs,updatedAt:nowMs});
+   console.info("AI 시뮬레이션 배송 완료:",orderDoc.id);
   }
  }catch(error){
   localStorage.removeItem(CHECK_KEY);
