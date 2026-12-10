@@ -6,7 +6,7 @@ let g=[];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function save(){const t=g.filter(x=>x.n.trim()&&x.v.length);
 ta.value=t.map(x=>x.n.trim()+":"+x.v.map(y=>y.v).join(",")).join("\n");
-vs.value=t.map(x=>{const a=x.v.filter(y=>y.s!=="").map(y=>y.v+"="+y.s);return a.length?x.n.trim()+":"+a.join(","):""}).filter(Boolean).join("\n")}
+vs.value=t.map(x=>{const a=x.v.filter(y=>y.s!=="").map(y=>y.v+"="+y.s);return a.length?x.n.trim()+":"+a.join(","):""}).filter(Boolean).join("\n");vs.dispatchEvent(new Event("input",{bubbles:true}))}
 function draw(){box.innerHTML=g.map((x,i)=>'<div class="oe-g" data-i="'+i+'"><div class="oe-h"><input class="oe-n" placeholder="옵션명 (예: 색상)" value="'+esc(x.n)+'"><button type="button" data-rg>삭제</button></div><div class="oe-v">'+x.v.map((y,j)=>'<span class="oe-c" data-j="'+j+'"><b>'+esc(y.v)+'</b><input type="number" min="0" inputmode="numeric" placeholder="재고" value="'+esc(y.s)+'"><button type="button" data-rv>×</button></span>').join("")+'</div><input class="oe-a" placeholder="값 입력 후 Enter (쉼표로 여러 개)"></div>').join("")+'<button type="button" class="oe-add">＋ 옵션 추가</button><p class="pm-hint">재고는 비워두면 상품 전체 재고를 사용해요.</p>'}
 function addVals(el){const i=el.closest(".oe-g").dataset.i,a=el.value.split(",").map(x=>x.trim()).filter(Boolean);if(!a.length)return;
 a.forEach(v=>{if(!g[i].v.some(y=>y.v===v))g[i].v.push({v,s:""})});save();draw();box.querySelector('.oe-g[data-i="'+i+'"] .oe-a').focus()}
