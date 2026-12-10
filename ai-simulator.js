@@ -378,6 +378,30 @@ async function catchUp(){
  state.clock=Date.now();
  if(count)log("🕘 닫혀 있던 동안 방문 "+count+"명 반영");
 }
+// AI 가상 고객의 1:1 고객센터 문의 생성 (방문당 4% 확률)
+async function postSupportInquiry(){
+ if(!state.customers.length||!chance(0.04))return;
+ const c=pick(state.customers);
+ const cat=pick(["제품 요청","추천 요청"]);
+ const prompt=[
+  "너는 온라인 굿즈 쇼핑몰 고객이야. 고객센터에 1:1 문의를 하나 써.",
+  "반드시 JSON 객체 하나만 반환해. 다른 설명은 쓰지 마.",
+  '형식: {"title":"제목 20자 이내","text":"내용 1~2문장 80자 이내"}',
+  "문의 유형: "+cat+". "+(cat==="제품 요청"?"갖고 싶은 상품 종류를 구체적으로 요청해.":"내 취향에 맞는 상품 종류를 추천해 달라고 해."),
+  "특정 작품명, 캐릭터명, 브랜드명은 쓰지 마. 장르나 분위기 수준으로만 말해. 예: 귀여운 동물 캐릭터 키링, 레트로 감성 문구류.",
+  "고객 말투: "+speechOf(c).desc,
+  "고객 관심 분류: "+(c.interests||[]).join(", ")+" / 직업: "+c.job
+ ].join("\n");
+ let out;
+ try{out=await callGemini(prompt,{temperature:0.9,maxOutputTokens:150});}
+ catch(e){log("문의 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
+ const inquiryText=String(out.text||"").trim().slice(0,300);
+ if(!inquiryText)return;
+ await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:cat,title:String(out.title||cat).slice(0,30),name:c.name,text:inquiryText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true,aiCustomerId:c.id});
+ state.stats.questions++;
+ await recordActivity(c,"question",{text:inquiryText});
+ log("📩 "+c.name+" · "+cat);
+}
 // 가상 주문 배송 상태 자동 진행 (AI 호출 없음, 5분마다 Firestore 확인)
 async function advanceShipping(){
  const CHECK_KEY="shoppingmall_ai_shipping_checked_at";
@@ -413,7 +437,9 @@ async function tick(){
  if(!state.running)return;
  ensureRealDay();
  try{await advanceShipping();}catch(e){console.warn("배송 처리 실패",e);}
- try{await visit();await postShippedReviews();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
+ try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
+ try{await postSupportInquiry();}catch(e){console.warn("문의 처리 실패",e);}
+ try{await postShippedReviews();}catch(e){console.warn("후기 처리 실패",e);}
  clearTimeout(state.timer);
  state.nextVisitAt=Date.now()+nextDelay();
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
