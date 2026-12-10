@@ -53,10 +53,40 @@ async function bootProcurementAutomation(){
   try{await ensureProcurement();await runProcurementMarket();if(!procurementTimer)procurementTimer=setInterval(async()=>{try{const changed=await runProcurementMarket();if(changed&&view==="procurement"&&$("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();}catch(err){console.error("Procurement automation:",err)}},30000);}
   catch(err){console.error("Procurement automation init:",err)}finally{procurementBooting=false;}
 }
+// 쿠지·가챠는 라인업에서 수량을 정하므로 매입 대상에서 제외
+function buyButton(r){
+ const p=products.find(x=>String(x.id)===String(r.productId));
+ if(p&&(p.type==="kuji"||p.type==="gacha"||p.category==="가챠"))return '<small>상품 수정에서 수량 변경</small>';
+ const ok=(r.status==="available"||r.status==="limited")&&Number(r.availableQty)>=Number(r.minOrder||1);
+ return '<button type="button" class="small-btn" data-buy="'+esc(r.id)+'"'+(ok?'':' disabled')+'>'+(ok?'매입하기':'매입 불가')+'</button>';
+}
+let buying=false;
+async function buyStock(id){
+ const r=procurementRows.find(x=>x.id===id),p=r&&products.find(x=>String(x.id)===String(r.productId));if(!p||buying)return;
+ const min=Number(r.minOrder||1),max=Number(r.availableQty||0),price=Number(r.currentCost||0);
+ let variant="";const keys=(p.options||[]).length===1?p.options[0].values.map(v=>p.options[0].name+":"+v).filter(k=>Object.prototype.hasOwnProperty.call(p.variantStock||{},k)):Object.keys(p.variantStock||{});
+ if(keys.length){const n=prompt("어느 옵션을 매입할까? 번호를 입력해\n"+keys.map((k,i)=>(i+1)+". "+k+" (재고 "+p.variantStock[k]+")").join("\n"),"1");if(n===null)return;variant=keys[Number(n)-1];if(!variant)return alert("옵션 번호를 확인해 줘.");}
+ const input=prompt(p.name+"\n개당 "+money(price)+" · "+min+"~"+max+"개\n몇 개 매입할까?",String(min));if(input===null)return;
+ const qty=Number(input);if(!Number.isInteger(qty)||qty<min||qty>max)return alert(min+"개부터 "+max+"개까지 숫자로 입력해 줘.");
+ if(!confirm(qty+"개를 "+money(price*qty)+"에 매입할까?"))return;
+ buying=true;
+ try{
+  const have=Math.max(0,Number(p.stock)||0),old=Number(p.cost)||price;
+  const changes={stock:have+qty,cost:Math.round((old*have+price*qty)/(have+qty))};
+  if(variant)changes.variantStock={...p.variantStock,[variant]:Number(p.variantStock[variant]||0)+qty};
+  await updateDoc(doc(db,COL.products,String(p.id)),changes);
+  const entry={at:Date.now(),event:"매입 "+qty+"개 ("+money(price*qty)+")",currentCost:price};
+  const patch={availableQty:max-qty,lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
+  await updateDoc(doc(db,PROC_COL,r.id),patch);Object.assign(r,patch);
+  if($("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();
+  toast("매입했어. 재고 "+changes.stock+"개");
+ }catch(err){alert("매입 실패: "+err.message)}finally{buying=false}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(b)buyStock(b.dataset.buy)});
 function procurementPanel(){
  const rows=[...procurementRows].sort((a,b)=>String(a.productName).localeCompare(String(b.productName),"ko"));
  const count=s=>rows.filter(x=>x.status===s).length;
- return '<div class="stat-grid"><div class="stat-card"><span>관리 상품</span><strong>'+rows.length+'개</strong></div><div class="stat-card"><span>매입 가능</span><strong>'+count("available")+'개</strong></div><div class="stat-card"><span>공급 부족·품절</span><strong>'+(count("limited")+count("unavailable"))+'개</strong></div><div class="stat-card"><span>단종</span><strong>'+count("discontinued")+'개</strong></div></div><div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>매입 시장</h3><p class="pm-hint">등록된 상품을 기준으로 공급 상황과 매입 단가가 변동돼. 판매 가격과 기존 상품 원가는 자동 변경하지 않아.</p></div><span class="pm-hint">시장 상황은 자동으로 랜덤 변동돼</span></div><div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>상품</th><th>기준 원가</th><th>현재 매입가</th><th>공급 상태</th><th>매입 가능 수량</th><th>최소 발주</th><th>최근 상황</th></tr></thead><tbody>'+rows.map(r=>{const base=Number(r.baseCost||0),cur=Number(r.currentCost||0),delta=base?Math.round((cur/base-1)*100):0;return '<tr><td><b>'+esc(r.productName)+'</b></td><td>'+money(base)+'</td><td><b>'+money(cur)+'</b>'+(base?'<small style="display:block;color:'+(delta>0?'#c44':delta<0?'#16834a':'#777')+'">'+(delta>0?'+':'')+delta+'%</small>':'')+'</td><td>'+esc(procStatusLabel[r.status]||"매입 가능")+'</td><td>'+Number(r.availableQty||0)+'개</td><td>'+Number(r.minOrder||1)+'개</td><td>'+esc(r.lastEvent||"-")+'</td></tr>'}).join("")+'</tbody></table></div></div><div class="panel"><h3>최근 매입 시장 소식</h3>'+rows.flatMap(r=>(r.history||[]).slice(0,2).map(h=>({name:r.productName,...h}))).sort((a,b)=>b.at-a.at).slice(0,12).map(h=>'<div style="padding:10px 0;border-bottom:1px solid var(--line,#eee)"><b>'+esc(h.name)+'</b> · '+esc(h.event)+' <small>'+new Date(h.at).toLocaleString("ko-KR")+'</small></div>').join("")||'<p class="empty-state">아직 시장 변동 기록이 없어.</p>'+'</div>';
+ return '<div class="stat-grid"><div class="stat-card"><span>관리 상품</span><strong>'+rows.length+'개</strong></div><div class="stat-card"><span>매입 가능</span><strong>'+count("available")+'개</strong></div><div class="stat-card"><span>공급 부족·품절</span><strong>'+(count("limited")+count("unavailable"))+'개</strong></div><div class="stat-card"><span>단종</span><strong>'+count("discontinued")+'개</strong></div></div><div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>매입 시장</h3><p class="pm-hint">등록된 상품을 기준으로 공급 상황과 매입 단가가 변동돼. 판매 가격은 자동 변경하지 않아. 매입하면 재고가 늘고 상품 원가는 평균 매입가로 바뀌어.</p></div><span class="pm-hint">시장 상황은 자동으로 랜덤 변동돼</span></div><div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>상품</th><th>기준 원가</th><th>현재 매입가</th><th>공급 상태</th><th>매입 가능 수량</th><th>최소 발주</th><th>최근 상황</th><th>매입</th></tr></thead><tbody>'+rows.map(r=>{const base=Number(r.baseCost||0),cur=Number(r.currentCost||0),delta=base?Math.round((cur/base-1)*100):0;return '<tr><td><b>'+esc(r.productName)+'</b></td><td>'+money(base)+'</td><td><b>'+money(cur)+'</b>'+(base?'<small style="display:block;color:'+(delta>0?'#c44':delta<0?'#16834a':'#777')+'">'+(delta>0?'+':'')+delta+'%</small>':'')+'</td><td>'+esc(procStatusLabel[r.status]||"매입 가능")+'</td><td>'+Number(r.availableQty||0)+'개</td><td>'+Number(r.minOrder||1)+'개</td><td>'+esc(r.lastEvent||"-")+'</td><td>'+buyButton(r)+'</td></tr>'}).join("")+'</tbody></table></div></div><div class="panel"><h3>최근 매입 시장 소식</h3>'+rows.flatMap(r=>(r.history||[]).slice(0,2).map(h=>({name:r.productName,...h}))).sort((a,b)=>b.at-a.at).slice(0,12).map(h=>'<div style="padding:10px 0;border-bottom:1px solid var(--line,#eee)"><b>'+esc(h.name)+'</b> · '+esc(h.event)+' <small>'+new Date(h.at).toLocaleString("ko-KR")+'</small></div>').join("")||'<p class="empty-state">아직 시장 변동 기록이 없어.</p>'+'</div>';
 }
 const isAdmin=document.body.dataset.page==="admin";
 async function seedProducts(){const s=await getDocs(collection(db,COL.products));if(s.empty)await Promise.all(seed.map(p=>setDoc(doc(db,COL.products,String(p.id)),p)))}
