@@ -20,6 +20,8 @@ let operatingCosts={monthlyServer:0,cardRate:3.3,inboundFreight:0,packaging:0,ou
 let promos=[];
 const PROMO_COL="shoppingmall_promotions",DAY=86400000;
 let procurementRows=[],procurementBusy=false,auctions=[];
+const MATERIALS=[{key:"paper",name:"종이",base:1},{key:"plastic",name:"플라스틱",base:1},{key:"fabric",name:"원단",base:1},{key:"metal",name:"금속",base:1}];
+let materialPrices=read("object_materials",null)||Object.fromEntries(MATERIALS.map(m=>[m.key,{index:1,at:0}]));
 const PROC_COL="shoppingmall_procurement";
 const procStatusLabel={available:"매입 가능",limited:"공급 부족",unavailable:"일시 품절",discontinued:"단종"};
 async function ensureProcurement(){
@@ -33,29 +35,48 @@ async function ensureProcurement(){
 }
 // 공급처 사건: 가격, 공급량, 공급처, 배송, 품질이 함께 흔들림
 const SUPPLIERS=["한빛 도매","바다 물류","그린 팩토리","유니 소싱","달빛 공방"];
+function rollMaterials(){
+  const now=Date.now();
+  for(const m of MATERIALS){
+    const state=materialPrices[m.key]||{index:1,at:0};
+    if(now-Number(state.at||0)<6*3600000)continue;
+    let idx=Number(state.index||1);
+    const shock=Math.random()<0.05?(Math.random()<0.5?1.2:0.85):1;
+    idx=idx*(1+(Math.random()-0.5)*0.06)*shock;
+    materialPrices[m.key]={index:Math.max(0.7,Math.min(1.5,idx)),at:now};
+  }
+  write("object_materials",materialPrices);
+}
+function materialMultiplier(category){
+  const map={"문구":"paper","패션잡화":"fabric","생활소품":"plastic","키링":"metal","가챠":"plastic","쿠지":"plastic"};
+  const key=map[category]||"paper";
+  return Number(materialPrices[key]?.index||1);
+}
 function procurementEvent(row){
   const roll=Math.random(),old=Math.max(0,Number(row.currentCost)||0),base=Math.max(0,Number(row.baseCost)||0),ref=old||base||1000;
+  const prod=products.find(x=>String(x.id)===String(row.productId)),mat=materialMultiplier(prod?.category);
+  const adjRef=Math.round(adjRef*mat);
   const span=(a,b)=>a+Math.random()*(b-a),int=(a,b)=>Math.floor(span(a,b+1));
   let status=row.status||"available",cost=old,event="",qty=Number(row.availableQty??100),minOrder=Number(row.minOrder||1),supplier=row.supplier||"기본 공급처";
   if(status==="discontinued"){
     if(roll<.12){
       const alternatives=SUPPLIERS.filter(x=>x!==supplier);
       supplier=alternatives[int(0,alternatives.length-1)]||SUPPLIERS[int(0,SUPPLIERS.length-1)];
-      cost=Math.max(0,Math.round(ref*span(.75,1.4)));
+      cost=Math.max(0,Math.round(adjRef*span(.75,1.4)));
       status=Math.random()<.78?"available":"limited";
       qty=status==="available"?int(15,100):int(1,12);
       minOrder=int(1,5);
       event="대체 공급처 발견 · "+supplier;
     }else{qty=0;event="대체 공급처 탐색 중";}
   }
-  else if(roll<.2){cost=Math.round(ref*(1+span(.08,.3)));event="매입가 상승";}
-  else if(roll<.34){cost=Math.max(0,Math.round(ref*(1-span(.05,.23))));event="매입가 하락";}
-  else if(roll<.42){cost=Math.round(ref*(1+span(.15,.3)));event="원자재값 급등";}
-  else if(roll<.48){cost=Math.round(ref*.9);qty=int(20,60);minOrder=10;event="시즌 대량 할인";}
+  else if(roll<.2){cost=Math.round(adjRef*(1+span(.08,.3)));event="매입가 상승";}
+  else if(roll<.34){cost=Math.max(0,Math.round(adjRef*(1-span(.05,.23))));event="매입가 하락";}
+  else if(roll<.42){cost=Math.round(adjRef*(1+span(.15,.3)));event="원자재값 급등";}
+  else if(roll<.48){cost=Math.round(adjRef*.9);qty=int(20,60);minOrder=10;event="시즌 대량 할인";}
   else if(roll<.54){status="limited";qty=int(1,12);event="공급 부족";}
   else if(roll<.6){status="unavailable";qty=0;event="공장 가동 중단";}
   else if(roll<.65){status="unavailable";qty=0;event="품질 불량 리콜";}
-  else if(roll<.7){supplier=SUPPLIERS[int(0,SUPPLIERS.length-1)];cost=Math.round(ref*span(.9,1.15));qty=int(30,150);event="공급처 변경 · "+supplier;}
+  else if(roll<.7){supplier=SUPPLIERS[int(0,SUPPLIERS.length-1)];cost=Math.round(adjRef*span(.9,1.15));qty=int(30,150);event="공급처 변경 · "+supplier;}
   else if(roll<.75){qty=Math.floor(qty/2);event="해외 배송 지연";}
   else if(roll<.8){status="discontinued";qty=0;event="공급처 단종";}
   else if(roll<.82){status="unavailable";qty=0;event="물류 대란";}
@@ -65,14 +86,14 @@ function procurementEvent(row){
   else if(roll<.9){minOrder=int(5,20);event="배송 지연으로 취소율 상승";}
   else if(roll<.95){status="available";qty=int(20,200);event="재입고";}
   else if(roll<.97){minOrder=int(5,20);event="대량 매입 조건 변경";}
-  else if(roll<.98){cost=Math.round(ref*.5);status="available";qty=int(30,80);minOrder=1;event="재고 대박 · 오래된 재고 특가 제안";}
+  else if(roll<.98){cost=Math.round(adjRef*.5);status="available";qty=int(30,80);minOrder=1;event="재고 대박 · 오래된 재고 특가 제안";}
   else{status="available";qty=Math.max(qty,100);event="생산량 증산 소식";}
   const entry={at:Date.now(),event,previousCost:old,currentCost:cost,status,availableQty:qty,minOrder,supplier};
   return {...row,supplier,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+(status==="discontinued"?Math.floor(24+Math.random()*24):Math.floor(18+Math.random()*36))*3600000,history:[entry,...(row.history||[])].slice(0,20)};
 }
 async function runProcurementMarket(){
   if(procurementBusy)return false;procurementBusy=true;let changed=false;
-  try{await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const next=procurementEvent(row);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;}}
+  try{rollMaterials();await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const next=procurementEvent(row);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;}}
   if(changed)await ensureProcurement();return changed;}finally{procurementBusy=false;}
 }
 let procurementTimer=null,procurementBooting=false;
