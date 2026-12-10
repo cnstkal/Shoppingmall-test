@@ -15,6 +15,54 @@ async function upload(file) {
   return j.secure_url;
 }
 
+function reviewLineup(t, rowEls, last) {
+  return new Promise(resolve => {
+    const rows = rowEls.map(r => {
+      const v = k => r.querySelector('[data-f="' + k + '"]')?.value ?? "";
+      const file = !!r.querySelector('[data-f="file"]')?.files?.[0];
+      const img = r.querySelector(".pl-pv img")?.getAttribute("src") || v("image");
+      return { name: v("name").trim() || "(이름 없음)", qty: Number(v("quantity")) || 0, weight: Number(v("weight")) || 0, tier: v("tier"), cost: v("cost"), img, file };
+    });
+    const wsum = rows.reduce((s, x) => s + x.weight, 0);
+    const total = rows.reduce((s, x) => s + x.qty, 0);
+    const lastRow = last ? {
+      name: last.querySelector('[data-f="name"]')?.value?.trim() || "(이름 없음)",
+      qty: Number(last.querySelector('[data-f="quantity"]')?.value) || 0,
+      img: last.querySelector(".pl-pv img")?.getAttribute("src") || last.querySelector('[data-f="image"]')?.value || "",
+      file: !!last.querySelector('[data-f="file"]')?.files?.[0]
+    } : null;
+    const item = (x, extra) => '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee">' +
+      (x.img ? '<img src="' + esc(x.img) + '" style="width:48px;height:48px;object-fit:cover;border-radius:8px">' : '<span style="width:48px;height:48px;border-radius:8px;background:#eee;display:inline-block;flex-shrink:0"></span>') +
+      '<div style="flex:1;min-width:0"><b>' + esc(x.name) + '</b>' + (x.file ? ' <small style="color:#c44">(사진 업로드 예정)</small>' : "") +
+      '<div style="font-size:12px;color:#666">' + extra + '</div></div></div>';
+    const d = document.createElement("dialog");
+    d.style.cssText = "width:min(94vw,460px);border:0;border-radius:14px;padding:18px;max-height:88vh;overflow:auto";
+    d.innerHTML = '<h3 style="margin:0 0 6px">' + CFG[t][1] + ' 최종 확인</h3><p class="pm-hint" style="margin:0 0 10px">아래 내용으로 만들어요. 확인 후 최종 만들기를 누르면 저장돼요.</p>' +
+      (lastRow ? '<div class="pm-sub">🏆 라스트원상</div>' + item(lastRow, "수량 " + lastRow.qty + "장") : "") +
+      rows.map(x => item(x, t === "gacha"
+        ? "수량 " + x.qty + "개 · 확률 " + (wsum ? (x.weight / wsum * 100).toFixed(1) : 0) + "%"
+        : x.tier + " · 수량 " + x.qty + "장" + (x.cost !== "" ? " · 원가 " + (Number(x.cost) || 0).toLocaleString("ko-KR") + "원" : ""))).join("") +
+      '<p style="font-weight:800;margin:12px 0">총 ' + total + (t === "kuji" ? "장" : "개") + (lastRow ? " + 라스트원 " + lastRow.qty + "장" : "") + '</p>' +
+      '<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px"><button type="button" class="light-button" data-back>수정하기</button><button type="button" class="dark-button" data-ok>최종 만들기</button></div>';
+    let settled = false;
+    const close = result => {
+      if (settled) return;
+      settled = true;
+      if (d.open) d.close();
+      d.remove();
+      resolve(result);
+    };
+    d.addEventListener("click", e => {
+      if (e.target.closest("[data-ok]")) close(true);
+      else if (e.target.closest("[data-back]")) close(false);
+    });
+    d.addEventListener("cancel", () => close(false));
+    d.addEventListener("close", () => close(false));
+    document.body.append(d);
+    d.showModal();
+  });
+}
+
 const sel = $("#pType"), form = $("#productForm");
 if (sel && form) {
   sel.closest(".pm-sec").insertAdjacentHTML("afterend", '<section class="pm-sec" id="pLineup" hidden></section>');
@@ -93,6 +141,7 @@ if (sel && form) {
     e.preventDefault(); e.stopImmediatePropagation();
     const rowEls = [...box.querySelectorAll("#plRows .pl-row")], last = $("#plLast");
     const btn = e.submitter, label = btn?.textContent;
+    if (!(await reviewLineup(t, rowEls, last))) return;
     const imageCount = rowEls.filter(row => row.querySelector('[data-f="file"]')?.files?.[0]).length + (t === "kuji" && last?.querySelector('[data-f="file"]')?.files?.[0] ? 1 : 0);
     let uploaded = 0;
     if (btn) { btn.disabled = true; btn.textContent = imageCount ? "경품 사진 업로드 준비 중 (0/" + imageCount + ")" : "저장 중..."; }
