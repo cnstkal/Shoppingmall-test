@@ -132,7 +132,7 @@ async function render() {
   const m = document.querySelector("#cashMount"); if (!m) return;
   m.dataset.ok = "1"; m.textContent = "현금 잔액 불러오는 중...";
   try { m.innerHTML = card(await load()); }
-  catch (e) { m.innerHTML = '<div class="panel"><b>현금 잔액을 불러오지 못했어</b><p class="form-note">' + esc(e.message) + "</p></div>"; }
+  catch (e) { console.error("자산 패널 로드 실패",e); m.innerHTML = '<div class="panel"><b>내 자산을 불러오지 못했어</b><p class="form-note">' + esc(e.message) + '</p><button type="button" class="small-btn" id="cashRetry">다시 불러오기</button></div>'; }
 }
 
 async function act(kind) {
