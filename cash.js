@@ -5,7 +5,7 @@ import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, runTransac
 const LED = "shoppingmall_ledger", SETREF = doc(db, LED, "settings"), YEAR = 365 * 86400000;
 const won = n => Math.round(Number(n) || 0).toLocaleString("ko-KR") + "원";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const TYPE = { sale: "판매", purchase: "매입", interest: "이자", borrow: "대출", repay: "상환", manual: "직접 기록" };
+const TYPE = { sale: "판매", purchase: "매입", interest: "이자", borrow: "대출", repay: "상환", manual: "직접 기록", loss: "재고·선입금 손실", expense: "운영 지출" };
 let cache = null, cacheAt = 0;
 
 function monthlyDueAt(start, offset) {
@@ -101,7 +101,7 @@ async function load(force) {
     .reduce((t, o) => t + Number(o.total || 0), 0);
   const ledger = entries.reduce((t, e) => t + Number(e.amount || 0), 0);
   const sumType = ty => entries.filter(e => e.type === ty).reduce((t, e) => t + Number(e.amount || 0), 0);
-  cache = { s, entries, sales, cash: Number(s.startCash) + sales + ledger, by: { purchase: sumType("purchase"), interest: sumType("interest"), borrow: sumType("borrow"), repay: sumType("repay"), manual: sumType("manual") } };
+  cache = { s, entries, sales, cash: Number(s.startCash) + sales + ledger, by: { purchase: sumType("purchase"), interest: sumType("interest"), borrow: sumType("borrow"), repay: sumType("repay"), manual: sumType("manual"), loss: sumType("loss"), expense: sumType("expense") } };
   cacheAt = now;
   return cache;
 }
@@ -112,7 +112,7 @@ function card(d) {
     '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:14px"><span>' + new Date(e.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " · " + (TYPE[e.type] || e.type) + " " + esc(e.note || "") + '</span><b style="white-space:nowrap;color:' + (e.amount < 0 ? "#c44" : "#16834a") + '">' + (e.amount > 0 ? "+" : "") + won(e.amount) + "</b></div>").join("");
   return '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">현금 잔액</h3><small class="pm-hint">' + new Date(s.startAt).toLocaleDateString("ko-KR") + " 시작</small></div>"
     + '<div class="stat-grid" style="margin:12px 0"><div class="stat-card"><span>현재 잔액</span><strong style="color:' + (cash < 0 ? "#c44" : "#16834a") + '">' + won(cash) + '</strong></div><div class="stat-card"><span>대출 잔액</span><strong>' + won(s.loan) + '</strong></div><div class="stat-card"><span>순자산 (잔액 − 대출)</span><strong style="color:' + (net < 0 ? "#c44" : "#16834a") + '">' + won(net) + '</strong></div><div class="stat-card"><span>이번 달 예상 이자</span><strong>' + won(monthly) + '</strong><small>연 ' + s.rate + '%</small></div></div>'
-    + '<p class="pm-hint">판매 +' + won(sales) + " · 매입 " + won(by.purchase) + " · 이자 " + won(by.interest) + " · 대출 +" + won(by.borrow) + " · 상환 " + won(by.repay) + " · 직접 " + won(by.manual) + "</p>"
+    + '<p class="pm-hint">판매 +' + won(sales) + " · 매입 " + won(by.purchase) + " · 이자 " + won(by.interest) + " · 대출 +" + won(by.borrow) + " · 상환 " + won(by.repay) + " · 직접 " + won(by.manual) + " · 손실 " + won(by.loss) + " · 기타 지출 " + won(by.expense) + "</p>"
     + '<p class="pm-hint">월 최소 자동 상환액 ' + won(s.monthlyDue || 100000) + ' · 대출 실행일 기준 매월 같은 날짜에 상환돼.</p>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0"><input id="cashAmt" type="number" inputmode="numeric" placeholder="금액 (원)" style="margin:0;min-width:0"><input id="cashNote" placeholder="메모 (월세, 키링 판매 등)" style="margin:0;min-width:0">'
     + '<button type="button" class="small-btn" data-act="borrow">대출 받기</button><button type="button" class="small-btn" data-act="repay">대출 상환</button><button type="button" class="small-btn" data-act="in">수입 기록</button><button type="button" class="small-btn" data-act="out">지출 기록</button>'
