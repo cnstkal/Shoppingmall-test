@@ -29,7 +29,7 @@ async function maybeStartFlash(){
  const p=pick(pool),qty=Math.min(Number(p.stock),rand(5,20)),flashPrice=Math.round(Number(p.cost)*1.1/100)*100;
  const f={productId:String(p.id),productName:p.name,cost:Number(p.cost),price:flashPrice,qty,remaining:qty,endsAt:Date.now()+rand(60,180)*60000,startedAt:Date.now(),reason:pick(["매입처 재고 처분 제안","창고 정리 한정 초특가","유통기한 임박 물량"]),closed:false};
  await setDoc(doc(db,"shoppingmall_flash","current"),f);state.flash=f;
- await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:"판매 제안",title:"재고 처분 제안",name:"매입처 영업팀",text:p.name+" "+qty+"개 재고 처분 제안이 들어왔어요. 한정 특가로 판매할 수 있어요.",rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true});
+ await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"판매 제안",title:"재고 처분 제안",name:"매입처 영업팀",text:p.name+" "+qty+"개 재고 처분 제안이 들어왔어요. 한정 특가로 판매할 수 있어요.",rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true});
  log("⚡ 돌발 특가: "+p.name+" "+money(flashPrice)+" · "+qty+"개 · "+f.reason);
 }
 async function maybeStartViral(){
@@ -564,7 +564,7 @@ async function postSellerOffer(){
  catch(e){log("판매 제안 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
  const offerText=String(out.text||"").trim().slice(0,300);
  if(!offerText)return;
- await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:"판매 제안",title:String(out.title||"판매 제안").slice(0,30),name:role,text:offerText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true});
+ await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"판매 제안",title:String(out.title||"판매 제안").slice(0,30),name:role,text:offerText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true});
  log("🤝 "+role+" 판매 제안 도착");
 }
 // 가상 주문 배송 상태 자동 진행 (AI 호출 없음, 5분마다 Firestore 확인)
