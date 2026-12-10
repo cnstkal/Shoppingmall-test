@@ -384,11 +384,11 @@ async function catchUp(){
 }
 // 하루 문의 제한 상태
 let supportToday={key:"",n:0};
-// AI 가상 고객의 1:1 고객센터 문의 생성 (방문당 1%, 하루 최대 1건)
+// AI 가상 고객의 1:1 고객센터 문의 생성 (방문당 4%, 하루 최대 3건)
 async function postSupportInquiry(){
  const dk=localDayKey(Date.now());
  if(supportToday.key!==dk)supportToday={key:dk,n:0};
- if(supportToday.n>=1||!state.customers.length||!chance(0.01))return;
+ if(supportToday.n>=3||!state.customers.length||!chance(0.04))return;
  const c=pick(state.customers);
  const cat=pick(["제품 요청","추천 요청"]);
  const prompt=[
@@ -413,7 +413,7 @@ async function postSupportInquiry(){
 }
 const SELLER_ROLE=["소량 도매업체 담당자","해외 굿즈 공장 영업 담당자","중국 OEM 제조사 영업팀","위탁 판매 플랫폼 제안자"];
 async function postSellerOffer(){
- if(!chance(0.002))return;
+ if(!chance(0.02))return;
  const role=pick(SELLER_ROLE);
  const prompt=[
   "너는 "+role+"야. 굿즈 쇼핑몰 운영자에게 먼저 연락하는 제안 메시지를 하나 써.",
