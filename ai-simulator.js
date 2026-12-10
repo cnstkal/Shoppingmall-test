@@ -89,13 +89,13 @@ panel.style.cssText = "position:relative;width:100%;max-width:100%;box-sizing:bo
 panel.innerHTML = `
   <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:16px">✦ 자율형 AI 고객 시뮬레이터</strong><span style="font-size:11px;color:#aaa">ADMIN TOOL</span></header>
   <div id="aiBody">
-    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키 (칸마다 하나씩)</label><div id="aiKeyList" style="display:grid;gap:6px"></div><div style="display:flex;gap:6px;margin-top:6px"><button id="aiAddKey" type="button" style="flex:1;background:#333;color:#fff;border:1px solid #555;border-radius:8px;padding:9px">＋ 키 추가</button><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 14px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">한 키의 한도가 다 차면 다음 키로 자동 전환해. 페이지를 닫았던 동안의 방문은 다음에 열 때 채워 넣어(최대 48시간).</p>\n    <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
+    <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키 (칸마다 하나씩)</label><div id="aiKeyList" style="display:grid;gap:6px"></div><div style="display:flex;gap:6px;margin-top:6px"><button id="aiAddKey" type="button" style="flex:1;background:#333;color:#fff;border:1px solid #555;border-radius:8px;padding:9px">＋ 키 추가</button><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 14px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">한 키의 한도가 다 차면 다음 키로 자동 전환해. 페이지를 닫았던 동안의 방문은 다음에 열 때 채워 넣어(최대 48시간).</p>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
       <label style="display:flex;align-items:center;gap:6px;color:#ddd;font-size:12px;white-space:nowrap">손님 유입 배수 <input id="aiCustomerMultiplier" type="number" min="1" max="100" step="1" value="1" style="width:66px;border:1px solid #ddd;border-radius:9px;padding:9px;background:#fff;color:#171717">배</label>
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
       <span style="align-self:center;color:#bbb;font-size:11px;padding:0 6px">방문 시점 완전 랜덤</span>
     </div>
-    <p style="font-size:11px;color:#999;margin:8px 0">현실 시간 동기화 · 방문 간격 랜덤 · 가상 주문 · 실결제 없음</p><button id="aiReset" type="button" style="width:100%;margin-top:8px;background:#4a2929;color:#ffdede;border:1px solid #744;border-radius:9px;padding:10px">AI 고객 데이터 초기화</button><p style="font-size:10px;color:#999;margin:5px 0">주문·결제·후기·AI 고객·활동 기록을 모두 삭제하고 판매량은 0으로, 상품·재고는 유지는 유지해.</p>
+    <p style="font-size:11px;color:#999;margin:8px 0">현실 시간 동기화 · 방문 간격 랜덤 · 가상 주문 · 실결제 없음</p>
     <div id="aiLog" style="max-height:190px;overflow:auto;border-top:1px solid #444;margin-top:8px;padding-top:8px;color:#ddd"></div>
   </div>`;
 function mountAiSimulator(){const mount=document.querySelector("#aiSimulatorMount");if(mount&&!mount.contains(panel))mount.appendChild(panel)}
@@ -664,58 +664,6 @@ $("#aiStart").onclick=async()=>{
   clearTimeout(state.timer);clearInterval(state.weatherTimer);log("영업 종료");render();return;
  }
  await startSimulation(false);
-};
-
-async function resetAiData(){
- if(state.running){state.running=false;clearTimeout(state.timer);clearInterval(state.weatherTimer);}
- localStorage.removeItem("shoppingmall_ai_simulator_enabled");
- const status=$("#aiStatus");
- status.textContent="AI 고객 데이터 초기화 중…";
- $("#aiReset").disabled=true;$("#aiStart").disabled=true;
- let stage="AI 데이터 조회";
- try{
-  const [orders,customers,activities,reviews,coupons,restocks]=await Promise.all([
-   getDocs(collection(db,"shoppingmall_orders")),
-   getDocs(collection(db,"shoppingmall_ai_customers")),
-   getDocs(collection(db,"shoppingmall_ai_activity")),
-   getDocs(collection(db,"shoppingmall_reviews")),
-   getDocs(collection(db,"shoppingmall_coupons")),
-   getDocs(collection(db,"shoppingmall_restock"))
-  ]);
-  const groups=[
-   ["AI 가상 주문",orders.docs.filter(d=>d.data().aiCustomer===true||(d.data().simulated===true&&d.data().aiCustomerId)).map(d=>d.ref)],
-   ["AI 고객",customers.docs.map(d=>d.ref)],
-   ["AI 활동 기록",activities.docs.filter(d=>d.data().simulated===true||d.data().customerId).map(d=>d.ref)],
-   ["AI 후기·문의",reviews.docs.filter(d=>d.data().simulated===true||!!d.data().aiCustomerId||d.data().name==="매입처 영업팀").map(d=>d.ref)],
-   ["AI 발급 쿠폰",coupons.docs.filter(d=>d.data().simulated===true).map(d=>d.ref)],
-   ["AI 재입고 신청",restocks.docs.filter(d=>d.data().simulated===true||!!d.data().aiCustomerId||String(d.data().phone||"").startsWith("AI-")||String(d.data().phone||"").startsWith("SIM-")).map(d=>d.ref)],
-   ["AI 시뮬레이션 시계",[doc(db,"shoppingmall_ai_clock","current")]]
-  ];
-  for(const [name,refs] of groups){
-   if(!refs.length)continue;
-   stage=name+" 삭제";
-   for(let i=0;i<refs.length;i+=450){
-    const batch=writeBatch(db);
-    refs.slice(i,i+450).forEach(ref=>batch.delete(ref));
-    await batch.commit();
-   }
-  }
-  state.customers=[];state.orders=[];state.claims=[];state.draws=[];state.dailyCount=0;state.dayKey=localDayKey(Date.now());
-  state.stats={visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0};
-  state.logs=[];$("#aiLog").innerHTML="";
-  await persistClock();
-  log("초기화 완료 · AI 가상 주문/고객/활동/후기/문의/쿠폰/재입고 신청만 삭제했어. 일반 주문·후기와 상품·재고·판매량은 유지했어.");
- }catch(e){
-  log("초기화 실패 · "+stage+": "+(e.message||"데이터 삭제 오류"));
-  console.error("AI 데이터 초기화 실패:",stage,e);
- }finally{
-  $("#aiReset").disabled=false;$("#aiStart").disabled=false;render();
- }
-}
-$("#aiReset").onclick=()=>{
- if(state.running){state.running=false;clearTimeout(state.timer);clearInterval(state.weatherTimer);log("영업 종료");render();}
- if(!confirm("AI 고객, AI 가상 주문·활동·후기·문의·쿠폰·재입고 신청만 삭제할까? 일반 주문·후기와 상품·재고·판매량은 유지돼. 이 작업은 되돌릴 수 없어."))return;
- resetAiData();
 };
 
 render();
