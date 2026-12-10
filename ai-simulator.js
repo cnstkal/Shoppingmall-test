@@ -157,7 +157,7 @@ function rankProduct(c,p){
 }
 function chooseProduct(c){
  const pool=state.products.filter(p=>Number(p.stock)>0&&(!p.endDate||p.endDate>=new Date().toISOString().slice(0,10))&&!(p.type==="limited"&&p.saleOpenAt&&Date.now()<new Date(p.saleOpenAt).getTime()));
- const ranked=pool.map(p=>({p,score:Math.max(0.2,rankProduct(c,p))})).sort((a,b)=>b.score-a.score).slice(0,Math.min(5,pool.length));if(!ranked.length)return null;const total=ranked.reduce((s,x)=>s+x.score,0);let n=Math.random()*total;for(const x of ranked){n-=x.score;if(n<=0)return x.p}return ranked[ranked.length-1].p;
+ const ranked=pool.map(p=>({p,score:Math.max(0.2,rankProduct(c,p))}));if(!ranked.length)return null;const total=ranked.reduce((s,x)=>s+x.score,0);let n=Math.random()*total;for(const x of ranked){n-=x.score;if(n<=0)return x.p}return ranked[ranked.length-1].p;
 }
 // 방문 상황: 같은 상품이라도 손님이 왜 왔는지에 따라 구매·문의·후기가 달라짐
 const SITUATIONS=[
@@ -221,7 +221,7 @@ async function refreshPopularity(){
 }
 function popularityOf(p){
  const top=Math.max(1,...state.products.map(x=>Number(x.sold||0)));
- return Math.min(10,Math.max(0,Number(state.popularity?.[String(p.id)])||0))*0.5+Number(p.sold||0)/top*3;
+ return Math.min(10,Math.max(0,Number(state.popularity?.[String(p.id)])||0))*0.5+Number(p.sold||0)/top*1;
 }
 async function askGemini(customer,product,stage){
  try{
