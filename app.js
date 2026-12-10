@@ -29,18 +29,27 @@ async function ensureProcurement(){
   }
   const fresh=await getDocs(collection(db,PROC_COL));procurementRows=fresh.docs.map(d=>({...d.data(),id:d.id})).filter(x=>products.some(p=>String(p.id)===String(x.productId)));
 }
+// 공급처 사건: 가격, 공급량, 공급처, 배송, 품질이 함께 흔들림
+const SUPPLIERS=["한빛 도매","바다 물류","그린 팩토리","유니 소싱","달빛 공방"];
 function procurementEvent(row){
-  const roll=Math.random(),old=Math.max(0,Number(row.currentCost)||0),base=Math.max(0,Number(row.baseCost)||0);
-  let status=row.status||"available",cost=old,event="",qty=Number(row.availableQty??100),minOrder=Number(row.minOrder||1);
-  if(roll<.42){const pct=.08+Math.random()*.22;cost=Math.round((old||base||1000)*(1+pct));event="매입가 상승";}
-  else if(roll<.72){const pct=.05+Math.random()*.18;cost=Math.max(0,Math.round((old||base||1000)*(1-pct)));event="매입가 하락";}
-  else if(roll<.82){status="limited";qty=Math.max(1,Math.floor(Math.random()*12));event="공급 부족";}
-  else if(roll<.89){status="unavailable";qty=0;event="일시 품절";}
-  else if(roll<.93){status="discontinued";qty=0;event="공급처 단종";}
-  else if(roll<.97){status="available";qty=20+Math.floor(Math.random()*180);event="재입고";}
-  else{status="available";minOrder=5+Math.floor(Math.random()*16);event="대량 매입 조건 변경";}
-  const entry={at:Date.now(),event,previousCost:old,currentCost:cost,status,availableQty:qty,minOrder};
-  return {...row,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+Math.floor(18+Math.random()*36)*3600000,history:[entry,...(row.history||[])].slice(0,20)};
+  const roll=Math.random(),old=Math.max(0,Number(row.currentCost)||0),base=Math.max(0,Number(row.baseCost)||0),ref=old||base||1000;
+  const span=(a,b)=>a+Math.random()*(b-a),int=(a,b)=>Math.floor(span(a,b+1));
+  let status=row.status||"available",cost=old,event="",qty=Number(row.availableQty??100),minOrder=Number(row.minOrder||1),supplier=row.supplier||"기본 공급처";
+  if(roll<.2){cost=Math.round(ref*(1+span(.08,.3)));event="매입가 상승";}
+  else if(roll<.34){cost=Math.max(0,Math.round(ref*(1-span(.05,.23))));event="매입가 하락";}
+  else if(roll<.42){cost=Math.round(ref*(1+span(.15,.3)));event="원자재값 급등";}
+  else if(roll<.48){cost=Math.round(ref*.9);qty=int(20,60);minOrder=10;event="시즌 대량 할인";}
+  else if(roll<.54){status="limited";qty=int(1,12);event="공급 부족";}
+  else if(roll<.6){status="unavailable";qty=0;event="공장 가동 중단";}
+  else if(roll<.65){status="unavailable";qty=0;event="품질 불량 리콜";}
+  else if(roll<.7){supplier=SUPPLIERS[int(0,SUPPLIERS.length-1)];cost=Math.round(ref*span(.9,1.15));qty=int(30,150);event="공급처 변경 · "+supplier;}
+  else if(roll<.75){qty=Math.floor(qty/2);event="해외 배송 지연";}
+  else if(roll<.8){status="discontinued";qty=0;event="공급처 단종";}
+  else if(roll<.9){status="available";qty=int(20,200);event="재입고";}
+  else if(roll<.95){minOrder=int(5,20);event="대량 매입 조건 변경";}
+  else{status="available";qty=Math.max(qty,100);event="생산량 증산 소식";}
+  const entry={at:Date.now(),event,previousCost:old,currentCost:cost,status,availableQty:qty,minOrder,supplier};
+  return {...row,supplier,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+Math.floor(18+Math.random()*36)*3600000,history:[entry,...(row.history||[])].slice(0,20)};
 }
 async function runProcurementMarket(){
   if(procurementBusy)return false;procurementBusy=true;let changed=false;

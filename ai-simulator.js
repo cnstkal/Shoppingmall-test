@@ -159,13 +159,28 @@ function chooseProduct(c){
  const pool=state.products.filter(p=>Number(p.stock)>0&&(!p.endDate||p.endDate>=new Date().toISOString().slice(0,10))&&!(p.type==="limited"&&p.saleOpenAt&&Date.now()<new Date(p.saleOpenAt).getTime()));
  const ranked=pool.map(p=>({p,score:Math.max(0.2,rankProduct(c,p))})).sort((a,b)=>b.score-a.score).slice(0,Math.min(5,pool.length));if(!ranked.length)return null;const total=ranked.reduce((s,x)=>s+x.score,0);let n=Math.random()*total;for(const x of ranked){n-=x.score;if(n<=0)return x.p}return ranked[ranked.length-1].p;
 }
-function localDecision(customer,product){
+// 방문 상황: 같은 상품이라도 손님이 왜 왔는지에 따라 구매·문의·후기가 달라짐
+const SITUATIONS=[
+ {w:50},
+ {w:8,buy:.12,label:"급하게 필요해서 왔어요"},
+ {w:8,buy:-.04,q:true},
+ {w:6,buy:.05,label:"선물 찾는 중"},
+ {w:5,review:["배송이 너무 늦었어요.","박스가 찌그러져 왔어요.","사진이랑 색이 달라요."],rating:[1,2,2]},
+ {w:5,q:true,ask:"재입고 언제쯤 되나요?"},
+ {w:4,buy:.08,label:"친구가 추천해서요"},
+ {w:4,buy:-.1,label:"구경하러 왔어요"}
+];
+const TOTAL_SIT=SITUATIONS.reduce((s,x)=>s+x.w,0);
+function pickSituation(){let r=Math.random()*TOTAL_SIT;for(const x of SITUATIONS){if((r-=x.w)<=0)return x}return SITUATIONS[0]}
+function localDecision(customer,product,sit={}){
  const ratio=price(product)/Math.max(1,Number(customer.budget)||30000);
  let buy=0.03+Number(customer.impulse||0.4)*0.14+(state.weather.effect||0)*0.3;
  if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
- buy=Math.max(0.02,Math.min(0.72,buy));
+ buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)));
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:ratio<0.45&&customer.impulse>0.7?2:1};
+ if(sit.review&&r<buy+0.3)return {action:"review",message:pick(sit.review),rating:pick(sit.rating)};
+ if(sit.q&&r<buy+0.3)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
  if(r<buy+0.10)return {action:"cart"};
  if(r<buy+0.13)return {action:"question",message:speechMsg(customer,"q")};
  return {action:"leave"};
@@ -266,7 +281,8 @@ async function visit(){
  if(!p){state.stats.abandoned++;log(c.name+" · 둘러볼 상품이 없어 이탈");return;}
  log((c.isReturning?"↩ ":"👤 ")+c.name+" ("+c.age+"세 "+c.job+" · "+c.type+") 방문");
  const recent=[...(c.recentProductIds||[]),String(p.id)].slice(-12);await saveProfile(c,{recentProductIds:recent});
- const d=!simTime&&state.dailyCount%20===0?await askGemini(c,p,"shopping"):localDecision(c,p);
+ const sit=pickSituation();
+ const d=!simTime&&state.dailyCount%20===0?await askGemini(c,p,"shopping"):localDecision(c,p,sit);
  if(!d||!["purchase","cart","leave","browse","question","review","payment_failed"].includes(d.action)){
   log("⚠️ "+c.name+" · AI 응답이 유효하지 않아 이번 행동은 실행하지 않았어.");
   await recordActivity(c,"ai_unavailable",{productId:String(p.id),reason:"invalid_ai_response"});
