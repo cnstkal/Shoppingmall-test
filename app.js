@@ -578,8 +578,8 @@ function nav(){document.querySelectorAll("[data-view]").forEach(a=>{a.classList.
   const zeroCount=products.filter(p=>Number(p.stock)===0).length;
   let badge=stockLink.querySelector(".stock-zero-badge");
   if(zeroCount>0){
-   if(!badge){badge=document.createElement("span");badge.className="stock-zero-badge";badge.setAttribute("aria-label","재고 0개 상품");stockLink.appendChild(badge);}
-   badge.textContent="품절 "+zeroCount;
+   if(!badge){badge=document.createElement("span");badge.className="stock-zero-badge";badge.setAttribute("aria-label","품절 상품 있음");stockLink.appendChild(badge);}
+   badge.textContent="";
   }else if(badge)badge.remove();
  }
 }
