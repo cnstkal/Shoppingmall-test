@@ -533,7 +533,17 @@ function pmInit(){["pType"].forEach(id=>{const s=$("#"+id),c=document.createElem
 const ADMIN_VIEWS=["dashboard","products","procurement","auction","orders","notices","coupons","reviews","ai-simulator","store"];
 function readAdminView(){const hash=decodeURIComponent(location.hash.replace(/^#/,""));return ADMIN_VIEWS.includes(hash)?hash:"dashboard"}
 let view=readAdminView();
-function nav(){document.querySelectorAll("[data-view]").forEach(a=>{a.classList.toggle("selected",a.dataset.view===view);a.onclick=e=>{e.preventDefault();editing=false;view=a.dataset.view;if(location.hash!=="#"+view)history.pushState({adminView:view},"","#"+view);adminRender()}})}
+const SEEN_REVIEWS_KEY="object_admin_seen_reviews";
+function markReviewsSeen(){try{localStorage.setItem(SEEN_REVIEWS_KEY,JSON.stringify(reviews.map(r=>String(r.id))))}catch{}}
+function hasNewReviews(){let seen=null;try{const v=JSON.parse(localStorage.getItem(SEEN_REVIEWS_KEY));if(Array.isArray(v))seen=v}catch{}
+ if(seen===null){if(reviews.length)markReviewsSeen();return false}
+ const set=new Set(seen);return reviews.some(r=>!set.has(String(r.id)))}
+function nav(){document.querySelectorAll("[data-view]").forEach(a=>{a.classList.toggle("selected",a.dataset.view===view);a.onclick=e=>{e.preventDefault();editing=false;view=a.dataset.view;if(location.hash!=="#"+view)history.pushState({adminView:view},"","#"+view);adminRender()}});
+ if(view==="reviews")markReviewsSeen();
+ const link=document.querySelector('[data-view="reviews"]');
+ if(link){let dot=link.querySelector(".new-dot");const show=view!=="reviews"&&hasNewReviews();
+  if(show&&!dot){dot=document.createElement("span");dot.className="new-dot";dot.setAttribute("aria-label","새 후기·문의");dot.style.cssText="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-left:6px;vertical-align:middle";link.appendChild(dot)}
+  if(!show&&dot)dot.remove();}}
 window.addEventListener("hashchange",()=>{const next=readAdminView();if(next!==view){editing=false;view=next;adminRender()}});
 window.addEventListener("popstate",()=>{const next=readAdminView();if(next!==view){editing=false;view=next;adminRender()}});
 const kstDay=t=>new Date(t).toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
