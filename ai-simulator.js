@@ -22,15 +22,16 @@ async function endFlash(){
  state.flash={...f,closed:true,sold,burden};
  log(Number(f.remaining)>0?"⏰ 특가 종료 · 미판매 "+f.remaining+"개 · 재고 부담 "+money(burden):"✅ 특가 완판 · "+f.qty+"개");
 }
-async function maybeStartFlash(){
- if(flashActive()||!state.products.length||!chance(0.004))return;
- if(state.flash&&!state.flash.closed)await endFlash();
- const pool=state.products.filter(p=>Number(p.stock)>=10&&Number(p.cost)>0);if(!pool.length)return;
- const p=pick(pool),qty=Math.min(Number(p.stock),rand(5,20)),flashPrice=Math.round(Number(p.cost)*1.1/100)*100;
- const f={productId:String(p.id),productName:p.name,cost:Number(p.cost),price:flashPrice,qty,remaining:qty,endsAt:now()+rand(60,180)*60000,startedAt:now(),reason:pick(["매입처 재고 처분 제안","창고 정리 한정 초특가","유통기한 임박 물량"]),closed:false};
- await setDoc(doc(db,"shoppingmall_flash","current"),f);state.flash=f;
- await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"판매 제안",title:"재고 처분 제안",name:"매입처 영업팀",text:p.name+" "+qty+"개 재고 처분 제안이 들어왔어요. 한정 특가로 판매할 수 있어요.",rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:now(),status:"미답변",simulated:true});
- log("⚡ 돌발 특가: "+p.name+" "+money(flashPrice)+" · "+qty+"개 · "+f.reason);
+async function maybeStartSupplierOffer(){
+ if(!state.products.length||!chance(0.004))return;
+ const pool=state.products.filter(p=>Number(p.cost)>0);
+ if(!pool.length)return;
+ const p=pick(pool),qty=rand(5,30),currentCost=Number(p.cost);
+ const discount=rand(10,25),unitPrice=Math.max(100,Math.floor(currentCost*(100-discount)/100/100)*100);
+ const totalPrice=unitPrice*qty,saving=Math.max(0,(currentCost-unitPrice)*qty);
+ const text=p.name+"을(를) 도매가로 공급할 수 있어 연락드렸어요. 제안 수량은 "+qty+"개이고, 개당 "+money(unitPrice)+"입니다. 총 "+money(totalPrice)+"에 공급 가능해요. 현재 매입가("+money(currentCost)+"/개)보다 총 "+money(saving)+" 저렴해요. 구매하시겠어요?";
+ await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"도매 매입 제안",title:"도매상 신규 매입 제안",name:pick(["도매상 영업팀","굿즈 유통업체","거래처 담당자","상품 공급업체"]),text,productId:String(p.id),productName:p.name,quantity:qty,unitPrice,totalPrice,currentCost,discountPercent:discount,rating:0,userId:null,images:[],image:"",option:"",createdAt:now(),status:"미확인",simulated:true});
+ log("📦 도매 매입 제안: "+p.name+" · "+qty+"개 · 개당 "+money(unitPrice));
 }
 async function maybeStartViral(){
  if(viralActive()||!state.products.length||!chance(0.005))return;
@@ -627,7 +628,7 @@ async function tick(){
  try{if(state.viral&&viralActive()){const vm=viralMult({id:state.viral.productId});if(vm>1.5&&chance(Math.min(0.8,(vm-1)/8)))await visit();}}catch(e){console.warn("바이럴 방문 실패",e);}
  try{await maybeStartViral();}catch(e){console.warn("바이럴 시작 실패",e);}
  try{if(state.flash&&!state.flash.closed&&Number(state.flash.endsAt)<=Date.now())await endFlash();}catch(e){console.warn("특가 종료 실패",e);}
- try{await maybeStartFlash();}catch(e){console.warn("특가 시작 실패",e);}
+ try{await maybeStartSupplierOffer();}catch(e){console.warn("특가 시작 실패",e);}
  try{if(flashActive()&&chance(0.5))await visit();}catch(e){console.warn("특가 방문 실패",e);}
  if(state.viral&&!viralActive()&&!state.viralEndLogged){state.viralEndLogged=true;log("📉 SNS 화제 종료: "+(state.viral.productName||"화제 상품"));}
  try{await postSupportInquiry();}catch(e){console.warn("문의 처리 실패",e);}
