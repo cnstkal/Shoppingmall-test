@@ -30,12 +30,12 @@ const close=()=>{sheet.hidden=true;document.body.classList.remove("srch-open")};
 const open=()=>{draw();sheet.hidden=false;document.body.classList.add("srch-open");sheet.querySelector("input").focus()};
 sheet.addEventListener("click",ev=>{const d=ev.target.closest("[data-del]");if(d){ev.stopPropagation();const a=rec();a.splice(+d.dataset.del,1);saveRec(a);const v=sheet.querySelector("input").value;draw();sheet.querySelector("input").value=v;return}if(ev.target.closest("[data-clear]")){saveRec([]);draw();return}if(ev.target.closest("[data-x]")){close();return}const q=ev.target.closest("[data-q]");if(q)go(q.dataset.q)});
 sheet.addEventListener("submit",ev=>{ev.preventDefault();go(sheet.querySelector("input").value)});
-document.addEventListener("click",e=>{const a=e.target.closest('#searchToggle, a[aria-label="검색"], button[aria-label="검색"]');if(a){e.preventDefault();open()}});
+document.addEventListener("click",e=>{const a=e.target.closest('#searchToggle, #catSearch, #wsSearch, a[aria-label="검색"], button[aria-label="검색"]');if(a){e.preventDefault();open()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 document.querySelectorAll(".header-actions [data-member-link]").forEach(a => a.remove());
 const cartSvg = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M5 8h14v13H5zM9 8V6a3 3 0 0 1 6 0v2"/></svg>';
 document.querySelectorAll(".cart-button").forEach(a => { const b = a.querySelector("b"); a.setAttribute("aria-label", "장바구니"); a.innerHTML = cartSvg; if (b) a.append(b); a.style.cssText += "display:inline-flex;align-items:center;gap:6px"; });
-document.addEventListener("click",e=>{const a=e.target.closest('a[aria-label="검색"],#searchToggle');if(a){e.preventDefault();open()}});
+document.addEventListener("click",e=>{const a=e.target.closest('a[aria-label="검색"],#searchToggle,#catSearch,#wsSearch');if(a){e.preventDefault();open()}});
 const cc=document.querySelector("#cartCount");if(cc)cc.textContent=cartN();
 onAuthStateChanged(auth, user => {
   document.querySelectorAll("[data-member-link]").forEach(a => { a.href = user ? "mypage.html" : "account.html"; a.textContent = user ? "마이페이지" : "로그인" });
