@@ -114,7 +114,12 @@ $("#aiCustomerMultiplier").value=String(customerMultiplier());$("#aiCustomerMult
  log("👥 손님 유입 배수 "+value+"배 적용 · 시간은 현실과 동일하게 진행");
 };
 $("#aiSaveKey").onclick=()=>{const keys=[...new Set([...panel.querySelectorAll(".aiKeyInput")].map(i=>i.value.trim()).filter(Boolean))];localStorage.setItem(KEY_STORE,JSON.stringify(keys));localStorage.removeItem("shoppingmall_gemini_api_key");keyRest.clear();log("Gemini API 키 "+keys.length+"개를 저장했어.");};
-const log = message => { const entry={at:state.clock||Date.now(),message};state.logs.unshift(entry);state.logs=state.logs.slice(0,40);const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").prepend(el);while($("#aiLog").children.length>35)$("#aiLog").lastChild.remove(); };
+const log = message => {
+ const at=state.clock||Date.now(),entry={at,message,time:new Date(at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})};
+ state.logs.unshift(entry);state.logs=state.logs.slice(0,40);window.shoppingmallAiLogs=state.logs;
+ const mount=document.querySelector("#aiActivityLog");
+ if(mount){const row=document.createElement("div");row.textContent=entry.time+" · "+message;row.style.cssText="padding:9px 2px;border-bottom:1px solid #f0f0f0;font-size:13px;line-height:1.55;color:#555";mount.prepend(row);while(mount.children.length>35)mount.lastChild.remove();}
+};
 function render(){
  $("#aiStatus").textContent=state.running?"● 자율 영업 중":"○ 영업 대기";
  $("#aiStats").innerHTML="오늘 방문 <b>"+state.dailyCount+"명</b> · 누적 방문 "+state.stats.visits+"<br>주문 "+state.stats.orders+"건 · 장바구니 "+state.stats.carts+"건 · 이탈 "+state.stats.abandoned+"건<br>매출 <b>"+money(state.stats.sales)+"</b> · 문의 "+state.stats.questions+" · 후기 "+state.stats.reviews+"<br>Gemini 호출 "+state.aiCalls+"회";
