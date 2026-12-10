@@ -32,3 +32,11 @@ $("#useAllPoints").onclick=()=>{const available=Number((get("object_points",{}))
 document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{const el=$("#"+b.dataset.toggle);el.hidden=!el.hidden;b.textContent=el.hidden?"›":"⌄"});
 $("#paymentNotice").onclick=()=>alert("테스트 결제 화면입니다. 실제 결제 및 카드·간편결제 승인은 진행되지 않습니다.");
 load().then(()=>{syncAddressDisplay();$("#checkoutItems").hidden=false}).catch(e=>{console.error(e);alert("주문 정보를 불러오지 못했습니다.")});
+
+// 휴대폰에서는 배송지 입력칸이 접혀 있어, 빈 필수칸이 있으면 버튼이 아무 반응 없는 것처럼 보임
+let warned=false;
+form.addEventListener("invalid",e=>{e.preventDefault();if(warned)return;warned=true;setTimeout(()=>warned=false);
+  if(e.target.closest(".checkout-address-fields"))$(".checkout-address-fields").classList.add("editing");
+  e.target.scrollIntoView({block:"center"});e.target.focus();
+  alert("배송지를 입력해 주세요: "+(e.target.closest("label")?.textContent.trim()||e.target.name));
+},true);
