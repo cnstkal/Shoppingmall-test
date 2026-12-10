@@ -501,7 +501,7 @@ function nextDelay(from=now()){
  const h=new Date(from).getHours();
  // 손님 유입을 확실히 늘리되 한꺼번에 몰리지 않도록 간격을 분산
  const meanMin=h<8?1:h<12?0.6:h<18?0.5:h<23?0.5:1;
- const raw=Math.max(10*1000,Math.min(3*60*1000,-Math.log(1-Math.random())*meanMin*60*1000))/customerMultiplier());return raw; // 현실 시간 기준 방문 간격, 손님 배수만큼 유입 증가
+ const raw=Math.max(1000,Math.min(3*60*1000,(-Math.log(1-Math.random())*meanMin*60*1000)/customerMultiplier()));return raw; // 현실 시간 기준 방문 간격, 손님 배수만큼 유입 증가
 }
 // 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
 let simTime=0;
