@@ -2,7 +2,7 @@
 <div class="pm-head"><button type="button" class="pm-back" id="modalClose" aria-label="뒤로">←</button><h2 id="modalTitle">새 상품 등록</h2></div>
 <div class="pm-body"><input type="hidden" id="editId">
 <section class="pm-sec"><h3>기본 정보</h3>
-<label>상품명<input id="pName" required placeholder="상품명을 입력하세요"></label>
+<label>상품명<textarea id="pName" rows="1" required placeholder="상품명을 입력하세요" class="product-name-auto"></textarea></label>
 <div class="pm-two"><label>장르<select id="pGenre"><option value="">장르 선택</option><option value="__new__">＋ 새 장르 등록</option></select><input id="pGenreNew" placeholder="새 장르 이름 입력" hidden></label><label>상품 종류<select id="pCategory" required><option value="">상품 종류 선택</option><option value="__new__">＋ 새 카테고리 등록</option></select><input id="pCategoryNew" placeholder="새 카테고리 이름 입력" hidden></label></div>
 <label>상품 설명<textarea id="pDesc" rows="3" placeholder="상품을 소개해주세요"></textarea></label></section>
 <section class="pm-sec"><h3>가격 · 재고</h3>
