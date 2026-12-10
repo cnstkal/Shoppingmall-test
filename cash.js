@@ -57,10 +57,10 @@ async function load(force) {
     if (Object.keys(patch).length) { await updateDoc(SETREF, patch); s = { ...s, ...patch }; }
   }
 
-  // 이자는 한국 시간 기준 하루 한 번만 부과한다.
+  // 이자는 한국 시간 기준 한 달에 한 번(월 1회) 부과한다.
   // 날짜별 고정 문서 ID + 트랜잭션으로 새로고침/중복 접속에도 중복 청구를 방지한다.
   const localNow = new Date(now);
-  const interestDate = localNow.getFullYear() + "-" + String(localNow.getMonth() + 1).padStart(2, "0") + "-" + String(localNow.getDate()).padStart(2, "0");
+  const interestDate = localNow.getFullYear() + "-" + String(localNow.getMonth() + 1).padStart(2, "0");
   if (s.loan > 0 && s.rate > 0) {
     const interestRef = doc(db, LED, "auto_interest_" + interestDate);
     const charged = await runTransaction(db, async tx => {
@@ -69,9 +69,9 @@ async function load(force) {
       const current = settingsSnap.data();
       const balance = Math.max(0, Number(current.loan) || 0);
       const rate = Math.max(0, Number(current.rate) || 0);
-      const amount = Math.round(balance * rate / 100 / 365);
+      const amount = Math.round(balance * rate / 100 / 12);
       if (!amount) return null;
-      const entry = { type: "interest", amount: -amount, at: now, note: "일일 대출 이자 (연 " + rate + "%)" };
+      const entry = { type: "interest", amount: -amount, at: now, note: "월 대출 이자 (" + interestDate + ", 연 " + rate + "%)" };
       tx.set(interestRef, entry);
       tx.update(SETREF, { lastInterestDate: interestDate });
       return { id: interestRef.id, ...entry };
