@@ -266,6 +266,7 @@ async function tick(){
  if(!state.running)return;
  ensureRealDay();
  try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
+ clearTimeout(state.timer);
  state.nextVisitAt=Date.now()+nextDelay();
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
  render();if(state.running)state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
@@ -280,7 +281,9 @@ async function startSimulation(){
   ensureRealDay();
   state.running=true;
   localStorage.setItem("shoppingmall_ai_simulator_enabled","1");
-  if(!state.nextVisitAt||state.nextVisitAt<=Date.now())state.nextVisitAt=Date.now()+nextDelay();
+  const maxGap=90*60*1000;
+  if(!state.nextVisitAt||state.nextVisitAt<=Date.now()||state.nextVisitAt-Date.now()>maxGap)state.nextVisitAt=Date.now()+nextDelay();
+  clearTimeout(state.timer);
   await persistClock();
   log("영업 재개 · 다음 고객 방문까지 "+Math.ceil((state.nextVisitAt-Date.now())/60000)+"분");render();
   state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
