@@ -489,8 +489,8 @@ function nextDelay(from=Date.now()){
  // 갓 오픈한 가게: 평균 간격만 시간대별로 두고, 실제 간격은 매번 완전 무작위(지수분포)
  const h=new Date(from).getHours();
  // 손님 유입을 확실히 늘리되 한꺼번에 몰리지 않도록 간격을 분산
- const meanMin=h<8?6:h<12?3:h<18?2.5:h<23?2:6;
- return Math.max(20*1000,Math.min(10*60*1000,-Math.log(1-Math.random())*meanMin*60*1000)); // 방문 간격 20초~10분
+ const meanMin=h<8?1:h<12?0.6:h<18?0.5:h<23?0.5:1;
+ return Math.max(10*1000,Math.min(3*60*1000,-Math.log(1-Math.random())*meanMin*60*1000)); // 방문 간격 10초~3분
 }
 // 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
 let simTime=0;
