@@ -185,7 +185,7 @@ async function doBuy(r,p,qty,variant,price,bonus,d){
   let bad=0;for(let i=0;i<qty;i++)if(Math.random()<0.03)bad++;
   const good=add-bad;
   const changes={stock:have+good,cost:Math.round((old*have+price*qty)/Math.max(1,have+add))};
-  if(variant)changes.variantStock={...p.variantStock,[variant]:Number(p.variantStock[variant]||0)+add};
+  if(variant)changes.variantStock={...p.variantStock,[variant]:Number(p.variantStock[variant]||0)+good};
   await updateDoc(doc(db,COL.products,String(p.id)),changes);
   const entry={at:Date.now(),event:"매입 "+qty+"개"+(bonus?" (+덤 "+bonus+")":"")+" · "+money(price*qty),currentCost:price};
   const patch={nego:{...r.nego,deal:null},availableQty:max-qty,lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
