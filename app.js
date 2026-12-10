@@ -147,9 +147,42 @@ function procurementEvent(row){
   const entry={at:Date.now(),event,previousCost:old,currentCost:cost,status,availableQty:qty,minOrder,supplier};
   return {...row,supplier,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+(status==="discontinued"?Math.floor(24+Math.random()*24):Math.floor(18+Math.random()*36))*3600000,history:[entry,...(row.history||[])].slice(0,20)};
 }
+const RARE_EVENTS=[
+ {p:.003,apply:async row=>{
+  const loss=Math.max(0,Number(row.prepaid||0));
+  if(loss>0)await window.cashRecord?.({type:"loss",amount:-loss,note:"선입금 손실 · "+row.productName});
+  return {status:"discontinued",availableQty:0,prepaid:0,event:"제조사 파산"+(loss?" · 선입금 "+money(loss)+" 손실":"")};
+ }},
+ {p:.003,apply:async row=>{
+  const pid=String(row.productId),p=products.find(x=>String(x.id)===pid),stock=Number(p?.stock||0),cost=Number(row.currentCost||row.baseCost||0);
+  const vs=Object.fromEntries(Object.keys(p?.variantStock||{}).map(k=>[k,0]));
+  if(p){await updateDoc(doc(db,COL.products,pid),{stock:0,variantStock:vs});p.stock=0;p.variantStock=vs;}
+  if(stock*cost>0)await window.cashRecord?.({type:"loss",amount:-stock*cost,note:"결함 회수 폐기 · "+row.productName+" "+stock+"개"});
+  return {status:"unavailable",availableQty:0,event:"결함 로트 전량 회수 · "+stock+"개 폐기"};
+ }},
+ {p:.003,apply:async row=>{
+  const fee=Math.round(30000+Math.random()*70000);
+  await window.cashRecord?.({type:"expense",amount:-fee,note:"보관료·지연비 · "+row.productName});
+  return {status:"unavailable",availableQty:0,event:"통관 보류 · 보관료 "+money(fee)};
+ }},
+ {p:.003,apply:async row=>{
+  const ref=Math.max(0,Number(row.currentCost||row.baseCost||0));
+  return {status:"available",availableQty:Math.round(60+Math.random()*120),minOrder:1,currentCost:Math.round(ref*.5),event:"경쟁사 폐업 · 재고 헐값 처분"};
+ }}
+];
+async function pickRare(row){
+ let r=Math.random(),acc=0;
+ for(const ev of RARE_EVENTS){acc+=ev.p;if(r<acc)return ev.apply(row);}
+ return null;
+}
+function rareMerge(row,ev){
+ const {event,...patch}=ev,now=Date.now();
+ return {...row,...patch,lastEvent:event,updatedAt:now,nextEventAt:now+Math.floor(18+Math.random()*36)*3600000,
+  history:[{at:now,event,previousCost:Number(row.currentCost)||0,currentCost:patch.currentCost??(Number(row.currentCost)||0),status:patch.status||row.status,availableQty:patch.availableQty??row.availableQty,minOrder:patch.minOrder??row.minOrder,supplier:row.supplier},...(row.history||[])].slice(0,20)};
+}
 async function runProcurementMarket(){
   if(procurementBusy)return false;procurementBusy=true;let changed=false;
-  try{rollMaterials();rollIntlMarket();rollOps();rollAccidents();rollLifecycle();await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const next=procurementEvent(row);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;if(row.exclusive&&["limited","unavailable","discontinued"].includes(next.status)){const pen=Math.round(Number(row.minOrder||1)*Number(next.currentCost||0)*0.1);window.cashRecord?.({type:"penalty",amount:-pen,note:"독점 계약 위약금"});toast("독점 계약 위약금 "+money(pen));}}}
+  try{rollMaterials();rollIntlMarket();rollOps();rollAccidents();rollLifecycle();await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const rare=await pickRare(row);const next=rare?rareMerge(row,rare):procurementEvent(row);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;if(row.exclusive&&["limited","unavailable","discontinued"].includes(next.status)){const pen=Math.round(Number(row.minOrder||1)*Number(next.currentCost||0)*0.1);window.cashRecord?.({type:"penalty",amount:-pen,note:"독점 계약 위약금"});toast("독점 계약 위약금 "+money(pen));}}}
   if(changed)await ensureProcurement();return changed;}finally{procurementBusy=false;}
 }
 let procurementTimer=null,procurementBooting=false;
