@@ -489,8 +489,8 @@ function nextDelay(from=Date.now()){
  // 갓 오픈한 가게: 평균 간격만 시간대별로 두고, 실제 간격은 매번 완전 무작위(지수분포)
  const h=new Date(from).getHours();
  // 손님 유입을 확실히 늘리되 한꺼번에 몰리지 않도록 간격을 분산
- const meanMin=h<8?38:h<12?28:h<18?23:h<23?18:38;
- return Math.max(5*60*1000,Math.min(40*60*1000,-Math.log(1-Math.random())*meanMin*60*1000)); // 방문 간격 5~40분
+ const meanMin=h<8?6:h<12?3:h<18?2.5:h<23?2:6;
+ return Math.max(20*1000,Math.min(10*60*1000,-Math.log(1-Math.random())*meanMin*60*1000)); // 방문 간격 20초~10분
 }
 // 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
 let simTime=0;
@@ -630,7 +630,7 @@ async function startSimulation(resume){
   const maxGap=24*3600000;
   // 직접 종료하지 않았던 경우에만 밀린 방문을 채움
   if(resume&&state.nextVisitAt&&state.nextVisitAt<=Date.now()){await refreshPopularity();await catchUp();if(!state.running)return;}
-  if(!state.nextVisitAt||state.nextVisitAt<=Date.now()||state.nextVisitAt-Date.now()>maxGap)state.nextVisitAt=Date.now()+nextDelay();
+  if(!state.nextVisitAt||state.nextVisitAt<=Date.now()||state.nextVisitAt-Date.now()>maxGap)state.nextVisitAt=Date.now()+5000;
   clearTimeout(state.timer);
   await persistClock();
   render();
