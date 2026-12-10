@@ -78,7 +78,7 @@ const hashStr=s=>{let h=0;for(const ch of String(s||""))h=(h*31+ch.charCodeAt(0)
 const speechOf=c=>SPEECH.find(x=>x.id===c.speech)||SPEECH[hashStr(c.name)%SPEECH.length];
 const speechMsg=(c,kind)=>pick(speechOf(c)[kind]);
 const PAY = ["가상 카드 결제","카카오페이","네이버페이","토스페이","계좌이체","PAYCO"];
-const state = {running:false,timer:null,nextVisitAt:0,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},weather:{label:"날씨 확인 중",effect:0,code:null,updatedAt:0,location:"인천"},aiCalls:0,logs:[]};
+const state = {running:false,timer:null,nextVisitAt:0,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},weather:{label:"날씨 확인 중",effect:0,code:null,updatedAt:0,location:"인천"},auctions:[],aiCalls:0,logs:[]};
 
 const panel = document.createElement("section");
 panel.id = "autonomousAiPanel";
@@ -144,6 +144,7 @@ async function loadData(){
  state.products=ps.docs.map(d=>({id:d.id,...d.data()}));
  state.coupons=cs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false);
  state.customers=us.docs.map(d=>({id:d.id,...d.data()}));
+ const aucSnap=await getDocs(collection(db,"shoppingmall_auctions"));state.auctions=aucSnap.docs.map(d=>({id:d.id,...d.data()}));
  const rvSnap=await getDocs(collection(db,"shoppingmall_reviews"));state.reviewCache=rvSnap.docs.map(d=>({id:d.id,...d.data()}));
  const activities=activitySnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
  const aiOrders=orderSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>o.aiCustomer===true||o.simulated===true&&o.aiCustomerId);
@@ -422,6 +423,26 @@ async function fulfillRestocks(){
   }
 }
 
+async function aiBid(c){
+ const snap=await getDocs(collection(db,"shoppingmall_auctions"));state.auctions=snap.docs.map(d=>({id:d.id,...d.data()}));
+ const open=state.auctions.filter(a=>a.status==="진행 중"&&Number(a.endAt)>Date.now());if(!open.length)return;
+ const a=pick(open),p=state.products.find(x=>String(x.id)===String(a.productId)),ints=c.interests||[];
+ if(!p||(!ints.includes(p.category)&&!chance(0.2)))return;
+ const ref=doc(db,"shoppingmall_auctions",a.id),fresh=await getDoc(ref);if(!fresh.exists())return;
+ const current={id:fresh.id,...fresh.data()};if(current.status!=="진행 중"||Number(current.endAt)<=Date.now())return;
+ const bids=current.bids||[];if(bids.some(b=>String(b.customerId)===String(c.id)))return;
+ const top=Number(current.topBid||current.startPrice||0),start=Number(current.startPrice||0);
+ const rarityFactor=p.rarity==="rare"?1.6:1.2;
+ const max=Math.min(Number(c.budget||0)*(0.6+Number(c.impulse||0.5)*0.4),start*(rarityFactor+(c.collector?0.4:0)));
+ if(max<start||(top&&max<=top)||!chance(0.35+Number(c.impulse||0.4)*0.3+(c.collector?0.15:0)))return;
+ const amount=Math.round(Math.max(start,top+Math.max(1000,top*0.05))*(1+Math.random()*0.1)/100)*100;
+ if(amount>max)return;
+ const next=[...bids,{customerId:c.id,name:c.name,amount,at:Date.now()}];
+ await updateDoc(ref,{bids:next,topBid:amount});current.bids=next;current.topBid=amount;
+ state.auctions=state.auctions.map(x=>x.id===current.id?current:x);
+ log("🔨 "+c.name+" · "+current.productName+" "+money(amount)+" 입찰");
+}
+
 async function substituteBuy(c){if(!c.waitlist)return false;const out=state.products.find(p=>Number(p.stock)<=0&&(c.interests||[]).includes(p.category));if(!out||!chance(0.35))return false;const alt=state.products.filter(x=>Number(x.stock)>0&&x.category===out.category&&String(x.id)!==String(out.id));if(!alt.length)return false;const p=pick(alt);log("🔄 "+c.name+" · "+out.name+" 품절 → "+p.name+" 대체 구매");await createOrder(c,p,{action:"purchase",quantity:1});return true;}
 
 async function visit(){
@@ -437,6 +458,7 @@ async function visit(){
  log((c.isReturning?"↩ ":"👤 ")+c.name+" ("+c.age+"세 "+c.job+" · "+c.type+") 방문");
  if(c.waitlist&&await joinWaitlist(c))return;
  if(await substituteBuy(c))return;
+ if(chance(0.15))await aiBid(c);
  if(!p){state.stats.abandoned++;log(c.name+" · 둘러볼 상품이 없어 이탈");return;}
  const recent=[...(c.recentProductIds||[]),String(p.id)].slice(-12);await saveProfile(c,{recentProductIds:recent});
  const sit=pickSituation();
