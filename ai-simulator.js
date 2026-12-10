@@ -488,8 +488,9 @@ function ensureRealDay(){
 function nextDelay(from=Date.now()){
  // 갓 오픈한 가게: 평균 간격만 시간대별로 두고, 실제 간격은 매번 완전 무작위(지수분포)
  const h=new Date(from).getHours();
- const meanMin=h<8?180:h<12?60:h<18?45:h<23?35:90;
- return Math.max(20*1000,Math.min(50*60*1000,-Math.log(1-Math.random())*meanMin*60*1000)); // 최소 1시간에 1명은 반드시 방문 (최대 간격 50분)
+ // 유입을 약 25~35% 늘리되 시간대별 한산함은 유지
+ const meanMin=h<8?150:h<12?45:h<18?34:h<23?27:75;
+ return Math.max(8*60*1000,Math.min(55*60*1000,-Math.log(1-Math.random())*meanMin*60*1000)); // 방문 간격 8~55분, 시간대별 평균 차등
 }
 // 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
 let simTime=0;
