@@ -80,7 +80,7 @@ const hashStr=s=>{let h=0;for(const ch of String(s||""))h=(h*31+ch.charCodeAt(0)
 const speechOf=c=>SPEECH.find(x=>x.id===c.speech)||SPEECH[hashStr(c.name)%SPEECH.length];
 const speechMsg=(c,kind)=>pick(speechOf(c)[kind]);
 const PAY = ["가상 카드 결제","카카오페이","네이버페이","토스페이","계좌이체","PAYCO"];
-const timeScale=()=>{const v=Number(localStorage.getItem("shoppingmall_time_scale"));return v>0?v:1};
+const customerMultiplier=()=>Math.min(100,Math.max(1,Math.floor(Number(localStorage.getItem("shoppingmall_customer_multiplier"))||1)));
 const state = {running:false,timer:null,nextVisitAt:0,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},weather:{label:"날씨 확인 중",effect:0,code:null,updatedAt:0,location:"인천"},auctions:[],aiCalls:0,logs:[]};
 
 const panel = document.createElement("section");
@@ -91,7 +91,7 @@ panel.innerHTML = `
   <div id="aiBody">
     <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키 (칸마다 하나씩)</label><div id="aiKeyList" style="display:grid;gap:6px"></div><div style="display:flex;gap:6px;margin-top:6px"><button id="aiAddKey" type="button" style="flex:1;background:#333;color:#fff;border:1px solid #555;border-radius:8px;padding:9px">＋ 키 추가</button><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 14px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">한 키의 한도가 다 차면 다음 키로 자동 전환해. 페이지를 닫았던 동안의 방문은 다음에 열 때 채워 넣어(최대 48시간).</p>\n    <div id="aiWeather" style="background:#242424;border-radius:10px;padding:8px 10px;margin:8px 0;color:#ddd">🌤️ 날씨 확인 중 · 인천 기준</div>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
-      <select id="aiSpeed" style="border:1px solid #ddd;border-radius:9px;padding:9px;background:#fff"><option value="1">1배속</option><option value="6">6배속</option><option value="12">12배속</option><option value="24">24배속</option><option value="48">48배속</option></select>
+      <label style="display:flex;align-items:center;gap:6px;color:#ddd;font-size:12px;white-space:nowrap">손님 유입 배수 <input id="aiCustomerMultiplier" type="number" min="1" max="100" step="1" value="1" style="width:66px;border:1px solid #ddd;border-radius:9px;padding:9px;background:#fff;color:#171717">배</label>
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
       <span style="align-self:center;color:#bbb;font-size:11px;padding:0 6px">방문 시점 완전 랜덤</span>
     </div>
@@ -107,15 +107,11 @@ const savedKeys=()=>{try{const k=JSON.parse(localStorage.getItem(KEY_STORE));if(
 function addKeyRow(v=""){const row=document.createElement("div");row.style.cssText="display:flex;gap:6px";const inp=document.createElement("input");inp.type="password";inp.className="aiKeyInput";inp.autocomplete="off";inp.placeholder="AIza...";inp.value=v;inp.style.cssText="box-sizing:border-box;min-width:0;flex:1;padding:9px;border-radius:8px;border:1px solid #555;background:#242424;color:white";const del=document.createElement("button");del.type="button";del.textContent="✕";del.style.cssText="background:#4a2929;color:#fff;border:0;border-radius:8px;padding:0 11px";del.onclick=()=>row.remove();row.append(inp,del);$("#aiKeyList").append(row);}
 (savedKeys().length?savedKeys():[""]).forEach(k=>addKeyRow(k));
 $("#aiAddKey").onclick=()=>addKeyRow("");
-$("#aiSpeed").value=String(timeScale());$("#aiSpeed").onchange=e=>{
- const previous=Number(localStorage.getItem("shoppingmall_time_scale"))||1;
- resetGameClockAnchor();
- localStorage.setItem("shoppingmall_time_scale",e.target.value);
- if(state.running){
-  clearTimeout(state.timer);
-  state.timer=setTimeout(tick,Math.max(250,(state.nextVisitAt-now())/timeScale()));
- }
- log("⏩ "+e.target.value+"배속 적용 · 시뮬레이션 시간도 "+e.target.value+"배로 진행");
+$("#aiCustomerMultiplier").value=String(customerMultiplier());$("#aiCustomerMultiplier").onchange=e=>{
+ const value=Math.min(100,Math.max(1,Math.floor(Number(e.target.value)||1)));
+ e.target.value=String(value);localStorage.setItem("shoppingmall_customer_multiplier",String(value));
+ if(state.running){clearTimeout(state.timer);state.nextVisitAt=now()+nextDelay();state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));persistClock().catch(console.error);}
+ log("👥 손님 유입 배수 "+value+"배 적용 · 시간은 현실과 동일하게 진행");
 };
 $("#aiSaveKey").onclick=()=>{const keys=[...new Set([...panel.querySelectorAll(".aiKeyInput")].map(i=>i.value.trim()).filter(Boolean))];localStorage.setItem(KEY_STORE,JSON.stringify(keys));localStorage.removeItem("shoppingmall_gemini_api_key");keyRest.clear();log("Gemini API 키 "+keys.length+"개를 저장했어.");};
 const log = message => { const entry={at:state.clock||Date.now(),message};state.logs.unshift(entry);state.logs=state.logs.slice(0,40);const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").prepend(el);while($("#aiLog").children.length>35)$("#aiLog").lastChild.remove(); };
@@ -219,7 +215,7 @@ function rankProduct(c,p){
  const ratio=price(p)/Math.max(1,c.budget||30000);
  score+=ratio<0.45?2:ratio<0.8?1:ratio>1.5?-3:-1;
  score+=popularityOf(p);
- if(p.createdAt&&(Date.now()-Number(p.createdAt))*timeScale()<86400000)score+=1.5;
+ if(p.createdAt&&Date.now()-Number(p.createdAt)<86400000)score+=1.5;
  if(state.fever&&state.fever.id===String(p.id)&&now()<state.fever.until)score+=6;
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  const cat=catOfProduct(p);score+=Math.min(4,affinityOf(c,cat)*0.4);if(p.genre)score+=Math.min(3,affinityOf(c,"g:"+p.genre)*0.5);if(c.lastCategory===cat)score+=0.5;
@@ -505,14 +501,11 @@ function nextDelay(from=now()){
  const h=new Date(from).getHours();
  // 손님 유입을 확실히 늘리되 한꺼번에 몰리지 않도록 간격을 분산
  const meanMin=h<8?1:h<12?0.6:h<18?0.5:h<23?0.5:1;
- const raw=Math.max(10*1000,Math.min(3*60*1000,-Math.log(1-Math.random())*meanMin*60*1000));return raw; // 가상 시간 기준 방문 간격
+ const raw=Math.max(10*1000,Math.min(3*60*1000,-Math.log(1-Math.random())*meanMin*60*1000))/customerMultiplier());return raw; // 현실 시간 기준 방문 간격, 손님 배수만큼 유입 증가
 }
 // 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
 let simTime=0;
-let gameAnchorWall=Date.now(),gameAnchorTime=Date.now();
-const wallNow=()=>Date.now();
-const now=()=>simTime||((state.running?gameAnchorTime+(wallNow()-gameAnchorWall)*timeScale():wallNow()));
-function resetGameClockAnchor(){gameAnchorTime=now();gameAnchorWall=wallNow();}
+const now=()=>simTime||Date.now();
 async function catchUp(){
  let at=Math.max(state.nextVisitAt,Date.now()-48*3600000),count=0;
  const today=localDayKey(Date.now());
@@ -638,7 +631,7 @@ async function tick(){
  clearTimeout(state.timer);
  state.nextVisitAt=now()+nextDelay();
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
- render();if(state.running)state.timer=setTimeout(tick,Math.max(250,(state.nextVisitAt-now())/timeScale()));
+ render();if(state.running)state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
 }
 async function startSimulation(resume){
  if(state.running)return;
@@ -649,7 +642,6 @@ async function startSimulation(resume){
   if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
   ensureRealDay();
   state.running=true;
-  gameAnchorWall=wallNow();gameAnchorTime=gameAnchorWall;
   localStorage.setItem("shoppingmall_ai_simulator_enabled","1");
   $("#aiStart").disabled=false;render();
   const maxGap=24*3600000;
