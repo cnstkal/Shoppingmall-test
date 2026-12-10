@@ -22,8 +22,8 @@ $("#fProduct").onchange=e=>{productKind=e.target.value;drawGrid()};
 $("#fSort").onchange=e=>{sort=e.target.value;drawGrid()};
 function renderBrowse(){
  $("#catLeft").innerHTML=GROUPS.map(g=>'<button type="button" data-g="'+g.key+'" class="'+(g.key===sel?"on":"")+'">'+g.name+'</button>').join("");
- const items=live.filter(p=>grp(p)===sel),subs=[...new Set(items.map(sub).filter(Boolean))],g=GROUPS.find(x=>x.key===sel),thumb=items.find(p=>p.image)?.image;
- $("#catRight").innerHTML='<a class="cat-group-head" href="'+url(sel)+'"><span class="cat-thumb">'+(thumb?'<img src="'+esc(thumb)+'" alt="">':'')+'</span>'+g.name+' ›</a><div class="cat-sub"><a href="'+url(sel)+'">전체</a>'+subs.map(s=>'<a href="'+url(sel,s)+'">'+esc(s)+'</a>').join("")+'</div>';
+ const items=live.filter(p=>grp(p)===sel),subs=[...new Set(items.map(sub).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko")),g=GROUPS.find(x=>x.key===sel),thumb=items.find(p=>p.image)?.image;
+ $("#catRight").innerHTML='<a class="cat-group-head" href="'+url(sel)+'"><span class="cat-thumb">'+(thumb?'<img src="'+esc(thumb)+'" alt="">':'')+'</span>'+g.name+' ›</a><div class="cat-sub">'+subs.map(s=>'<a href="'+url(sel,s)+'">'+esc(s)+'</a>').join("")+'</div>';
 }
 function renderList(){
  const t=type||"normal",special=type==="wish"||!!q;
@@ -31,7 +31,7 @@ function renderList(){
  const subs=special?[]:[...new Set(base.map(sub).filter(Boolean))],cur=subs.includes(cat)?cat:"",gname=(GROUPS.find(g=>g.key===t)||GROUPS[0]).name;
  $("#catTitleText").textContent=q?"검색 결과":type==="wish"?"찜한 상품":gname;
  $("#catCaret").hidden=!subs.length;$("#catTabs").hidden=!subs.length;
- const links=[["","전체"],...subs.map(s=>[s,s])],html=links.map(([v,l])=>'<a class="'+(v===cur?"on":"")+'" href="'+url(t,v)+'">'+esc(l)+'</a>').join("");
+ const links=subs.slice().sort((a,b)=>a.localeCompare(b,"ko")).map(s=>[s,s]),html=links.map(([v,l])=>'<a class="'+(v===cur?"on":"")+'" href="'+url(t,v)+'">'+esc(l)+'</a>').join("");
  $("#catTabs").innerHTML=html;$("#catDrop").innerHTML=html;$("#catTabs .on")?.scrollIntoView({inline:"center",block:"nearest"});
  const kinds=[...new Set(base.map(p=>p.category).filter(Boolean))],brands=[...new Set(base.map(p=>p.brand).filter(Boolean))];
  $("#fProduct").hidden=!kinds.length;$("#fProduct").innerHTML='<option value="">전체 상품</option>'+kinds.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");$("#fProduct").value=productKind;
