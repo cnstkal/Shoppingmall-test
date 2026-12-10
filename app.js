@@ -138,7 +138,7 @@ function procurementEvent(row){
   const adjRef=Math.round(ref*mat);
 
   const span=(a,b)=>a+Math.random()*(b-a),int=(a,b)=>Math.floor(span(a,b+1));
-  let status=row.status||"available",cost=old,event="",qty=Number(row.availableQty??100),minOrder=Number(row.minOrder||1),supplier=row.supplier||"기본 공급처";
+  let status=row.status||"available",cost=old,event="",qty=Number(row.availableQty??100),minOrder=Number(row.minOrder||1),supplier=row.supplier||"기본 공급처";const originalStatus=status,originalQty=qty;
   if(status==="discontinued"){
     if(roll<.12){
       const alternatives=SUPPLIERS.filter(x=>x!==supplier);
@@ -169,9 +169,9 @@ function procurementEvent(row){
   else if(roll<.97){minOrder=int(5,20);event="대량 매입 조건 변경";}
   else if(roll<.98){cost=Math.round(adjRef*.5);status="available";qty=int(30,80);minOrder=1;event="재고 대박 · 오래된 재고 특가 제안";}
   else{status="available";qty=Math.max(qty,100);event="생산량 증산 소식";}
-  if(cost>0&&prod&&isChinaSourced(prod))cost=landedCost({...prod,cost});
+  if(status!==originalStatus&&Math.random()<.25){status=originalStatus;qty=originalQty;event="공급 상태 유지 · "+event;}\n   if(cost>0&&prod&&isChinaSourced(prod))cost=landedCost({...prod,cost});
   const entry={at:Date.now(),event,previousCost:old,currentCost:cost,status,availableQty:qty,minOrder,supplier};
-  return {...row,supplier,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+(status==="discontinued"?Math.floor(24+Math.random()*24):Math.floor(18+Math.random()*36))*3600000,history:[entry,...(row.history||[])].slice(0,20)};
+  return {...row,supplier,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+(status==="discontinued"?Math.floor(30+Math.random()*24):Math.floor(24+Math.random()*24))*3600000,history:[entry,...(row.history||[])].slice(0,20)};
 }
 const RARE_EVENTS=[
  {p:.003,apply:async row=>{
@@ -203,7 +203,7 @@ async function pickRare(row){
 }
 function rareMerge(row,ev){
  const {event,...patch}=ev,now=Date.now();
- return {...row,...patch,lastEvent:event,updatedAt:now,nextEventAt:now+Math.floor(18+Math.random()*36)*3600000,
+ return {...row,...patch,lastEvent:event,updatedAt:now,nextEventAt:now+Math.floor(24+Math.random()*24)*3600000,
   history:[{at:now,event,previousCost:Number(row.currentCost)||0,currentCost:patch.currentCost??(Number(row.currentCost)||0),status:patch.status||row.status,availableQty:patch.availableQty??row.availableQty,minOrder:patch.minOrder??row.minOrder,supplier:row.supplier},...(row.history||[])].slice(0,20)};
 }
 async function runProcurementMarket(){
