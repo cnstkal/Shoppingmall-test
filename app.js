@@ -4,7 +4,7 @@ import { collection, doc, setDoc, deleteDoc, addDoc, updateDoc, onSnapshot, getD
 const CLOUDINARY_CLOUD="dbljkloal", CLOUDINARY_PRESET="Everything";
 const COL={products:"shoppingmall_products",orders:"shoppingmall_orders",reviews:"shoppingmall_reviews",notices:"shoppingmall_notices",coupons:"shoppingmall_coupons"};
 const bulkSel=new Set();
-const AUTO_REPLY_DEFAULTS=[{name:"배송 안내",text:"안녕하세요! 배송은 결제 확인 후 약 2~3일 정도 소요돼요. 조금만 기다려 주세요 :)"},{name:"재입고 안내 (재고 있음)",text:"안녕하세요! 현재 해당 상품은 재고가 남아 있어 바로 구매하실 수 있어요. 편하게 주문해 주세요!"},{name:"재입고 안내 (재고 없음)",text:"안녕하세요! 현재 재고가 없어 현지 거래처와 재입고를 논의하고 있어요. 재입고 알림을 켜두시면 소식을 받아보실 수 있어요."}];
+const AUTO_REPLY_DEFAULTS=[{name:"배송 안내",text:"안녕하세요! 기다려 주셔서 감사합니다. 주문하신 상품은 결제 확인 후 배송 준비가 진행되며, 배송까지는 보통 2~3일 정도 소요되고 있어요. 최대한 빠르고 안전하게 받아보실 수 있도록 꼼꼼히 준비해서 보내드릴게요. 조금만 여유 있게 기다려 주시면 감사하겠습니다. 이용해 주셔서 감사합니다 :)"},{name:"재입고 안내 (재고 있음)",text:"안녕하세요! 문의 주셔서 감사합니다. 확인해 보니 현재 해당 상품은 구매 가능한 재고가 남아 있어요. 별도의 재입고를 기다리실 필요 없이 지금 바로 주문해 주셔도 됩니다. 재고는 주문 상황에 따라 변동될 수 있으니 구매를 원하신다면 편하실 때 주문 부탁드릴게요. 감사합니다 :)"},{name:"재입고 안내 (재고 없음)",text:"안녕하세요! 먼저 해당 상품에 관심 가져주시고 문의 남겨주셔서 감사합니다. 현재는 준비된 재고가 없어 바로 구매가 어려운 상태예요. 현지 거래처와 재입고 가능 여부 및 일정을 확인하며 재입고를 검토하고 있습니다. 다만 아직 확정된 입고 일정은 없는 점 양해 부탁드려요. 상품 페이지에서 재입고 알림을 켜두시면 입고 소식을 확인하실 수 있으니, 알림을 설정해 두시는 것을 추천드립니다. 기다려 주셔서 감사합니다 :)" }];
 const autoReplies=AUTO_REPLY_DEFAULTS;
 function bulkUpdate(){const c=document.querySelector("#bulkCount");if(c)c.textContent="선택 "+bulkSel.size+"개"}
 async function bulkApply(pct){
