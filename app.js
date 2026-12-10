@@ -65,6 +65,7 @@ function procurementEvent(row){
   else if(roll<.9){minOrder=int(5,20);event="배송 지연으로 취소율 상승";}
   else if(roll<.95){status="available";qty=int(20,200);event="재입고";}
   else if(roll<.97){minOrder=int(5,20);event="대량 매입 조건 변경";}
+  else if(roll<.98){cost=Math.round(ref*.5);status="available";qty=int(30,80);minOrder=1;event="재고 대박 · 오래된 재고 특가 제안";}
   else{status="available";qty=Math.max(qty,100);event="생산량 증산 소식";}
   const entry={at:Date.now(),event,previousCost:old,currentCost:cost,status,availableQty:qty,minOrder,supplier};
   return {...row,supplier,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+(status==="discontinued"?Math.floor(24+Math.random()*24):Math.floor(18+Math.random()*36))*3600000,history:[entry,...(row.history||[])].slice(0,20)};
