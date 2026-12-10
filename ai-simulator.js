@@ -27,15 +27,15 @@ async function maybeStartFlash(){
  if(state.flash&&!state.flash.closed)await endFlash();
  const pool=state.products.filter(p=>Number(p.stock)>=10&&Number(p.cost)>0);if(!pool.length)return;
  const p=pick(pool),qty=Math.min(Number(p.stock),rand(5,20)),flashPrice=Math.round(Number(p.cost)*1.1/100)*100;
- const f={productId:String(p.id),productName:p.name,cost:Number(p.cost),price:flashPrice,qty,remaining:qty,endsAt:Date.now()+rand(60,180)*60000,startedAt:Date.now(),reason:pick(["매입처 재고 처분 제안","창고 정리 한정 초특가","유통기한 임박 물량"]),closed:false};
+ const f={productId:String(p.id),productName:p.name,cost:Number(p.cost),price:flashPrice,qty,remaining:qty,endsAt:now()+rand(60,180)*60000,startedAt:now(),reason:pick(["매입처 재고 처분 제안","창고 정리 한정 초특가","유통기한 임박 물량"]),closed:false};
  await setDoc(doc(db,"shoppingmall_flash","current"),f);state.flash=f;
- await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"판매 제안",title:"재고 처분 제안",name:"매입처 영업팀",text:p.name+" "+qty+"개 재고 처분 제안이 들어왔어요. 한정 특가로 판매할 수 있어요.",rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true});
+ await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"판매 제안",title:"재고 처분 제안",name:"매입처 영업팀",text:p.name+" "+qty+"개 재고 처분 제안이 들어왔어요. 한정 특가로 판매할 수 있어요.",rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:now(),status:"미답변",simulated:true});
  log("⚡ 돌발 특가: "+p.name+" "+money(flashPrice)+" · "+qty+"개 · "+f.reason);
 }
 async function maybeStartViral(){
  if(viralActive()||!state.products.length||!chance(0.005))return;
  const pool=state.products.filter(p=>Number(p.stock)>=5);if(!pool.length)return;
- const p=pick(pool),v={productId:String(p.id),productName:p.name,startedAt:Date.now(),peakH:rand(4,10),decayH:rand(24,60),strength:rand(3,8),longTerm:chance(0.3)};
+ const p=pick(pool),v={productId:String(p.id),productName:p.name,startedAt:now(),peakH:rand(4,10),decayH:rand(24,60),strength:rand(3,8),longTerm:chance(0.3)};
  await setDoc(doc(db,"shoppingmall_viral","current"),v);state.viral=v;state.viralEndLogged=false;
  log("📣 SNS 화제: "+p.name+(v.longTerm?" (롱런 가능)":""));
 }
@@ -195,7 +195,7 @@ function activityMessage(a){
 }
 function createPersona(){
  const p=pick(personas),name=pick(surnames)+pick(given);
- return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,speech:pick(SPEECH).id,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:Date.now(),lastVisit:0,waitlist:!!p.waitlist,alt:p.alt||[],collector:!!p.collector,series:"",drifted:false,simulated:true};
+ return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,speech:pick(SPEECH).id,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:now(),lastVisit:0,waitlist:!!p.waitlist,alt:p.alt||[],collector:!!p.collector,series:"",drifted:false,simulated:true};
 }
 async function maybeDrift(c){
   if(!c.alt?.length||c.drifted||(c.visits||0)<3||!chance(0.3))return;
@@ -418,7 +418,7 @@ async function joinWaitlist(c){
   const out=state.products.filter(p=>Number(p.stock)<=0&&!p.endDate);
   if(!out.length||!chance(0.4))return false;
   const p=pick(out);
-  await addDoc(collection(db,"shoppingmall_restock"),{productId:String(p.id),productName:p.name,phone:"AI-"+c.id.slice(-6),status:"대기",aiCustomerId:c.id,createdAt:Date.now(),simulated:true});
+  await addDoc(collection(db,"shoppingmall_restock"),{productId:String(p.id),productName:p.name,phone:"AI-"+c.id.slice(-6),status:"대기",aiCustomerId:c.id,createdAt:now(),simulated:true});
   await recordActivity(c,"restock_signup",{productId:String(p.id),productName:p.name});
   log("🔔 "+c.name+" · "+p.name+" 재입고 알림 신청");
   return true;
@@ -432,7 +432,7 @@ async function fulfillRestocks(){
     const p=state.products.find(x=>String(x.id)===String(r.productId));
     const c=state.customers.find(x=>String(x.id)===String(r.aiCustomerId));
     if(!p||!c||Number(p.stock)<=0||!chance(0.6))continue;
-    await updateDoc(doc(db,"shoppingmall_restock",d.id),{status:"구매 완료",fulfilledAt:Date.now()});
+    await updateDoc(doc(db,"shoppingmall_restock",d.id),{status:"구매 완료",fulfilledAt:now()});
     await createOrder(c,p,{action:"purchase",quantity:1});
     log("🔁 "+c.name+" · 재입고된 "+p.name+" 구매");
   }
@@ -452,7 +452,7 @@ async function aiBid(c){
  if(max<start||(top&&max<=top)||!chance(0.35+Number(c.impulse||0.4)*0.3+(c.collector?0.15:0)))return;
  const amount=Math.round(Math.max(start,top+Math.max(1000,top*0.05))*(1+Math.random()*0.1)/100)*100;
  if(amount>max)return;
- const next=[...bids,{customerId:c.id,name:c.name,amount,at:Date.now()}];
+ const next=[...bids,{customerId:c.id,name:c.name,amount,at:now()}];
  await updateDoc(ref,{bids:next,topBid:amount});current.bids=next;current.topBid=amount;
  state.auctions=state.auctions.map(x=>x.id===current.id?current:x);
  log("🔨 "+c.name+" · "+current.productName+" "+money(amount)+" 입찰");
@@ -496,7 +496,7 @@ async function persistClock(){
 }
 function ensureRealDay(){
  const now=wallNow(),key=localDayKey(now);
- state.clock=now;
+ state.clock=now();
  if(key!==state.dayKey){state.dayKey=key;state.dailyCount=0;log("📅 날짜 변경 · 오늘 방문 집계 초기화");persistClock().catch(console.error);}
 }
 function nextDelay(from=now()){
@@ -553,7 +553,7 @@ async function postSupportInquiry(){
  catch(e){log("문의 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
  const inquiryText=String(out.text||"").trim().slice(0,300);
  if(!inquiryText)return;
- await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:cat,title:String(out.title||cat).slice(0,30),name:c.name,text:inquiryText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true,aiCustomerId:c.id});
+ await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:cat,title:String(out.title||cat).slice(0,30),name:c.name,text:inquiryText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:now(),status:"미답변",simulated:true,aiCustomerId:c.id});
  if(cat==="재입고·신상품 알림"){const sp=state.products.find(p=>Number(p.stock)<=0);if(sp)await addDoc(collection(db,"shoppingmall_restock"),{productId:String(sp.id),productName:sp.name,phone:"SIM-"+c.id.slice(-8),status:"대기",createdAt:Date.now(),simulated:true,customerTier:"다이아"});}
  supportToday.n++;
  state.stats.questions++;
@@ -576,7 +576,7 @@ async function postSellerOffer(){
  catch(e){log("판매 제안 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
  const offerText=String(out.text||"").trim().slice(0,300);
  if(!offerText)return;
- await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"판매 제안",title:String(out.title||"판매 제안").slice(0,30),name:role,text:offerText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true});
+ await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"판매 제안",title:String(out.title||"판매 제안").slice(0,30),name:role,text:offerText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:now(),status:"미답변",simulated:true});
  log("🤝 "+role+" 판매 제안 도착");
 }
 // 가상 주문 배송 상태 자동 진행 (AI 호출 없음, 5분마다 Firestore 확인)
