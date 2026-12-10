@@ -225,7 +225,7 @@ let buying=false;
 // 매입 창: 옵션·수량을 고르고 총액을 보여준 뒤 확정 (브라우저 팝업 대신 화면 안에 표시)
 function buyStock(id){
  const r=procurementRows.find(x=>x.id===id),p=r&&products.find(x=>String(x.id)===String(r.productId));if(!p||buying)return;
- const deal=activeDeal(r),min=Math.max(Number(r.minOrder||1),deal?deal.min:1),max=Number(r.availableQty||0),price=deal?deal.price:Number(r.currentCost||0),bonus=deal?.bonus||0;
+ const deal=activeDeal(r),min=Math.max(Number(r.minOrder||1),deal?deal.min:1),bonus=deal?.bonus||0,max=Math.max(0,Number(r.availableQty||0)-bonus),price=deal?deal.price:Number(r.currentCost||0);
  if(max<min)return alert("지금 매입할 수 있는 수량이 부족해.");
  const opts=(p.options||[]).length===1?p.options[0].values.map(v=>p.options[0].name+":"+v).filter(k=>Object.prototype.hasOwnProperty.call(p.variantStock||{},k)):Object.keys(p.variantStock||{});
  let d=$("#buyDialog");
@@ -261,7 +261,7 @@ async function doBuy(r,p,qty,variant,price,bonus,d){
   if(variant)changes.variantStock={...p.variantStock,[variant]:Number(p.variantStock[variant]||0)+good};
   await updateDoc(doc(db,COL.products,String(p.id)),changes);
   const entry={at:Date.now(),event:"매입 "+qty+"개"+(bonus?" (+덤 "+bonus+")":"")+" · "+money(price*qty),currentCost:price};
-  const prevNego=r.nego||{};const patch={nego:{...prevNego,deal:null,rel:Math.min(100,Number(prevNego.rel||0)+5),deals:Number(prevNego.deals||0)+1},availableQty:max-qty,lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
+  const prevNego=r.nego||{};const patch={nego:{...prevNego,deal:null,rel:Math.min(100,Number(prevNego.rel||0)+5),deals:Number(prevNego.deals||0)+1},availableQty:Math.max(0,max-qty-bonus),lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
   await updateDoc(doc(db,PROC_COL,r.id),patch);Object.assign(r,patch);
   d.close();
   window.cashRecord?.({type:"purchase",amount:-price*qty,note:p.name+" "+qty+"개"+(bonus?" (+덤 "+bonus+")":"")});
