@@ -654,7 +654,7 @@ function offerPanelHtml(offers){
 document.addEventListener("click",e=>{const rt=e.target.closest("[data-rtab]");if(rt){reviewTab=rt.dataset.rtab;adminRender();}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-offer]");if(!b)return;const act=b.dataset.act;
  try{await updateDoc(doc(db,COL.reviews,String(b.dataset.offer)),{status:act,decidedAt:Date.now()});toast("제안을 "+act+"로 처리했어요.")}catch(err){console.error(err);toast("처리에 실패했어요.")}});
-function isAiOrder(o){return o.paymentMode==="simulation"||String(o.paymentReference||"").startsWith("AI-SIM-")}
+function isAiOrder(o){return o.aiCustomer===true||(o.simulated===true&&!!o.aiCustomerId)||o.paymentMode==="simulation"||String(o.paymentReference||"").startsWith("AI-SIM-")}
 function aiOrderLogHtml(){
  const rows=orders.filter(isAiOrder).sort((a,b)=>orderTime(b)-orderTime(a));
  const body=rows.length?rows.map(o=>{const t=orderTime(o)?new Date(orderTime(o)).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"-";const items=(o.items||[]).map(i=>esc(i.name)+" ×"+Number(i.qty||1)).join(", ");return '<article class="ai-order-item"><div class="ai-order-top"><b>'+esc(o.customer?.name||"이름 없음")+'</b><time>'+esc(t)+'</time></div><div class="ai-order-product">'+(items||"상품 정보 없음")+'</div><div class="ai-order-bottom"><strong>'+money(Number(o.total||0))+'</strong></div></article>'}).join(""):'<div class="ai-order-empty">아직 AI 손님 주문이 없어요.</div>';
