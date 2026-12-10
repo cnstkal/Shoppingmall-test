@@ -840,3 +840,6 @@ body[data-page="admin"]{width:100%;max-width:100vw;overflow-x:hidden}
  .admin-sidebar nav>.admin-nav-group .admin-nav-items{min-width:170px}
  .admin-sidebar nav>a[data-view="dashboard"]{flex:none}
 }
+
+/* 상품명 입력은 한 줄에서 시작해 내용에 맞춰 자동으로 높이 확장 */
+#pName.product-name-auto{display:block;box-sizing:border-box;min-height:50px;height:50px;max-height:140px;overflow-y:hidden;resize:none;line-height:1.5;padding:12px}
