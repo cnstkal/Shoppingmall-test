@@ -1,6 +1,6 @@
 import { db, auth } from "./firebase.js";
 import { collection, doc, setDoc, deleteDoc, addDoc, updateDoc, onSnapshot, getDocs, getDoc, query, where, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const CLOUDINARY_CLOUD="dbljkloal", CLOUDINARY_PRESET="Everything";
+const CLOUDINARY_CLOUD="dbljkloal", CLOUDINARY_PRESET="editvideo";
 const COL={products:"shoppingmall_products",orders:"shoppingmall_orders",reviews:"shoppingmall_reviews",notices:"shoppingmall_notices",coupons:"shoppingmall_coupons"};
 const bulkSel=new Set();
 function bulkUpdate(){const c=document.querySelector("#bulkCount");if(c)c.textContent="선택 "+bulkSel.size+"개"}
