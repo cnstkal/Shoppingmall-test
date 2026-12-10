@@ -407,6 +407,25 @@ async function postSupportInquiry(){
  await recordActivity(c,"question",{text:inquiryText});
  log("📩 "+c.name+" · "+cat);
 }
+const SELLER_ROLE=["소량 도매업체 담당자","해외 굿즈 공장 영업 담당자","중국 OEM 제조사 영업팀","위탁 판매 플랫폼 제안자"];
+async function postSellerOffer(){
+ if(!chance(0.002))return;
+ const role=pick(SELLER_ROLE);
+ const prompt=[
+  "너는 "+role+"야. 굿즈 쇼핑몰 운영자에게 먼저 연락하는 제안 메시지를 하나 써.",
+  "반드시 JSON 객체 하나만 반환해. 다른 설명은 쓰지 마.",
+  '형식: {"title":"제목 20자 이내","text":"내용 2문장 100자 이내"}',
+  "제품 장르나 분위기만 말해. 예: 캐릭터 키링, 문구 세트, 생활 소품. 특정 작품명, 캐릭터명, 브랜드명은 쓰지 마.",
+  "가격 조건이나 최소 수량 같은 구체적인 제안을 한 가지 넣어. 과장된 광고 문구는 쓰지 마."
+ ].join("\n");
+ let out;
+ try{out=await callGemini(prompt,{temperature:0.9,maxOutputTokens:180});}
+ catch(e){log("판매 제안 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
+ const offerText=String(out.text||"").trim().slice(0,300);
+ if(!offerText)return;
+ await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:"판매 제안",title:String(out.title||"판매 제안").slice(0,30),name:role,text:offerText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:Date.now(),status:"미답변",simulated:true});
+ log("🤝 "+role+" 판매 제안 도착");
+}
 // 가상 주문 배송 상태 자동 진행 (AI 호출 없음, 5분마다 Firestore 확인)
 async function advanceShipping(){
  const CHECK_KEY="shoppingmall_ai_shipping_checked_at";
@@ -444,6 +463,7 @@ async function tick(){
  try{await advanceShipping();}catch(e){console.warn("배송 처리 실패",e);}
  try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
  try{await postSupportInquiry();}catch(e){console.warn("문의 처리 실패",e);}
+ try{await postSellerOffer();}catch(e){console.warn("판매 제안 처리 실패",e);}
  try{await postShippedReviews();}catch(e){console.warn("후기 처리 실패",e);}
  clearTimeout(state.timer);
  state.nextVisitAt=Date.now()+nextDelay();
