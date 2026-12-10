@@ -128,7 +128,7 @@ function procurementEvent(row){
 }
 async function runProcurementMarket(){
   if(procurementBusy)return false;procurementBusy=true;let changed=false;
-  try{rollMaterials();rollIntlMarket();const newOpsDay=rollOps();if(newOpsDay){rollAccidents();rollLifecycle();}await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const next=procurementEvent(row);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;if(row.exclusive&&["limited","unavailable","discontinued"].includes(next.status)){const pen=Math.round(Number(row.minOrder||1)*Number(next.currentCost||0)*0.1);window.cashRecord?.({type:"penalty",amount:-pen,note:"독점 계약 위약금"});toast("독점 계약 위약금 "+money(pen));}}}
+  try{rollMaterials();rollIntlMarket();rollOps();rollAccidents();rollLifecycle();await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const next=procurementEvent(row);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;if(row.exclusive&&["limited","unavailable","discontinued"].includes(next.status)){const pen=Math.round(Number(row.minOrder||1)*Number(next.currentCost||0)*0.1);window.cashRecord?.({type:"penalty",amount:-pen,note:"독점 계약 위약금"});toast("독점 계약 위약금 "+money(pen));}}}
   if(changed)await ensureProcurement();return changed;}finally{procurementBusy=false;}
 }
 let procurementTimer=null,procurementBooting=false;
@@ -387,8 +387,31 @@ function start(){listen(COL.products,v=>{products=v.sort((a,b)=>Number(a.id)-Num
 async function makeMysteryBox(){const slow=products.filter(p=>p.type!=="mystery"&&p.category!=="가챠"&&p.type!=="kuji"&&Number(p.stock)>0).sort((a,b)=>Number(a.sold||0)-Number(b.sold||0)).slice(0,3);if(slow.length<2)return toast("안 팔리는 재고가 부족해요.");const boxes=Math.min(...slow.map(p=>Number(p.stock)));const items=slow.map(p=>({id:String(p.id),name:p.name,price:effectivePrice(p),cost:Number(p.cost||0)}));const cost=items.reduce((s,x)=>s+x.cost,0),value=items.reduce((s,x)=>s+x.price,0);const price=Math.round(value*0.7/100)*100;const id="mystery_"+Date.now();await setDoc(doc(db,COL.products,id),{id,name:"미스터리 박스",category:"랜덤박스",price,salePrice:0,cost,desc:"안 팔리던 상품을 모은 랜덤 박스",stock:boxes,sold:0,type:"mystery",mysteryItems:items,options:[],variantStock:{},images:[],image:"",tone:"#f3e5ed",symbol:"?",tag:"",limit:0,endDate:"",releaseDate:"",extra:"",demand:"normal",rarity:"common",updatedAt:Date.now()});for(const p of slow)await updateDoc(doc(db,COL.products,String(p.id)),{stock:Number(p.stock)-boxes});toast("박스 "+boxes+"개 생성 · 개당 예상 수익 "+money(price-cost));}
 async function disposeStale(){const DAY=86400000,now=Date.now();const stale=products.filter(p=>p.type!=="mystery"&&Number(p.stock)>0&&Number(p.sold||0)===0&&p.updatedAt&&now-Number(p.updatedAt)>60*DAY);if(!stale.length)return;for(const p of stale){const qty=Number(p.stock),loss=Number(p.cost||0)*qty,fee=500*qty;await addDoc(collection(db,"shoppingmall_disposal"),{productId:String(p.id),productName:p.name,qty,loss,fee,createdAt:now,reason:"장기 미판매 폐기"});await updateDoc(doc(db,COL.products,String(p.id)),{stock:0,salePrice:Math.round(Number(p.price)*0.7),updatedAt:now});}toast(stale.length+"개 상품을 폐기 처리했어요.");}
 function rollOps(){const today=kstDay(Date.now());if(ops.lastDay===today)return false;ops.lastDay=today;const cost=Math.round(warehouseNow().rent/30)+(ops.insured?Math.round(50000/30):0)+procurementRows.filter(r=>r.exclusive).length*Math.round(100000/30);if(cost>0)window.cashRecord?.({type:"overhead",amount:-cost,note:"일 운영비 (임대·보험·독점 계약)"});saveOps();return true;}
-function rollAccidents(){const value=products.reduce((s,p)=>s+Number(p.cost||0)*Math.max(0,Number(p.stock)||0),0);if(!value||Math.random()>=0.01)return;const type=["화재","배송 사고","재고 손실"][Math.floor(Math.random()*3)];const loss=Math.round(value*(0.02+Math.random()*0.05)),paid=ops.insured?Math.round(loss*0.8):0,out=loss-paid;ops.accidentLoss=(ops.accidentLoss||0)+out;saveOps();window.cashRecord?.({type:"accident",amount:-out,note:type+" 손실"+(paid?" (보험 보상 "+money(paid)+")":"")});toast(type+" 사고 발생 · 손실 "+money(out));}
-function rollLifecycle(){if(Math.random()>=0.02)return;const cands=products.filter(p=>p.type==="normal"&&!p.lifecycle&&Number(p.stock)>0);if(!cands.length)return;const p=cands[Math.floor(Math.random()*cands.length)],renew=Math.random()<0.5;const patch=renew?{lifecycle:"리뉴얼",salePrice:Math.round(Number(p.price)*0.85)}:{lifecycle:"생산 중단",rarity:"rare"};updateDoc(doc(db,COL.products,String(p.id)),patch).catch(console.error);toast(p.name+(renew?" 리뉴얼 · 구형 가치 하락":" 생산 중단 · 희소 상품 전환"));}
+function rollAccidents(){
+ const now=Date.now(),DAY=86400000;
+ if(!ops.nextAccidentCheckAt){ops.nextAccidentCheckAt=now+(7+Math.random()*7)*DAY;saveOps();return;}
+ if(now<ops.nextAccidentCheckAt)return;
+ ops.nextAccidentCheckAt=now+(7+Math.random()*7)*DAY;saveOps();
+ const value=products.reduce((s,p)=>s+Number(p.cost||0)*Math.max(0,Number(p.stock)||0),0);
+ if(!value||Math.random()>=0.1)return;
+ const type=["화재","배송 사고","재고 손실"][Math.floor(Math.random()*3)];
+ const loss=Math.round(value*(0.02+Math.random()*0.05)),paid=ops.insured?Math.round(loss*0.8):0,out=loss-paid;
+ ops.accidentLoss=(ops.accidentLoss||0)+out;saveOps();
+ window.cashRecord?.({type:"accident",amount:-out,note:type+" 손실"+(paid?" (보험 보상 "+money(paid)+")":"")});
+ toast(type+" 사고 발생 · 손실 "+money(out));
+}
+function rollLifecycle(){
+ const now=Date.now(),DAY=86400000;
+ if(!ops.nextLifecycleCheckAt){ops.nextLifecycleCheckAt=now+(21+Math.random()*21)*DAY;saveOps();return;}
+ if(now<ops.nextLifecycleCheckAt)return;
+ ops.nextLifecycleCheckAt=now+(21+Math.random()*21)*DAY;saveOps();
+ if(Math.random()>=0.1)return;
+ const cands=products.filter(p=>p.type==="normal"&&!p.lifecycle&&Number(p.stock)>0);if(!cands.length)return;
+ const p=cands[Math.floor(Math.random()*cands.length)],renew=Math.random()<0.5;
+ const patch=renew?{lifecycle:"리뉴얼",salePrice:Math.round(Number(p.price)*0.85)}:{lifecycle:"생산 중단",rarity:"rare"};
+ updateDoc(doc(db,COL.products,String(p.id)),patch).catch(console.error);
+ toast(p.name+(renew?" 리뉴얼 · 구형 가치 하락":" 생산 중단 · 희소 상품 전환"));
+}
 async function renderAuctionAdmin(el){
  const rare=products.filter(p=>p.rarity==="rare"&&Number(p.stock)>0);
  const list=auctions.slice(0,30);
