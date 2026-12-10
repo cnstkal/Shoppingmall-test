@@ -51,7 +51,7 @@ panel.innerHTML = `
       <button id="aiStart" style="flex:1;background:#7563e8;color:white;border:0;border-radius:9px;padding:10px;font-weight:700">시뮬레이션 시작</button>
       <span style="align-self:center;color:#bbb;font-size:11px;padding:0 6px">방문 시점 완전 랜덤</span>
     </div>
-    <p style="font-size:11px;color:#999;margin:8px 0">현실 시간 동기화 · 방문 간격 랜덤 · 가상 주문 · 실결제 없음</p><button id="aiReset" type="button" style="width:100%;margin-top:8px;background:#4a2929;color:#ffdede;border:1px solid #744;border-radius:9px;padding:10px">AI 고객 데이터 초기화</button><p style="font-size:10px;color:#999;margin:5px 0">AI 주문·고객·활동·AI 후기만 삭제하고 상품 데이터는 유지해.</p>
+    <p style="font-size:11px;color:#999;margin:8px 0">현실 시간 동기화 · 방문 간격 랜덤 · 가상 주문 · 실결제 없음</p><button id="aiReset" type="button" style="width:100%;margin-top:8px;background:#4a2929;color:#ffdede;border:1px solid #744;border-radius:9px;padding:10px">AI 고객 데이터 초기화</button><p style="font-size:10px;color:#999;margin:5px 0">주문·결제·후기·AI 고객·활동 기록을 모두 삭제하고 판매량은 0으로, 상품·재고는 유지는 유지해.</p>
     <div id="aiLog" style="max-height:190px;overflow:auto;border-top:1px solid #444;margin-top:8px;padding-top:8px;color:#ddd"></div>
   </div>`;
 function mountAiSimulator(){const mount=document.querySelector("#aiSimulatorMount");if(mount&&!mount.contains(panel))mount.appendChild(panel)}
@@ -330,6 +330,8 @@ async function resetAiData(){
  finally{$("#aiReset").disabled=false;$("#aiStart").disabled=false;render();}
 }
 $("#aiReset").onclick=()=>{
+ if(state.running){state.running=false;clearTimeout(state.timer);clearInterval(state.weatherTimer);log("영업 종료");render();}
+ if(window.resetHistory){window.resetHistory();return;}
  if(!confirm("AI 고객, 가상 주문·결제내역, 활동 기록과 AI 후기를 모두 삭제할까? 상품 데이터는 유지돼. 이 작업은 되돌릴 수 없어."))return;
  resetAiData();
 };
