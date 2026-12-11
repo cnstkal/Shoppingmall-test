@@ -12,7 +12,7 @@ const grp=p=>gachaProductIds.has(String(p.id))||String(p.category||"").includes(
 const sub=p=>grp(p)==="normal"?(p.genre||p.category||"기타"):(p.genre||p.theme||"");
 const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
 const url=(t,c)=>"categories.html?type="+t+(c?"&cat="+encodeURIComponent(c):"");
-let reviewCounts={};onSnapshot(collection(db,"shoppingmall_reviews"),snap=>{const m={};snap.docs.forEach(d=>{const r=d.data();if(r.type==="review"&&r.productId!=null)m[String(r.productId)]=(m[String(r.productId)]||0)+1});reviewCounts=m;if(live.length){isList?renderList():renderBrowse()}},e=>console.warn("review count sync",e));
+let reviewCounts={};const loadReviews=()=>getDocs(collection(db,"shoppingmall_reviews")).then(snap=>{const m={};snap.docs.forEach(d=>{const r=d.data();if(r.type==="review"&&r.productId!=null)m[String(r.productId)]=(m[String(r.productId)]||0)+1});reviewCounts=m;if(live.length){isList?renderList():renderBrowse()}}).catch(e=>console.warn("review count sync",e));setTimeout(loadReviews,1500);
 const discountOf=p=>{const base=Number(p.price)||0;return base>0?(base-price(p))/base:0};
 const SORT={popular:(a,b)=>Number(b.sold||0)-Number(a.sold||0),sales:(a,b)=>Number(b.sold||0)-Number(a.sold||0),reviews:(a,b)=>(reviewCounts[String(b.id)]||0)-(reviewCounts[String(a.id)]||0),discount:(a,b)=>discountOf(b)-discountOf(a),new:(a,b)=>Number(b.createdAt||b.id||0)-Number(a.createdAt||a.id||0),low:(a,b)=>price(a)-price(b),high:(a,b)=>price(b)-price(a)};
 let live=[],shown=[],sel=sessionStorage.getItem("cat_sel")||"normal",brand="",productKind="",sort="popular",wl=rd("object_wishlist",[]).map(String);
@@ -58,7 +58,8 @@ document.addEventListener("click",e=>{
  const g=e.target.closest("[data-g]");if(g){sel=g.dataset.g;sessionStorage.setItem("cat_sel",sel);renderBrowse()}
 });
 onSnapshot(collection(db,"shoppingmall_gacha_config"),snap=>{gachaProductIds=new Set(snap.docs.map(d=>String(d.id)));if(live.length){isList?renderList():renderBrowse()}},e=>console.warn("gacha catalog sync",e));
-onSnapshot(collection(db,"shoppingmall_products"),snap=>{live=snap.docs.map(d=>({...d.data(),id:d.id})).filter(p=>grp(p)!=="normal"||!p.endDate||p.endDate>=today());isList?renderList():renderBrowse()},e=>{console.error(e);($("#catGrid")||$("#catRight")).innerHTML='<p class="empty-state">상품을 불러오지 못했습니다.</p>'});
+try{const c=JSON.parse(localStorage.getItem("cat_products_cache")||"null");if(Array.isArray(c)&&c.length){live=c;Promise.resolve().then(()=>isList?renderList():renderBrowse())}}catch{}
+onSnapshot(collection(db,"shoppingmall_products"),snap=>{live=snap.docs.map(d=>({...d.data(),id:d.id})).filter(p=>grp(p)!=="normal"||!p.endDate||p.endDate>=today());try{localStorage.setItem("cat_products_cache",JSON.stringify(live))}catch{}isList?renderList():renderBrowse()},e=>{console.error(e);($("#catGrid")||$("#catRight")).innerHTML='<p class="empty-state">상품을 불러오지 못했습니다.</p>'});
 }
 
 if(document.querySelector("#campaignProducts")){
