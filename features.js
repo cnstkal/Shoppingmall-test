@@ -15,22 +15,27 @@ function csv(name, headers, rows){
   const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
 }
 function listen(path, cb){onSnapshot(collection(db,path),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>console.error("feature listener",path,e))}
-listen("shoppingmall_products",v=>{products=v; if(!admin){renderRecent();renderReleaseSchedule();decorateLowStock()} else {renderExtra();markDot("procurement",v.some(p=>Number(p.stock)<=0),"품절 상품 있음")}});
+listen("shoppingmall_products",v=>{products=v; if(!admin){renderRecent();renderReleaseSchedule();decorateLowStock()} else {renderExtra();markDotIds("procurement",v.filter(p=>Number(p.stock)<=0).map(p=>p.id),"품절 상품 있음")}});
 listen("shoppingmall_orders",v=>{orders=v; if(admin)renderExtra()});
 listen("shoppingmall_notices",v=>{notices=v; if(!admin)showPopup()});
 listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
 listen("shoppingmall_kuji_draws",v=>{kujiDraws=v;if(admin)renderExtra()});listen("shoppingmall_claims",v=>{claims=v;if(admin)renderExtra()});
 listen("shoppingmall_ai_customers",v=>{aiCustomers=v;if(admin)renderExtra()});
 listen("shoppingmall_reviews",v=>{reviewsAll=v;if(admin){renderExtra();markUnanswered(v)}});
-// 관리자 메뉴 빨간 점: 항목별 상태를 기억하고, 그룹 버튼에는 점을 하나만 표시
+// 관리자 메뉴 빨간 점: 해당 메뉴를 한 번 열어 확인하면 지워지고, 새로 생긴 항목이 있을 때만 다시 뜸
 const menuDots={};
+const seenKey=v=>"admin_dot_seen_"+v;
+function seenOf(v){try{return JSON.parse(localStorage.getItem(seenKey(v))||"[]")}catch{return[]}}
+function dotOn(v){const m=menuDots[v];if(!m||!m.ids.length)return false;const seen=seenOf(v);return m.ids.some(x=>!seen.includes(x))}
 function syncMenuDots(){
   const put=(el,on,label)=>{const ds=[...el.querySelectorAll(":scope > .admin-dot")];ds.slice(on?1:0).forEach(x=>x.remove());if(on&&!ds.length){const n=document.createElement("span");n.className="admin-dot";n.setAttribute("aria-label",label);el.appendChild(n)}};
-  document.querySelectorAll('.admin-sidebar nav a[data-view]').forEach(a=>{const v=a.dataset.view;if(menuDots[v])put(a,true,menuDots[v].label);else put(a,false)});
-  document.querySelectorAll(".admin-nav-group").forEach(g=>{const links=[...g.querySelectorAll("a[data-view]")].filter(a=>menuDots[a.dataset.view]);const sm=g.querySelector("summary");put(sm,links.length>0,"알림 있음");[...sm.querySelectorAll(".admin-dot")].slice(1).forEach(x=>x.remove())});
+  document.querySelectorAll('.admin-sidebar nav a[data-view]').forEach(a=>{const v=a.dataset.view;put(a,dotOn(v),menuDots[v]?.label||"")});
+  document.querySelectorAll(".admin-nav-group").forEach(g=>{const views=[...g.querySelectorAll("a[data-view]")].map(a=>a.dataset.view).filter(dotOn);const sm=g.querySelector("summary");put(sm,views.length>0,"알림 있음");[...sm.querySelectorAll(".admin-dot")].slice(1).forEach(x=>x.remove())});
 }
-function markDot(view,on,label){if(on)menuDots[view]={label};else delete menuDots[view];syncMenuDots()}
-function markUnanswered(list){markDot("reviews",list.some(r=>r.type!=="review"&&r.status!=="답변 완료"),"미답변 문의 있음")}
+function markDotIds(view,ids,label){menuDots[view]={ids:ids.map(String),label};syncMenuDots()}
+function ackDot(v){const m=menuDots[v];if(m){try{localStorage.setItem(seenKey(v),JSON.stringify(m.ids))}catch{}}syncMenuDots()}
+document.addEventListener("click",e=>{const a=e.target.closest(".admin-sidebar nav a[data-view]");if(a)setTimeout(()=>ackDot(a.dataset.view),0)});
+function markUnanswered(list){markDotIds("reviews",list.filter(r=>r.type!=="review"&&r.status!=="답변 완료").map(r=>r.id),"미답변 문의 있음")}
 function decorateLowStock(){return;
   if(admin)return;
   ["#allProducts","#recentProducts"].forEach(sel=>{
