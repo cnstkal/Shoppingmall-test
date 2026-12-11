@@ -563,6 +563,7 @@ function hasNewReviews(){let seen=null;try{const v=JSON.parse(localStorage.getIt
  const set=new Set(seen);return reviews.some(r=>!set.has(String(r.id)))}
 function nav(){document.querySelectorAll("[data-view]").forEach(a=>{a.classList.toggle("selected",a.dataset.view===view);a.onclick=e=>{e.preventDefault();editing=false;view=a.dataset.view;if(location.hash!=="#"+view)history.pushState({adminView:view},"","#"+view);adminRender()}});
  if(view==="reviews")markReviewsSeen();
+ document.querySelectorAll('[data-view="'+view+'"] .new-dot').forEach(d=>d.remove());
  const link=document.querySelector('[data-view="reviews"]');
  if(link){let dot=link.querySelector(".new-dot");const show=view!=="reviews"&&hasNewReviews();
   if(show&&!dot){dot=document.createElement("span");dot.className="new-dot";dot.setAttribute("aria-label","새 후기·문의");dot.style.cssText="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-left:6px;vertical-align:middle";link.appendChild(dot)}
