@@ -680,8 +680,21 @@ function pauseSimulationForLeave(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")pauseSimulationForLeave();});
 window.addEventListener("pagehide",pauseSimulationForLeave);
 
+// AI 모드가 꺼져 있어도, 관리자 페이지를 열 때 밀린 방문을 랜덤 규칙으로 한 번에 채움 (AI 호출 없음)
+async function catchUpOnOpen(){
+ if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1")return;
+ try{
+  await loadData();await loadViral();await loadFlash();
+  if(!state.nextVisitAt||state.nextVisitAt>Date.now()||!state.products.length)return;
+  state.running=true;
+  await refreshPopularity();
+  await catchUp();
+ }catch(e){log("밀린 기록 반영 실패: "+(e.message||e));}
+ finally{state.running=false;render();}
+}
 render();
 if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"){
  log("저장된 AI 모드 실행 상태를 확인했어. 자동으로 영업을 재개할게.");
  startSimulation(true);
 }
+else{catchUpOnOpen();}
