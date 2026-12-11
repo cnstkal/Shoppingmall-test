@@ -532,7 +532,7 @@ let supportToday={key:"",n:0};
 async function postSupportInquiry(){
  const dk=localDayKey(Date.now());
  if(supportToday.key!==dk)supportToday={key:dk,n:0};
- if(supportToday.n>=15||!state.customers.length||!chance(0.03))return;
+ if(!state.customers.length||!chance(0.03))return;
  const c=pick(state.customers);
  const cat=chance(0.7)?"제품 요청":"추천 요청";
  const genres=["판타지","로맨스","SF","추리·미스터리","공포·호러","일상·힐링","스포츠","아이돌·음악","마법소녀","메카·로봇","역사·시대극","모험·액션"];
