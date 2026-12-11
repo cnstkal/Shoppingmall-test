@@ -578,7 +578,9 @@ function nav(){document.querySelectorAll("[data-view]").forEach(a=>{a.classList.
  if(stockLink){
   const zeroCount=products.filter(p=>Number(p.stock)===0).length;
   let badge=stockLink.querySelector(".stock-zero-badge");
-  if(zeroCount>0){
+  const ZK="object_admin_seen_zero_stock";let seenZero=Number(localStorage.getItem(ZK)||0);
+  if(view==="procurement"){seenZero=zeroCount;try{localStorage.setItem(ZK,String(zeroCount))}catch{}}
+  if(zeroCount>seenZero&&view!=="procurement"){
    if(!badge){badge=document.createElement("span");badge.className="stock-zero-badge";badge.setAttribute("aria-label","품절 상품 있음");stockLink.appendChild(badge);}
    badge.textContent="";
   }else if(badge)badge.remove();
