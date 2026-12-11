@@ -560,7 +560,7 @@ const SEEN_REVIEWS_KEY="object_admin_seen_reviews";
 function markReviewsSeen(){try{localStorage.setItem(SEEN_REVIEWS_KEY,JSON.stringify(reviews.map(r=>String(r.id))))}catch{}}
 function hasNewReviews(){let seen=null;try{const v=JSON.parse(localStorage.getItem(SEEN_REVIEWS_KEY));if(Array.isArray(v))seen=v}catch{}
  if(seen===null){if(reviews.length)markReviewsSeen();return false}
- const set=new Set(seen);return reviews.some(r=>!set.has(String(r.id)))}
+ const set=new Set(seen);return reviews.some(r=>r.type==="question"&&!set.has(String(r.id)))}
 function nav(){document.querySelectorAll("[data-view]").forEach(a=>{a.classList.toggle("selected",a.dataset.view===view);a.onclick=e=>{e.preventDefault();editing=false;view=a.dataset.view;if(location.hash!=="#"+view)history.pushState({adminView:view},"","#"+view);adminRender()}});
  if(view==="reviews")markReviewsSeen();
  document.querySelectorAll('[data-view="'+view+'"] .new-dot').forEach(d=>d.remove());
