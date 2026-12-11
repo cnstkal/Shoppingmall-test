@@ -67,7 +67,7 @@ const $=s=>document.querySelector(s), money=n=>Number(n||0).toLocaleString("ko-K
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const toast=m=>{const t=$("#toast");if(!t)return;t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),4000)};
-const OPERATING_COSTS=Object.freeze({monthlyServer:0,cardRate:3.3,inboundFreight:0,packaging:200,outboundShipping:2100});
+const OPERATING_COSTS=Object.freeze({monthlyServer:0,cardRate:3.4,inboundFreight:500,packaging:400,outboundShipping:2700});
 let operatingCosts={...OPERATING_COSTS},products=[],orders=[],reviews=[],notices=[],coupons=[],cart=read("object_cart",[]).map(x=>({...x,cartKey:x.cartKey||String(x.id)+"_기본",optionText:x.optionText||"기본"})),wishlist=read("object_wishlist",[]),activeCategory="전체",currentProduct=null;
 let promos=[];
 const PROMO_COL="shoppingmall_promotions",DAY=86400000;
@@ -620,10 +620,13 @@ const kstDay=t=>new Date(t).toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
 function marginReport(){
  const paid=orders.filter(o=>Number(o.total)>0&&!String(o.status||"").includes("취소")&&!String(o.status||"").includes("실패")&&!String(o.paymentStatus||"").includes("환불"));
  const monthCounts={};for(const o of paid){const d=new Date(o.createdAt||Date.now()),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");monthCounts[k]=(monthCounts[k]||0)+1}
- const shippingRate=n=>n>=200?1950:n>=100?2000:n>=50?2050:2100;
+ // 월 발송 건수별 건당 택배비 (택배 계약 단가 구간)
+const shippingRate=n=>n>=1000?2300:n>=500?2400:n>=300?2500:n>=100?2700:n>=50?2900:3200;
+// 월 주문량별 월 서버비 (자동 계산)
+const serverMonthly=n=>n>=3001?99000:n>=1501?69000:n>=701?39900:n>=301?19900:n>=101?9900:0;
   const byDay={};for(const o of paid){let sourcing=0,units=0;for(const it of o.items||[]){if(it.kind==="gachaPrize")continue;const p=products.find(x=>String(x.id)===String(it.id));const raw=it.cost!=null&&it.cost!==""?Number(it.cost):p?.cost;const c=raw!=null&&raw!==""&&p?landedCost({...p,cost:raw}):raw;if(c!=null&&c!=="")sourcing+=Number(c)*Number(it.qty||1);units+=Number(it.qty||1)}
  const day=kstDay(o.createdAt||Date.now()),month=day.slice(0,7),d=byDay[day]||(byDay[day]={day,orders:0,revenue:0,sourcing:0,inbound:0,card:0,packaging:0,outbound:0,server:0,unknownCost:0});
- const revenue=Math.max(0,Number(o.subtotal||0)-Number(o.discount||0));d.orders++;d.revenue+=revenue;d.sourcing+=sourcing;d.inbound+=Number(operatingCosts.inboundFreight||0)*units;d.card+=Math.max(0,Number(o.total||0))*Number(operatingCosts.cardRate||0)/100;d.packaging+=Number(operatingCosts.packaging||0);d.outbound+=shippingRate(monthCounts[month]||0);d.server+=Number(operatingCosts.monthlyServer||0)/Math.max(1,monthCounts[month]||1);
+ const revenue=Math.max(0,Number(o.subtotal||0)-Number(o.discount||0));d.orders++;d.revenue+=revenue;d.sourcing+=sourcing;d.inbound+=Number(operatingCosts.inboundFreight||0)*units;d.card+=Math.max(0,Number(o.total||0))*Number(operatingCosts.cardRate||0)/100;d.packaging+=Number(operatingCosts.packaging||0);d.outbound+=shippingRate(monthCounts[month]||0);d.server+=serverMonthly(monthCounts[month]||0)/Math.max(1,monthCounts[month]||1);
  if((o.items||[]).some(it=>it.kind!=="gachaPrize"&&(it.cost==null||it.cost==="")&&!products.find(x=>String(x.id)===String(it.id))?.cost))d.unknownCost++}
  return Object.values(byDay).map(d=>({...d,margin:d.revenue-d.sourcing-d.inbound-d.card-d.packaging-d.outbound-d.server})).sort((a,b)=>b.day.localeCompare(a.day))}
 function validSold(o){const s=String(o.status||"");return Number(o.total)>0&&!o.cancelRequested&&!s.includes("취소")&&!s.includes("실패")}

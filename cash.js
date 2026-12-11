@@ -1,5 +1,5 @@
 // 판매 마진 = 판매가 − 원가 − 카드수수료 − 포장료 − 배달비 (운영비 기준은 app.js OPERATING_COSTS와 동일)
-const MARGIN_COSTS = { cardRate: 3.3, packaging: 200, outbound: 2100 };
+const MARGIN_COSTS = { cardRate: 3.4, packaging: 400, outbound: 2700 };
 function orderMargin(o) {
   const revenue = Math.max(0, Number(o.subtotal || 0) - Number(o.discount || 0));
   let cost = 0;
