@@ -28,7 +28,7 @@ function decorateLowStock(){return;
     root.querySelectorAll(".product-image[data-detail]").forEach(node=>{
       const id=String(node.dataset.detail),p=products.find(x=>String(x.id)===id);
       if(!p||Number(p.stock)<=0||Number(p.stock)>5||node.querySelector(".low-stock-tag"))return;
-      const tag=document.createElement("span");tag.className="low-stock-tag";tag.textContent="품절 임박 · "+p.stock+"개 남음";node.appendChild(tag);
+      const tag=document.createElement("span");tag.className="low-stock-tag";tag.textContent="SOLD OUT 임박 · "+p.stock+"개 남음";node.appendChild(tag);
     });
   });
 }
