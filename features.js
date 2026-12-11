@@ -1,6 +1,6 @@
 import { db } from "./firebase.js";
 import { collection, onSnapshot, addDoc, updateDoc, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-function thumbUrl(u,w){u=String(u||"");return u.includes("res.cloudinary.com/")&&u.includes("/image/upload/")?u.replace("/image/upload/","/image/upload/f_auto,q_auto,c_limit,w_"+w+"/"):u}
+function thumbUrl(u,w){u=String(u||"");return u.includes("res.cloudinary.com/")&&u.includes("/image/upload/")?u.replace("/image/upload/","/image/upload/f_auto,q_auto:good,c_limit,w_"+w+"/"):u}
 
 const $ = (s, root=document) => root.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -47,7 +47,7 @@ function renderReleaseSchedule(){
   let section=$("#releaseSchedule");if(!section){section=document.createElement("section");section.id="releaseSchedule";section.className="section release-schedule";const anchor=$("#shop");if(anchor)anchor.after(section);}
   if(!section)return;const today=new Date().toISOString().slice(0,10);
   const upcoming=products.filter(p=>p.releaseDate&&p.releaseDate>=today).sort((a,b)=>a.releaseDate.localeCompare(b.releaseDate));
-  section.innerHTML=upcoming.length?'<div class="section-heading"><div><h2>입고 예정 상품</h2></div></div><div class="release-grid">'+upcoming.map(p=>'<article class="release-card"><div class="release-image">'+(p.image?'<img loading="lazy" decoding="async" src="'+esc(thumbUrl(p.image,600))+'" alt="'+esc(p.name)+'">':'<span>OBJECT.</span>')+'</div><div><small>'+esc(p.releaseDate)+'</small><b>'+esc(p.name)+'</b><span>'+won(p.price)+'</span></div></article>').join("")+'</div>':'';
+  section.innerHTML=upcoming.length?'<div class="section-heading"><div><h2>입고 예정 상품</h2></div></div><div class="release-grid">'+upcoming.map(p=>'<article class="release-card"><div class="release-image">'+(p.image?'<img loading="lazy" decoding="async" src="'+esc(thumbUrl(p.image,900))+'" alt="'+esc(p.name)+'">':'<span>OBJECT.</span>')+'</div><div><small>'+esc(p.releaseDate)+'</small><b>'+esc(p.name)+'</b><span>'+won(p.price)+'</span></div></article>').join("")+'</div>':'';
   section.hidden=!upcoming.length;
 }
 function recentIds(){try{return JSON.parse(localStorage.getItem("object_recent")||"[]")}catch{return []}}
@@ -59,7 +59,7 @@ function renderRecent(){
     const anchor=$("#shop"); if(anchor)anchor.after(section);
   }
   const ids=recentIds(), list=ids.map(id=>products.find(p=>String(p.id)===String(id))).filter(Boolean).slice(0,4);section.hidden=!list.length;
-  $("#recentProducts",section).innerHTML=list.length?list.map(p=>'<article class="product-card"><div class="product-image" data-detail="'+esc(p.id)+'">'+(p.image?'<img loading="lazy" decoding="async" src="'+esc(thumbUrl(p.image,600))+'" alt="'+esc(p.name)+'">':'<span class="art-placeholder">O.</span>')+'</div><div class="product-info" data-detail="'+esc(p.id)+'"><h3>'+esc(p.name)+'</h3><div class="product-price">'+won(p.price)+'</div></div></article>').join(""):'<p class="empty-state">상품을 둘러보면 최근 본 상품이 여기에 표시돼요.</p>';
+  $("#recentProducts",section).innerHTML=list.length?list.map(p=>'<article class="product-card"><div class="product-image" data-detail="'+esc(p.id)+'">'+(p.image?'<img loading="lazy" decoding="async" src="'+esc(thumbUrl(p.image,900))+'" alt="'+esc(p.name)+'">':'<span class="art-placeholder">O.</span>')+'</div><div class="product-info" data-detail="'+esc(p.id)+'"><h3>'+esc(p.name)+'</h3><div class="product-price">'+won(p.price)+'</div></div></article>').join(""):'<p class="empty-state">상품을 둘러보면 최근 본 상품이 여기에 표시돼요.</p>';
 }
 document.addEventListener("click",e=>{
   const card=e.target.closest("[data-detail]");
