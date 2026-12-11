@@ -7,7 +7,7 @@ const won = n => Math.round(Number(n) || 0).toLocaleString("ko-KR") + "원";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const TYPE = { sale: "판매", purchase: "매입", interest: "이자", borrow: "대출", repay: "상환", manual: "직접 기록", loss: "재고·선입금 손실", expense: "운영 지출" };
 let cache = null, cacheAt = 0;
-const CASH_LS = "object_cash_cache", CASH_TTL = 10 * 60000;
+const CASH_LS = "object_cash_cache", CASH_TTL = 2 * 60000;
 
 function monthlyDueAt(start, offset) {
   const d = new Date(start), day = d.getDate();
