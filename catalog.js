@@ -11,7 +11,9 @@ const grp=p=>gachaProductIds.has(String(p.id))||String(p.category||"").includes(
 const sub=p=>grp(p)==="normal"?(p.genre||p.category||"기타"):(p.genre||p.theme||"");
 const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
 const url=(t,c)=>"categories.html?type="+t+(c?"&cat="+encodeURIComponent(c):"");
-const SORT={popular:(a,b)=>Number(b.sold||0)-Number(a.sold||0),new:(a,b)=>Number(b.createdAt||b.id||0)-Number(a.createdAt||a.id||0),low:(a,b)=>price(a)-price(b),high:(a,b)=>price(b)-price(a)};
+let reviewCounts={};onSnapshot(collection(db,"shoppingmall_reviews"),snap=>{const m={};snap.docs.forEach(d=>{const r=d.data();if(r.type==="review"&&r.productId!=null)m[String(r.productId)]=(m[String(r.productId)]||0)+1});reviewCounts=m;if(live.length){isList?renderList():renderBrowse()}},e=>console.warn("review count sync",e));
+const discountOf=p=>{const base=Number(p.price)||0;return base>0?(base-price(p))/base:0};
+const SORT={popular:(a,b)=>Number(b.sold||0)-Number(a.sold||0),sales:(a,b)=>Number(b.sold||0)-Number(a.sold||0),reviews:(a,b)=>(reviewCounts[String(b.id)]||0)-(reviewCounts[String(a.id)]||0),discount:(a,b)=>discountOf(b)-discountOf(a),new:(a,b)=>Number(b.createdAt||b.id||0)-Number(a.createdAt||a.id||0),low:(a,b)=>price(a)-price(b),high:(a,b)=>price(b)-price(a)};
 let live=[],shown=[],sel=sessionStorage.getItem("cat_sel")||"normal",brand="",productKind="",sort="popular",wl=rd("object_wishlist",[]).map(String);
 const cc=rd("object_cart",[]).reduce((s,x)=>s+Number(x.qty||0),0);if(cc){$("#catCartCount").hidden=false;$("#catCartCount").textContent=cc}
 $("#browseView").hidden=isList;$("#listView").hidden=!isList;
