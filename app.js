@@ -703,7 +703,7 @@ function offerPanelHtml(offers){
  const pending=offers.filter(r=>!isDone(r)),done=offers.filter(isDone);
  const pendingHtml=pending.length?pending.map(r=>row(r,false)).join(""):'<p>처리할 제안이 없어요.</p>';
  const doneHtml=done.length?done.map(r=>row(r,true)).join(""):'<p>처리한 제안이 아직 없어요.</p>';
- return '<div class="panel" style="margin-bottom:14px"><h3>판매 제안 · 처리 대기 ('+pending.length+')</h3>'+pendingHtml+'<h3 style="margin-top:18px">처리 완료 ('+done.length+')</h3>'+doneHtml+'</div>';
+ return '<div class="panel" style="margin-bottom:14px"><h3>판매 제안 · 처리 대기 ('+pending.length+')</h3>'+pendingHtml+'</div>';
 }
 document.addEventListener("click",e=>{const rt=e.target.closest("[data-rtab]");if(rt){reviewTab=rt.dataset.rtab;adminRender();}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-offer]");if(!b)return;const act=b.dataset.act;
