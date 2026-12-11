@@ -240,7 +240,7 @@ const SITUATIONS=[
  {w:10,buy:.12,label:"급하게 필요해서 왔어요"},
  {w:8,buy:-.04,q:true},
  {w:8,buy:.05,label:"선물 찾는 중"},
- {w:5,review:["배송이 너무 늦었어요.","박스가 찌그러져 왔어요.","사진이랑 색이 달라요."],rating:[1,2,2]},
+ {w:5,review:[{t:"배송이 너무 늦었어요.",r:2},{t:"박스가 찌그러져 왔어요.",r:1},{t:"사진이랑 색이 달라요.",r:1},{t:"포장이 허술해서 걱정했어요.",r:2},{t:"생각보다 많이 작아요.",r:1},{t:"재고 기다리다 너무 오래 걸렸어요.",r:1},{t:"상품에 작은 스크래치가 있었어요.",r:2},{t:"설명이랑 소재가 달라요.",r:1},{t:"교환 신청했는데 답이 늦어요.",r:1},{t:"가격에 비해 퀄리티가 아쉬워요.",r:2},{t:"받고 보니 색이 탁해요.",r:1},{t:"택배 기사님이 문 앞에 두고 가셨어요.",r:1},{t:"옵션 하나가 빠져서 왔어요.",r:2},{t:"괜찮은데 조금 아쉬운 점이 있어요.",r:3},{t:"기대한 것보다는 평범해요.",r:3},{t:"무난하게 쓸 만해요.",r:3},{t:"포장이 꼼꼼하고 배송도 빨랐어요!",r:4},{t:"사진보다 실물이 훨씬 예뻐요.",r:5},{t:"캐릭터 표정이 살아 있어서 만족해요.",r:5},{t:"선물했는데 친구가 너무 좋아했어요.",r:4},{t:"가격 대비 퀄리티 최고예요.",r:5},{t:"재구매 의사 있어요. 다음엔 다른 옵션도 살게요.",r:5},{t:"디테일이 생각보다 섬세해요.",r:4},{t:"색감이 화사해서 책상 위에 두니 예뻐요.",r:5},{t:"배송 메시지도 친절했어요.",r:5},{t:"크기가 딱 좋아요.",r:4}]},
  {w:7,q:true,ask:pick(["배송은 며칠 정도 걸리나요?","상품 크기가 상세페이지와 동일한가요?","선물 포장도 가능한가요?","옵션별 재고가 남아 있나요?","교환이나 반품은 어떻게 신청하나요?","상품 소재를 자세히 알 수 있을까요?","주문 후 옵션 변경이 가능한가요?"])},
  {w:7,buy:.08,label:"친구가 추천해서요"},
  {w:9,buy:-.1,label:"구경하러 왔어요"}
@@ -269,7 +269,7 @@ function localDecision(customer,product,sit={}){
  const vm=viralMult(product);if(vm>1)buy=Math.min(0.85,buy*vm);
  if(flashFor(product))buy=Math.min(0.9,buy+0.25);
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
- if(sit.review&&r<buy+0.3)return {action:"review",message:pick(sit.review),rating:pick(sit.rating)};
+ if(sit.review&&r<buy+0.3){const x=pick(sit.review);return typeof x==="string"?{action:"review",message:x,rating:pick(sit.rating||[3])}:{action:"review",message:x.t,rating:x.r}}
  if(sit.q&&r<buy+0.20)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
  if(vm>1.5&&chance(0.25))return {action:"question",message:speechMsg(customer,"q")};
  if(r<buy+0.10)return {action:"cart"};
