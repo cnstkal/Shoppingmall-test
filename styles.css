@@ -929,3 +929,11 @@ html,body{min-height:100%;overscroll-behavior-y:auto}
 
 .admin-sheet-list .admin-dot{margin-left:8px;box-shadow:0 0 0 2px #fff}
 .admin-sheet-list button.on .admin-dot{box-shadow:0 0 0 2px #2740c9}
+
+/* 상품 등록 올인원 붙여넣기 */
+.pm-paste{display:flex;flex-direction:column;gap:8px;padding:14px;margin-bottom:14px;border:1.5px dashed #b9c3ea;border-radius:14px;background:#f6f8ff}
+.pm-paste b{font-size:15px;color:#1d2238}
+.pm-paste small{color:#6b7290;font-size:12px}
+.pm-paste textarea{width:100%;box-sizing:border-box;border:1px solid #d6dbea;border-radius:10px;padding:10px;font:inherit;font-size:14px;background:#fff;resize:vertical}
+.pm-paste button{align-self:flex-end;padding:9px 18px;border:0;border-radius:10px;background:#2740c9;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.pm-paste .pm-hint{margin:0;font-size:13px}
