@@ -1,7 +1,7 @@
 // 관리자 모바일 메뉴: 그룹을 누르면 아래에서 메뉴 시트가 올라온다 (화면을 밀어내지 않음)
 const mobile = () => matchMedia("(max-width:820px)").matches;
 let sheet = null;
-function closeSheet(){ sheet?.classList.remove("open"); setTimeout(() => sheet?.remove(), 200); sheet = null; }
+function closeSheet(){ const el = sheet; sheet = null; if (!el) return; el.classList.remove("open"); setTimeout(() => el.remove(), 200); }
 function openSheet(group){
   closeSheet();
   const title = group.querySelector("summary")?.textContent.replace(/[+−]/g, "").trim() || "메뉴";
