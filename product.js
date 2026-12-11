@@ -19,6 +19,8 @@ async function init(){
  try{
   const snap=await getDoc(doc(db,"shoppingmall_products",String(id)));if(!snap.exists()){root.textContent="상품을 찾을 수 없습니다.";return}
   let p={...snap.data(),id:snap.id};
+  // 화면에서만 숨김 (상품 데이터는 그대로): 캐릭터 옵션
+  if(Array.isArray(p.options))p.options=p.options.filter(o=>o.name!=="캐릭터");
   const recent=localGet("object_recent",[]).map(String).filter(x=>x!==String(snap.id));recent.unshift(String(snap.id));localSet("object_recent",recent.slice(0,50));onSnapshot(doc(db,"shoppingmall_products",String(id)),live=>{if(!live.exists())return;p={...live.data(),id:live.id};refreshLiveStock()},err=>console.error("stock listener",err));document.title=p.name+" · OBJECT CAPSULE CLUB";$("#detailCategory").textContent=p.category||"GOODS";
   const options=(p.options||[]).map((o,i)=>'<label>'+esc(o.name)+'<select data-opt="'+i+'">'+(o.values||[]).map(v=>'<option>'+esc(v)+'</option>').join("")+'</select></label>').join("");
   const wish=localGet("object_wishlist",[]).includes(String(id)),saleOpensAt=()=>p.type==="limited"&&p.saleOpenAt?new Date(p.saleOpenAt).getTime():0,limitedClosed=()=>!!saleOpensAt()&&Date.now()<saleOpensAt();
