@@ -239,9 +239,8 @@ function thumbOf(r){const q=products.find(x=>String(x.id)===String(r.productId))
 function buyButton(r){
  const p=products.find(x=>String(x.id)===String(r.productId));
  if(p&&(p.type==="kuji"||p.type==="gacha"||p.category==="가챠"))return '<small>상품 수정에서 수량 변경</small>';
- const supplierFound=!!r.supplier&&Number(r.availableQty)>0;
- if(!supplierFound&&( !p||Number(p.stock||0)<=0||["unavailable","discontinued"].includes(r.status)))return '<button type="button" class="small-btn" data-find="'+esc(r.id)+'">매입처 찾기</button>';
  const ok=(r.status==="available"||r.status==="limited")&&Number(r.availableQty)>=Number(r.minOrder||1);
+ if((!p||Number(p.stock||0)<=0)&&!ok)return '<button type="button" class="small-btn" data-find="'+esc(r.id)+'">매입처 찾기</button>';
  return '<div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="small-btn" data-nego="'+esc(r.id)+'"'+(ok?'':' disabled')+'>협상</button><button type="button" class="small-btn" data-buy="'+esc(r.id)+'"'+(ok?'':' disabled')+'>'+(ok?'매입하기':'매입 불가')+'</button></div>';
 }
 async function findSupplier(id){
