@@ -690,7 +690,7 @@ function pauseSimulationForLeave(){
  persistClock().catch(console.error);
  log("화면을 떠나서 AI 응대를 멈췄어. 다시 열면 재개돼.");
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")pauseSimulationForLeave();});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){pauseSimulationForLeave();return;}if(document.visibilityState==="visible"&&!state.running&&localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"){log("화면으로 돌아와서 AI 응대를 다시 시작할게.");startSimulation(true);}});
 window.addEventListener("pagehide",pauseSimulationForLeave);
 
 // AI 모드가 꺼져 있어도, 관리자 페이지를 열 때 밀린 방문을 랜덤 규칙으로 한 번에 채움 (AI 호출 없음)
