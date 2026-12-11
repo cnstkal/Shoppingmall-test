@@ -266,8 +266,8 @@ function localDecision(customer,product,sit={}){
  if(flashFor(product))buy=Math.min(0.9,buy+0.25);
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
  if(sit.review&&r<buy+0.3)return {action:"review",message:pick(sit.review),rating:pick(sit.rating)};
- if(sit.q&&r<buy+0.10)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
- if(vm>1.5&&chance(0.15))return {action:"question",message:speechMsg(customer,"q")};
+ if(sit.q&&r<buy+0.20)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
+ if(vm>1.5&&chance(0.25))return {action:"question",message:speechMsg(customer,"q")};
  if(r<buy+0.10)return {action:"cart"};
  if(r<buy+0.13)return {action:"question",message:speechMsg(customer,"q")};
  return {action:"leave"};
@@ -548,7 +548,7 @@ let supportToday={key:"",n:0};
 async function postSupportInquiry(){
  const dk=localDayKey(Date.now());
  if(supportToday.key!==dk)supportToday={key:dk,n:0};
- if(!state.customers.length||!chance(0.03))return;
+ if(!state.customers.length||!chance(0.12))return;
  const c=pick(state.customers);
  const cat=chance(0.7)?"제품 요청":"추천 요청";
  const genres=["판타지","로맨스","SF","추리·미스터리","공포·호러","일상·힐링","스포츠","아이돌·음악","마법소녀","메카·로봇","역사·시대극","모험·액션"];
