@@ -86,7 +86,7 @@ function discountOf(c, subtotal) {
 async function saveOrder(who, t, items, failed) {
   const subtotal = items.reduce((s, x) => s + x.price * x.qty, 0);
   const c = chance(t[6]) && S.coupons.length ? pick(S.coupons) : null;
-  const discount = discountOf(c, subtotal), ship = subtotal - discount >= 50000 ? 0 : pick([2500, 3000, 3000]);
+  const discount = discountOf(c, subtotal), ship = subtotal - discount >= 30000 ? 0 : pick([2500, 3000, 3000]);
   const total = subtotal - discount + ship, cancelReq = !failed && chance(t[7]);
   await addDoc(collection(db, "shoppingmall_orders"), {
     userId: null, items: items.map(({ _p, ...x }) => x), subtotal, discount, shippingFee: ship, pointUsed: 0, pointsEarned: failed ? 0 : Math.floor(total * 0.01),

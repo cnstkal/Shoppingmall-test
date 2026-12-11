@@ -6,7 +6,7 @@ const memberPts=()=>Number(localStorage.getItem("object_member_points_"+(auth.cu
 let cart=get("object_cart",[]).filter(x=>x.selected!==false),products=[],coupons=[],userCoupons=[];
 const form=$("#checkoutForm"),today=()=>new Date().toISOString().slice(0,10);
 function subtotal(){return cart.reduce((s,x)=>s+Number(x.price||0)*Number(x.qty||1),0)}
-function shipping(){return subtotal()>0&&subtotal()<50000?3000:0}
+function shipping(){return subtotal()>0&&subtotal()<30000?3000:0}
 function renderItems(){$("#checkoutItems").innerHTML=cart.length?cart.map(x=>'<article class="checkout-item">'+(x.image?'<img src="'+esc(x.image)+'" alt="">':'<span class="checkout-item-art">OBJECT</span>')+'<div class="checkout-item-info"><b>'+esc(x.name)+'</b><small>'+esc(x.optionText||"기본 옵션")+' · '+x.qty+'개</small></div><strong class="checkout-item-price">'+money(Number(x.price)*Number(x.qty))+'</strong></article>').join(""):'<p class="checkout-empty">장바구니가 비어 있어. <a href="./">상품 보러 가기</a></p>'}
 function discountFor(c){if(!c)return 0;const sub=subtotal();if(sub<Number(c.minimumOrder||0))return 0;if(sub<Number(c.minimumOrder||0))return 0;let n=c.kind==="percent"?Math.floor(sub*Number(c.value)/100):Math.min(sub,Number(c.value));if(c.maxDiscount)n=Math.min(n,Number(c.maxDiscount));return Math.min(sub,n)}
 function selectedCoupon(){return coupons.find(c=>c.code===form.elements.coupon.value)||null}
