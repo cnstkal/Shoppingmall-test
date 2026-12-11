@@ -670,6 +670,16 @@ $("#aiStart").onclick=async()=>{
  await startSimulation(false);
 };
 
+// 관리자 페이지를 떠나면(탭 전환, 닫기) AI를 멈추고, 다시 열면 저장된 설정으로 재개
+function pauseSimulationForLeave(){
+ if(!state.running)return;
+ state.running=false;clearTimeout(state.timer);clearInterval(state.weatherTimer);
+ persistClock().catch(console.error);
+ log("화면을 떠나서 AI 응대를 멈췄어. 다시 열면 재개돼.");
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")pauseSimulationForLeave();});
+window.addEventListener("pagehide",pauseSimulationForLeave);
+
 render();
 if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"){
  log("저장된 AI 모드 실행 상태를 확인했어. 자동으로 영업을 재개할게.");
