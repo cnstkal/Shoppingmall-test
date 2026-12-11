@@ -23,7 +23,7 @@ button{font:inherit;color:inherit}
 .act{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #eee;z-index:5}
 .act button{flex:1;height:54px;border-radius:10px;font-size:16px;font-weight:700;border:1px solid #ccc;background:#fff}.act #bShip{background:#111;color:#fff;border-color:#111}.act button:disabled{opacity:.35}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);padding:12px 20px;border-radius:999px;background:#111e;color:#fff;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50}#toast.on{opacity:1;transform:translateX(-50%)}
-</style><link rel="stylesheet" href="styles.css?v=1796800787"></head><body>
+</style><link rel="stylesheet" href="css/styles.css?v=1796800787"></head><body>
 <div class="hd"><button id="back" type="button" aria-label="뒤로">←</button><b>내 컬렉션</b></div>
 <div class="pt"><small>보유 포인트</small><b id="pts">0P</b><p>포인트는 이 사이트 결제에서만 사용할 수 있어요</p></div>
 <div class="tabs"><button class="on" data-t="all">전체 <i id="c_all">0</i></button><button data-t="kuji">쿠지 <i id="c_kuji">0</i></button></div>
@@ -31,8 +31,8 @@ button{font:inherit;color:inherit}
 <div id="grid" class="grid"><p class="empty">불러오는 중...</p></div>
 <div class="act"><button id="bShip" disabled>배송 신청</button><button id="bEx" disabled>포인트 교환</button></div><div id="toast"></div>
 <script type="module">
-import {auth,db} from "./firebase.js";
-import {onAuthStateChanged} from "./localauth.js";
+import {auth,db} from "./js/firebase.js";
+import {onAuthStateChanged} from "./js/localauth.js";
 import {doc,getDoc,setDoc,getDocs,collection,query,where} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -73,4 +73,4 @@ $("#bShip").onclick=async()=>{const L=chosen();if(!L.length||!confirm(L.length+"
 $("#bEx").onclick=async()=>{const L=chosen(),sum=L.reduce((s,u)=>s+u.pt,0);if(!L.length||!confirm(L.length+"개를 "+sum.toLocaleString("ko-KR")+"P로 교환할까요?\n교환한 상품은 되돌릴 수 없어요."))return;consume(L,"point");setPts(pts()+sum);const ok=await persist();sel.clear();toast(ok?sum.toLocaleString("ko-KR")+"P가 적립됐어요":"포인트는 이 기기에 저장됐어요. 계정 동기화는 실패했어요.");await load()};
 $("#back").onclick=()=>history.length>1?history.back():location.href="mypage.html";
 onAuthStateChanged(auth,u=>{if(!u){location.replace("account.html?next=collection.html");return}U=u;load()});
-</script><script src="pc-header.js?v=202612091815"></script></body></html>
+</script><script src="js/pc-header.js?v=202612091815"></script></body></html>
