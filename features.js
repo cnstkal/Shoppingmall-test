@@ -22,13 +22,14 @@ listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
 listen("shoppingmall_kuji_draws",v=>{kujiDraws=v;if(admin)renderExtra()});listen("shoppingmall_claims",v=>{claims=v;if(admin)renderExtra()});
 listen("shoppingmall_ai_customers",v=>{aiCustomers=v;if(admin)renderExtra()});
 listen("shoppingmall_reviews",v=>{reviewsAll=v;if(admin){renderExtra();markUnanswered(v)}});
-// 관리자 메뉴 항목에 빨간 점 (view: data-view 값, on: 점 표시 여부)
-function markDot(view,on,label){
-  const put=(el)=>{let d=el.querySelector(":scope > .admin-dot");if(on&&!d){d=document.createElement("span");d.className="admin-dot";d.setAttribute("aria-label",label);el.appendChild(d)}else if(!on&&d)d.remove()};
-  document.querySelectorAll('.admin-sidebar nav a[data-view="'+view+'"]').forEach(put);
-  document.querySelectorAll(".admin-nav-group").forEach(g=>{if(g.querySelector('a[data-view="'+view+'"]'))put(g.querySelector("summary"))});
+// 관리자 메뉴 빨간 점: 항목별 상태를 기억하고, 그룹 버튼에는 점을 하나만 표시
+const menuDots={};
+function syncMenuDots(){
+  const put=(el,on,label)=>{const ds=[...el.querySelectorAll(":scope > .admin-dot")];ds.slice(on?1:0).forEach(x=>x.remove());if(on&&!ds.length){const n=document.createElement("span");n.className="admin-dot";n.setAttribute("aria-label",label);el.appendChild(n)}};
+  document.querySelectorAll('.admin-sidebar nav a[data-view]').forEach(a=>{const v=a.dataset.view;if(menuDots[v])put(a,true,menuDots[v].label);else put(a,false)});
+  document.querySelectorAll(".admin-nav-group").forEach(g=>{const links=[...g.querySelectorAll("a[data-view]")].filter(a=>menuDots[a.dataset.view]);put(g.querySelector("summary"),links.length>0,"알림 있음")});
 }
-// 미답변 문의가 있으면 관리자 메뉴의 "후기·문의"와 그 그룹에 빨간 점 표시
+function markDot(view,on,label){if(on)menuDots[view]={label};else delete menuDots[view];syncMenuDots()}
 function markUnanswered(list){markDot("reviews",list.some(r=>r.type!=="review"&&r.status!=="답변 완료"),"미답변 문의 있음")}
 function decorateLowStock(){return;
   if(admin)return;
