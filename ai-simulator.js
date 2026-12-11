@@ -631,8 +631,7 @@ async function reputationTick(){
   }else if(now-Number(r.createdAt||0)>3*86400000){rep-=2;await updateDoc(doc(db,"shoppingmall_reviews",d.id),{repCounted:true});log("📣 미답변 불만 입소문 · 평판 -2");}
  }
  localStorage.setItem("shoppingmall_reputation",String(Math.max(-20,Math.min(20,rep))));}
-async function tick(){
- if(!state.running)return;
+async function tickBody(){
  ensureRealDay();
  try{await advanceShipping();}catch(e){console.warn("배송 처리 실패",e);}
  try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
@@ -647,10 +646,16 @@ async function tick(){
  try{await postSellerOffer();}catch(e){console.warn("판매 제안 처리 실패",e);}
  try{await postShippedReviews();}catch(e){console.warn("후기 처리 실패",e);}
  try{await reputationTick();}catch(e){console.warn("평판 처리 실패",e);}
- clearTimeout(state.timer);
- state.nextVisitAt=now()+nextDelay();
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
- render();if(state.running)state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
+ render();
+}
+let tickBusy=false,tickStartedAt=0;
+async function tick(){
+ if(!state.running)return;
+ if(tickBusy&&Date.now()-tickStartedAt<180000){clearTimeout(state.timer);state.timer=setTimeout(tick,30000);return;}
+ tickBusy=true;tickStartedAt=Date.now();
+ clearTimeout(state.timer);state.nextVisitAt=now()+nextDelay();state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
+ try{await tickBody();}catch(e){console.error(e);}finally{tickBusy=false;}
 }
 async function startSimulation(resume){
  if(state.running)return;
