@@ -108,7 +108,7 @@ async function renderExtra(){
     $("#extraCsv").onclick=()=>csv("object-customers.csv",["이름","연락처","주문 횟수","누적 주문액"],list.map(x=>[x.name,x.phone,x.count,x.total]));
   }else if(extraView==="popular"){
     const picks=(()=>{try{return JSON.parse(localStorage.getItem("object_popular_picks")||"{}")}catch(e){return {}}})();
-    const cats={};products.forEach(p=>{const c=p.category||"미분류";(cats[c]=cats[c]||{pairs:{}});(p.options||[]).forEach(o=>(o.values||[]).forEach(v=>{const k=o.name+"|"+v;cats[c].pairs[k]={opt:o.name,value:v}}))});
+    const cats={};products.forEach(p=>{const c=p.genre||p.category||"미분류";(cats[c]=cats[c]||{pairs:{}});(p.options||[]).forEach(o=>(o.values||[]).forEach(v=>{const k=o.name+"|"+v;cats[c].pairs[k]={opt:o.name,value:v}}))});
     const isOn=(c,x)=>(picks[c]||[]).some(y=>y.opt===x.opt&&y.value===x.value);
     const body=Object.keys(cats).sort().map(c=>{const list=Object.values(cats[c].pairs);return '<div style="padding:12px 0;border-bottom:1px solid #eee"><b>'+esc(c)+'</b>'+(list.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+list.map(x=>'<button type="button" class="small-btn'+(isOn(c,x)?' dark-button':'')+'" data-pop-cat="'+esc(c)+'" data-pop-opt="'+esc(x.opt)+'" data-pop-val="'+esc(x.value)+'">'+esc(x.opt)+': '+esc(x.value)+'</button>').join("")+'</div>':'<p class="form-note" style="margin:6px 0 0">이 카테고리에 옵션 값이 없어요.</p>')+'</div>'}).join("")||'<p>등록된 상품이 없어요.</p>';
     panel.innerHTML='<div class="panel"><h3>카테고리별 인기 옵션</h3><p class="form-note">선택한 옵션 값(예: 캐릭터: 리락쿠마)이 들어간 상품은 시뮬레이션 손님 선택에서 더 자주 뽑혀요. 판매 여부는 여전히 랜덤이에요. 다시 누르면 해제돼요.</p>'+body+'</div>';

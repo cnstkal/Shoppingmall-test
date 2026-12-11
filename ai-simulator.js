@@ -253,7 +253,7 @@ const BOOST_KEY="object_exposure_boost";
 function boostOf(p){try{const b=JSON.parse(localStorage.getItem(BOOST_KEY)||"null");if(b&&String(b.id)===String(p.id)&&Date.now()<Number(b.until))return Number(b.mult)||2}catch(e){}return 1}
 const POP_PICK_KEY="object_popular_picks";
 function popPicks(){try{return JSON.parse(localStorage.getItem(POP_PICK_KEY)||"{}")}catch(e){return {}}}
-function pickedKey(p,k){const list=popPicks()[p.category||"미분류"]||[];const i=k.indexOf(":");if(i<0)return false;const opt=k.slice(0,i),value=k.slice(i+1);return list.some(x=>x.opt===opt&&x.value===value)}
+function pickedKey(p,k){const list=popPicks()[p.genre||p.category||"미분류"]||[];const i=k.indexOf(":");if(i<0)return false;const opt=k.slice(0,i),value=k.slice(i+1);return list.some(x=>x.opt===opt&&x.value===value)}
 function pickBoostOf(p){const keys=Object.keys(p.variantStock||{});return keys.some(k=>pickedKey(p,k)&&Number(p.variantStock[k])>0)?1.6:1}
 function feverBoost(p){return state.fever&&state.fever.id===String(p.id)&&Date.now()<state.fever.until?0.15:0;}
 function trendBoost(c,p){let b=0;const ints=c.interests||[];if(state.niche&&String(state.niche.id)===String(p.id)&&ints.includes(p.category))b+=0.2;if(state.contagion&&now()<state.contagion.until&&p.category===state.contagion.cat&&ints.includes(p.category))b+=0.08;if(c.collector&&c.series&&p.genre===c.series)b+=0.1;return b;}
