@@ -350,7 +350,7 @@ function makeRequest(){
 }
 async function writeReview(c,p,question=false,decision={}){
  state.reviewCache=[...(state.reviewCache||[]),{productId:String(p.id),type:question?"question":"review",rating:question?0:Number(decision.rating||5),text:String(decision.message||"")}];
- let req=null;if(question&&!decision.message&&chance(0.35))req=makeRequest();
+ let req=null;if(question&&!decision.message&&chance(0.1))req=makeRequest();
  if(req){c.affinity={...(c.affinity||{}),["g:"+req.genre]:Number((c.affinity||{})["g:"+req.genre]||0)+3};await saveProfile(c,{affinity:c.affinity});}
  const text=req?req.text:String(decision.message||"").slice(0,500)||speechMsg(c,question?"q":"r");
  await addDoc(collection(db,"shoppingmall_reviews"),{title:question?"상품 문의":"구매 후기",option:"",images:[],productId:String(p.id),productName:p.name,type:question?"question":"review",category:req?"상품 요청":(question?"상품":"후기"),requestGenre:req?.genre||"",requestItem:req?.item||"",name:c.name,text,rating:question?0:Number(decision.rating||5),image:"",createdAt:now(),status:"미답변",simulated:true,aiCustomerId:c.id});

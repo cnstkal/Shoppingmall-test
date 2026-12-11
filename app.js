@@ -664,8 +664,12 @@ function automaticTaxPanel(){
  return '<div class="panel"><h3>세금 자동 계산</h3><div class="stat-grid"><div class="stat-card"><span>예상 매출세액</span><strong>'+money(salesTax)+'</strong></div><div class="stat-card"><span>예상 매입세액</span><strong>'+money(buyTax)+'</strong></div><div class="stat-card"><span>예상 부가세</span><strong>'+money(due)+'</strong></div></div><p class="pm-hint">주문과 매입 기록을 기준으로 자동 계산돼. 별도 정산 버튼은 필요 없어. 실제 세금 신고·납부는 사업자 정보와 증빙 확인이 필요하므로 자동 실행하지 않아.</p></div>';
 }
 function offerPanelHtml(offers){
- const body=offers.length?offers.map(r=>{const st=r.status&&!["미답변","미확인"].includes(r.status)?r.status:"";return '<div class="review-item"><b>'+esc(r.title||"판매 제안")+' · '+esc(r.name||"")+'</b><p>'+esc(r.text)+'</p><small>'+(st?esc(st):"미선택")+'</small>'+(st?'':'<div style="display:flex;gap:8px;margin-top:6px"><button class="small-btn" data-offer="'+esc(r.id)+'" data-act="좋아">좋아</button><button class="small-btn" data-offer="'+esc(r.id)+'" data-act="싫어">싫어</button></div>')+'</div>'}).join(""):'<p>들어온 판매 제안이 없어요.</p>';
- return '<div class="panel" style="margin-bottom:14px"><h3>판매 제안</h3>'+body+'</div>';
+ const isDone=r=>!!r.status&&!["미답변","미확인"].includes(r.status);
+ const row=(r,done)=>'<div class="review-item"><b>'+esc(r.title||"판매 제안")+' · '+esc(r.name||"")+'</b><p>'+esc(r.text)+'</p>'+(done?'<small style="color:#555">처리: '+esc(r.status)+'</small>':'<div style="display:flex;gap:8px;margin-top:6px"><button class="small-btn" data-offer="'+esc(r.id)+'" data-act="좋아">좋아</button><button class="small-btn" data-offer="'+esc(r.id)+'" data-act="싫어">싫어</button></div>')+'</div>';
+ const pending=offers.filter(r=>!isDone(r)),done=offers.filter(isDone);
+ const pendingHtml=pending.length?pending.map(r=>row(r,false)).join(""):'<p>처리할 제안이 없어요.</p>';
+ const doneHtml=done.length?done.map(r=>row(r,true)).join(""):'<p>처리한 제안이 아직 없어요.</p>';
+ return '<div class="panel" style="margin-bottom:14px"><h3>판매 제안 · 처리 대기 ('+pending.length+')</h3>'+pendingHtml+'<h3 style="margin-top:18px">처리 완료 ('+done.length+')</h3>'+doneHtml+'</div>';
 }
 document.addEventListener("click",e=>{const rt=e.target.closest("[data-rtab]");if(rt){reviewTab=rt.dataset.rtab;adminRender();}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-offer]");if(!b)return;const act=b.dataset.act;
