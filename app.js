@@ -247,9 +247,9 @@ function buyButton(r){
 async function findSupplier(id){
  const r=procurementRows.find(x=>x.id===id),p=r&&products.find(x=>String(x.id)===String(r.productId));
  if(!r||!p||(p.type==="kuji"||p.type==="gacha"||p.category==="가챠")||!(Number(p.stock||0)<=0||["unavailable","discontinued"].includes(r.status)))return;
- if(Date.now()<Number(r.findCooldownUntil||0))return toast("잠깐만 기다려 줘. 10분 후 다시 찾을 수 있어.");
+ if(Date.now()<Number(r.findCooldownUntil||0))return toast("잠깐만 기다려 줘. 5분 후 다시 찾을 수 있어.");
  const ok=Math.random()<0.15;
- const patch={findCooldownUntil:Date.now()+10*60000};
+ const patch={findCooldownUntil:Date.now()+5*60000};
  if(ok){
   const supplier=SUPPLIERS[Math.floor(Math.random()*SUPPLIERS.length)];
   const cost=Math.round(Number(r.baseCost||r.currentCost||1000)*(1.2+Math.random()*0.4));
