@@ -3,7 +3,7 @@ const $p = s => document.querySelector(s);
 const TYPE_MAP = {"일반":"normal","일반 상품":"normal","경매":"auction","예약":"preorder","예약 판매":"preorder","한정":"limited","한정수량 판매":"limited","한정수량":"limited","가챠":"gacha","쿠지":"kuji"};
 function setTax(selId, newId, val){
   const sel = $p("#" + selId); if (!sel || !val) return;
-  const norm = x => String(x).replace(/\s+/g, "").toLowerCase();
+  const norm = x => String(x || "").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
   const hit = [...sel.options].find(o => o.value !== "__new__" && o.value !== "" && (norm(o.value) === norm(val) || norm(o.text) === norm(val)));
   if (hit) { sel.value = hit.value; }
   else { sel.value = "__new__"; sel.dispatchEvent(new Event("change")); const n = $p("#" + newId); if (n) n.value = val; }
