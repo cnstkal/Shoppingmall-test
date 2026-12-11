@@ -907,3 +907,18 @@ html,body{min-height:100%;overscroll-behavior-y:auto}
  .admin-sidebar nav>.admin-nav-group .admin-nav-items a{display:block;padding:11px 14px;border-radius:9px;color:#4a5068;font-size:14px;font-weight:600;text-decoration:none}
  .admin-sidebar nav>.admin-nav-group .admin-nav-items a.selected{background:#2740c9;color:#fff}
 }
+
+/* 관리자 모바일 메뉴 시트 */
+.admin-sheet{position:fixed;inset:0;z-index:300;pointer-events:none}
+.admin-sheet-backdrop{position:absolute;inset:0;background:rgba(12,16,30,.45);opacity:0;transition:opacity .2s}
+.admin-sheet-panel{position:absolute;left:0;right:0;bottom:0;max-height:72vh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease;box-shadow:0 -10px 30px rgba(0,0,0,.18)}
+.admin-sheet.open{pointer-events:auto}
+.admin-sheet.open .admin-sheet-backdrop{opacity:1}
+.admin-sheet.open .admin-sheet-panel{transform:none}
+.admin-sheet-handle{width:40px;height:5px;border-radius:3px;background:#d6dae5;margin:0 auto 12px}
+.admin-sheet h3{margin:0 4px 12px;font-size:17px;font-weight:800;color:#1d2238}
+.admin-sheet-list{display:flex;flex-direction:column;gap:6px}
+.admin-sheet-list button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 16px;border:1px solid #eceef5;border-radius:14px;background:#fafbfd;color:#1d2238;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
+.admin-sheet-list button i{font-style:normal;color:#9aa1b5;font-size:20px}
+.admin-sheet-list button.on{background:#2740c9;border-color:#2740c9;color:#fff}
+.admin-sheet-list button.on i{color:#fff}
