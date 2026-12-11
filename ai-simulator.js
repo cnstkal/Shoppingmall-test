@@ -368,17 +368,27 @@ async function writeReview(c,p,question=false,decision={}){
 // 옵션별 수요: 옵션마다 인기 차이가 있도록 고정 가중치(상품·옵션 조합마다 항상 같은 값)
 function optionDemand(p,k){let h=0;const t=String(p.id)+"|"+k;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return 0.6+(h%100)/100*0.9}
 function pickOption(p){const keys=Object.keys(p.variantStock||{}).filter(k=>Number(p.variantStock[k])>0);if(!keys.length)return "";const ws=keys.map(k=>optionDemand(p,k)*(pickedKey(p,k)?2:1));let r=Math.random()*ws.reduce((a,b)=>a+b,0);for(let i=0;i<keys.length;i++){r-=ws[i];if(r<=0)return keys[i]}return keys[keys.length-1]}
+// 한 주문에 다른 상품을 함께 담는 경우(약 30%): 재고 있는 다른 상품 1~2개 추가
+function extraLinesFor(p){
+ const out=[];if(!chance(0.3))return out;
+ const pool=state.products.filter(x=>x.id!==p.id&&Number(x.stock)>0&&x.type!=="kuji"&&x.type!=="gacha"&&x.category!=="가챠");
+ const n=Math.min(pool.length,rand(1,2));
+ for(let i=0;i<n;i++){const x=pick(pool.filter(y=>!out.some(o=>o.p.id===y.id)));if(!x)break;const vk=pickOption(x),st=vk?Number(x.variantStock[vk]):Number(x.stock),q=Math.max(1,Math.min(rand(1,2),st));out.push({p:x,vk,qty:q,price:price(x)})}
+ return out;
+}
 async function createOrder(c,p,decision){
  const vk=pickOption(p),vstock=vk?Number(p.variantStock[vk]):Infinity;
+ const extras=extraLinesFor(p);
  const fl=flashFor(p),qty=Math.max(1,Math.min(3,Number(decision.quantity)||1,Number(p.stock)||1,vstock,fl?Number(fl.remaining):99));
- const today=new Date(now()).toISOString().slice(0,10),generalCoupons=state.coupons.filter(x=>!x.memberUid&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),subtotal=(fl?Number(fl.price):price(p))*qty,mine=state.coupons.find(x=>String(x.memberUid)===String(c.id)&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),coupon=mine||(generalCoupons.length&&chance(.18)?pick(generalCoupons):null);
+ const today=new Date(now()).toISOString().slice(0,10),generalCoupons=state.coupons.filter(x=>!x.memberUid&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),subtotal=(fl?Number(fl.price):price(p))*qty+extras.reduce((a,x)=>a+x.price*x.qty,0),mine=state.coupons.find(x=>String(x.memberUid)===String(c.id)&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),coupon=mine||(generalCoupons.length&&chance(.18)?pick(generalCoupons):null);
  let discount=0;
  if(coupon){const val=Number(coupon.value||coupon.amount||0);discount=coupon.kind==="percent"?Math.floor(subtotal*val/100):Math.min(subtotal,val);if(coupon.minimumOrder&&subtotal<Number(coupon.minimumOrder))discount=0;if(coupon.maxDiscount)discount=Math.min(discount,Number(coupon.maxDiscount));}
  const shipping=subtotal-discount>=30000?0:3000,total=subtotal-discount+shipping;
  const failed=decision.action==="payment_failed"||chance(.025);
  const cancelRequested=!failed&&chance(.035);
- const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:fl?Number(fl.price):price(p),qty,optionText:vk||"기본",variantKey:vk,image:p.image||"",kind:"goods"}],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*TIER_BENEFIT[tierOf(c)].point),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":cancelRequested?"결제 완료":"배송 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date(now()).toLocaleString("ko-KR"),createdAt:now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,customerTier:tierOf(c),cancelRequested};
+ const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:fl?Number(fl.price):price(p),qty,optionText:vk||"기본",variantKey:vk,image:p.image||"",kind:"goods"},...extras.map(x=>({id:x.p.id,name:x.p.name,cost:x.p.cost!=null&&x.p.cost!==""?Number(x.p.cost):null,price:x.price,qty:x.qty,optionText:x.vk||"기본",variantKey:x.vk,image:x.p.image||"",kind:"goods"}))],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*TIER_BENEFIT[tierOf(c)].point),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":cancelRequested?"결제 완료":"배송 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date(now()).toLocaleString("ko-KR"),createdAt:now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,customerTier:tierOf(c),cancelRequested};
  const ref=await addDoc(collection(db,"shoppingmall_orders"),order);
+ if(!failed)for(const x of extras){const np={stock:Math.max(0,Number(x.p.stock)-x.qty),sold:Number(x.p.sold||0)+x.qty,...(x.vk?{variantStock:{...x.p.variantStock,[x.vk]:Math.max(0,Number(x.p.variantStock[x.vk])-x.qty)}}:{})};await updateDoc(doc(db,"shoppingmall_products",String(x.p.id)),np);Object.assign(x.p,np)}
  if(!failed){state.contagion={cat:p.category,until:now()+3*3600000};await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty,...(vk?{variantStock:{...p.variantStock,[vk]:Math.max(0,Number(p.variantStock[vk])-qty)}}:{})});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;
  const tierBefore=tierOf(c),earned=Math.floor(total*TIER_BENEFIT[tierBefore].point),prev=monthSpentOf(c);
  c.monthKey=monthKey(now());c.monthSpent=prev+total;c.points=(c.points||0)+earned;
@@ -391,6 +401,17 @@ async function createOrder(c,p,decision){
 
 }
 
+// 쿠지 뽑기: 손님이 가끔 쿠지 티켓을 뽑음 (남은 티켓과 상품 등급 기준)
+async function kujiDrawTick(){
+ const snap=await getDoc(doc(db,"shoppingmall_kuji_config","current"));if(!snap.exists())return;
+ const k=snap.data(),prizes=k.prizes||[],tp=Number(k.ticketPrice||0),left=Number(k.remainingTickets||0);
+ if(!prizes.length||!tp||left<=0||!state.customers.length)return;
+ const c=pick(state.customers),count=Math.min(rand(1,3),left),w=[1,2,4,8,12,20];
+ const wins=Array.from({length:count},()=>{const i=Math.min(prizes.length-1,w.findIndex((_,j)=>Math.random()*100<=w[j]*3+j*8));const pz=prizes[i<0?prizes.length-1:i];return {id:pz.id,tier:pz.tier,name:pz.name,image:pz.image||""}});
+ await addDoc(collection(db,"shoppingmall_kuji_draws"),{userId:null,customerEmail:"",customerName:c.name,kujiId:"current",title:k.title||"쿠지",count,amount:tp*count,wins,lastOne:null,createdAt:Date.now(),paymentMode:"simulation",paymentStatus:"가상 결제 완료"});
+ await updateDoc(doc(db,"shoppingmall_kuji_config","current"),{remainingTickets:left-count});
+ log("🎟️ "+c.name+" 쿠지 "+count+"회 · "+money(tp*count));
+}
 async function aiReview(c,p){
  const prompt=[
   "너는 한국 온라인 굿즈 쇼핑몰에서 상품을 구매하고 배송받은 가상 고객이야. 실제 고객처럼 짧은 구매 후기를 작성해.",
@@ -650,6 +671,7 @@ async function tickBody(){
  try{await maybeStartViral();}catch(e){console.warn("바이럴 시작 실패",e);}
  try{if(state.flash&&!state.flash.closed&&Number(state.flash.endsAt)<=Date.now())await endFlash();}catch(e){console.warn("특가 종료 실패",e);}
  try{await maybeStartSupplierOffer();}catch(e){console.warn("특가 시작 실패",e);}
+ try{if(chance(0.04))await kujiDrawTick();}catch(e){console.warn("쿠지 뽑기 실패",e);}
  try{if(flashActive()&&chance(0.5))await visit();}catch(e){console.warn("특가 방문 실패",e);}
  if(state.viral&&!viralActive()&&!state.viralEndLogged){state.viralEndLogged=true;log("📉 SNS 화제 종료: "+(state.viral.productName||"화제 상품"));}
  try{await postSupportInquiry();}catch(e){console.warn("문의 처리 실패",e);}
