@@ -670,7 +670,7 @@ function missionPanel(td,tm){
 }
 if(isAdmin)document.addEventListener("click",e=>{const g=e.target.closest("[data-goto]");if(g){view=g.dataset.goto;adminRender()}});
 async function resetHistory(){
- if(!confirm("주문·결제 내역, 후기·문의, 취소·재입고 신청, AI 고객·활동 기록을 모두 지우고 판매량을 0으로 되돌릴까요?\n상품·재고·가격은 그대로 남아요. 되돌릴 수 없어요."))return;
+ if(!confirm("주문·후기·문의·취소·재입고·AI 기록, 현금 장부(대출 포함), 매입·손실 기록을 모두 지우고 현금을 500만원으로 되돌릴까요?\n상품·재고·가격은 그대로 남아요. 되돌릴 수 없어요."))return;
  if(!confirm("정말 삭제할까요? 마지막 확인입니다."))return;
  const btn=$("#resetHistory");if(btn){btn.disabled=true;btn.textContent="초기화 중…"}
  try{
@@ -681,11 +681,13 @@ async function resetHistory(){
   for(let i=0;i<refs.length;i+=450){const b=writeBatch(db);refs.slice(i,i+450).forEach(r=>b.delete(r));await b.commit()}
   for(let i=0;i<products.length;i+=450){const b=writeBatch(db);products.slice(i,i+450).forEach(p=>b.update(doc(db,COL.products,String(p.id)),{sold:0}));await b.commit()}
   localStorage.removeItem("shoppingmall_ai_simulator_enabled");
-  toast("초기화 완료. 상품·재고는 그대로예요.");
+  for(const k of ["object_cash_ledger_v1","object_cash_cache"])localStorage.removeItem(k);
+  ops={...ops,purchases:[],defectLoss:0,accidentLoss:0,lastDay:""};saveOps();
+  toast("초기화 완료. 상품·재고는 그대로예요. 현금 500만원부터 다시 시작해요.");
  }catch(e){console.error(e);toast("초기화 실패: "+(e.message||"오류"))}
  finally{if(btn){btn.disabled=false;btn.textContent="전체 내역 초기화"}}
 }
-document.addEventListener("click",e=>{if(e.target.closest("#resetHistory"))resetHistory()});
+document.addEventListener("click",e=>{if(e.target.closest("#resetHistory,#resetAllBtn"))resetHistory()});
 window.resetHistory=resetHistory;
 function automaticTaxPanel(){
  const paid=orders.filter(o=>Number(o.total)>0&&!String(o.status||"").includes("취소")&&!String(o.status||"").includes("실패")&&!String(o.paymentStatus||"").includes("환불"));
