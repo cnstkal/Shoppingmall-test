@@ -922,3 +922,7 @@ html,body{min-height:100%;overscroll-behavior-y:auto}
 .admin-sheet-list button i{font-style:normal;color:#9aa1b5;font-size:20px}
 .admin-sheet-list button.on{background:#2740c9;border-color:#2740c9;color:#fff}
 .admin-sheet-list button.on i{color:#fff}
+
+/* 미답변 문의 빨간 점 */
+.admin-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e53935;margin-left:6px;vertical-align:middle;flex:none}
+.admin-sidebar nav>.admin-nav-group>summary .admin-dot{margin-left:auto;margin-right:8px}

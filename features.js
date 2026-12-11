@@ -20,7 +20,14 @@ listen("shoppingmall_notices",v=>{notices=v; if(!admin)showPopup()});
 listen("shoppingmall_restock",v=>{restocks=v; if(admin)renderExtra()});
 listen("shoppingmall_kuji_draws",v=>{kujiDraws=v;if(admin)renderExtra()});listen("shoppingmall_claims",v=>{claims=v;if(admin)renderExtra()});
 listen("shoppingmall_ai_customers",v=>{aiCustomers=v;if(admin)renderExtra()});
-listen("shoppingmall_reviews",v=>{reviewsAll=v;if(admin)renderExtra()});
+listen("shoppingmall_reviews",v=>{reviewsAll=v;if(admin){renderExtra();markUnanswered(v)}});
+// 미답변 문의가 있으면 관리자 메뉴의 "후기·문의"와 그 그룹에 빨간 점 표시
+function markUnanswered(list){
+  const n=list.filter(r=>r.type!=="review"&&r.status!=="답변 완료").length;
+  const put=(el)=>{let d=el.querySelector(":scope > .admin-dot");if(n>0&&!d){d=document.createElement("span");d.className="admin-dot";d.setAttribute("aria-label","미답변 문의 있음");el.appendChild(d)}else if(n===0&&d)d.remove()};
+  document.querySelectorAll('.admin-sidebar nav a[data-view="reviews"]').forEach(put);
+  document.querySelectorAll(".admin-nav-group").forEach(g=>{if(g.querySelector('a[data-view="reviews"]'))put(g.querySelector("summary"))});
+}
 function decorateLowStock(){return;
   if(admin)return;
   ["#allProducts","#recentProducts"].forEach(sel=>{
