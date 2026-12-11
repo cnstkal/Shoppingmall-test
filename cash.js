@@ -7,6 +7,7 @@ const won = n => Math.round(Number(n) || 0).toLocaleString("ko-KR") + "원";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const TYPE = { sale: "판매", purchase: "매입", interest: "이자", borrow: "대출", repay: "상환", manual: "직접 기록", loss: "재고·선입금 손실", expense: "운영 지출" };
 let cache = null, cacheAt = 0;
+const CASH_LS = "object_cash_cache", CASH_TTL = 10 * 60000;
 
 function monthlyDueAt(start, offset) {
   const d = new Date(start), day = d.getDate();
@@ -19,6 +20,12 @@ function monthlyDueAt(start, offset) {
 
 async function load(force) {
   if (!force && cache && Date.now() - cacheAt < 20000) return cache;
+  if (!force) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CASH_LS) || "null");
+      if (saved && Date.now() - saved.at < CASH_TTL) { cache = saved.data; cacheAt = saved.at; return cache; }
+    } catch (e) {}
+  }
   const [sSnap, lSnap, oSnap] = await Promise.all([getDoc(SETREF), getDocs(collection(db, LED)), getDocs(collection(db, "shoppingmall_orders"))]);
   const now = Date.now();
   let s = sSnap.exists() ? sSnap.data() : null;
@@ -111,6 +118,7 @@ async function load(force) {
   const sumType = ty => entries.filter(e => e.type === ty).reduce((t, e) => t + Number(e.amount || 0), 0);
   cache = { s, entries, sales, cash: Number(s.startCash) + sales + ledger, by: { purchase: sumType("purchase"), interest: sumType("interest"), borrow: sumType("borrow"), repay: sumType("repay"), manual: sumType("manual"), loss: sumType("loss"), expense: sumType("expense") } };
   cacheAt = now;
+  try { localStorage.setItem(CASH_LS, JSON.stringify({ at: now, data: cache })); } catch (e) {}
   return cache;
 }
 
@@ -150,12 +158,12 @@ async function act(kind) {
       else if (kind === "in") await addDoc(col, { type: "manual", amount: amt, at: Date.now(), note: note || "수입" });
       else if (kind === "out") await addDoc(col, { type: "manual", amount: -amt, at: Date.now(), note: note || "지출" });
     }
-    cache = null; render();
+    cache = null; try { localStorage.removeItem(CASH_LS); } catch (e) {} render();
   } catch (e) { alert("저장 실패: " + e.message); }
 }
 
 // 매입 등 다른 화면에서 호출: window.cashRecord({type, amount, note})
-window.cashRecord = async e => { await addDoc(collection(db, LED), { ...e, at: Date.now() }); cache = null; };
+window.cashRecord = async e => { await addDoc(collection(db, LED), { ...e, at: Date.now() }); cache = null; try { localStorage.removeItem(CASH_LS); } catch (e) {} };
 
 document.addEventListener("click", e => {
   const b = e.target.closest("#cashMount [data-act]"); if (b) act(b.dataset.act);
