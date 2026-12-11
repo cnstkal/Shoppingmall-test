@@ -175,7 +175,8 @@ async function loadData(){
   else if(a.action==="payment_failed")state.stats.failures++;
  }
  state.stats.sales=aiOrders.filter(o=>o.status!=="결제 실패"&&o.paymentStatus!=="가상 결제 실패").reduce((sum,o)=>sum+Number(o.total||0),0);
- state.logs=activities.slice(-35).reverse().map(a=>({at:Number(a.createdAt)||Date.now(),message:activityMessage(a)}));
+ state.logs=activities.slice(-35).reverse().map(a=>({at:Number(a.createdAt)||Date.now(),message:activityMessage(a)})); window.shoppingmallAiLogs=state.logs;
+ {const am=document.querySelector("#aiActivityLog");if(am)am.innerHTML=state.logs.length?state.logs.slice(0,35).map(x=>'<div style="padding:9px 2px;border-bottom:1px solid #f0f0f0;font-size:13px;line-height:1.55;color:#555">'+new Date(x.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+String(x.message||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")+"</div>").join(""):'<div style="padding:12px 2px;color:#999;font-size:13px">아직 활동 기록이 없어.</div>';}
  const logEl=$("#aiLog");if(!logEl)return;logEl.innerHTML="";
  for(const entry of state.logs){const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+entry.message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";logEl.append(el);}
  const today=localDayKey(Date.now());
