@@ -1,8 +1,12 @@
-import { db } from "./firebase.js";
-import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 // 현금 장부: 시작 잔액 + 판매 − 매입 − 이자 + 대출 − 상환 ± 직접 기록
-const LED = "shoppingmall_ledger", SETREF = doc(db, LED, "settings"), YEAR = 365 * 86400000;
+const LEDGER_KEY = "object_cash_ledger_v1", YEAR = 365 * 86400000;
+function lsRead(){try{const v=JSON.parse(localStorage.getItem(LEDGER_KEY)||"null");return v&&typeof v==="object"?{settings:v.settings||null,entries:v.entries||{}}:{settings:null,entries:{}}}catch(e){return{settings:null,entries:{}}}}
+function lsWrite(v){try{localStorage.setItem(LEDGER_KEY,JSON.stringify(v))}catch(e){console.error("장부 저장 실패",e)}}
+function lsSetSettings(x){const v=lsRead();v.settings=x;lsWrite(v)}
+function lsUpdSettings(patch){const v=lsRead();v.settings={...(v.settings||{}),...patch};lsWrite(v)}
+function lsPutEntry(id,e){const v=lsRead();v.entries[id]=e;lsWrite(v)}
+function addEntry(e){const id="e_"+Date.now()+"_"+Math.random().toString(36).slice(2,7);lsPutEntry(id,e);cache=null;try{localStorage.removeItem(CASH_LS)}catch(x){}return id}
 const won = n => Math.round(Number(n) || 0).toLocaleString("ko-KR") + "원";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const TYPE = { sale: "판매", purchase: "매입", interest: "이자", borrow: "대출", repay: "상환", manual: "직접 기록", loss: "재고·선입금 손실", expense: "운영 지출" };
@@ -26,17 +30,19 @@ async function load(force) {
       if (saved && Date.now() - saved.at < CASH_TTL) { cache = saved.data; cacheAt = saved.at; return cache; }
     } catch (e) {}
   }
-  const [sSnap, lSnap, oSnap] = await Promise.all([getDoc(SETREF), getDocs(collection(db, LED)), getDocs(collection(db, "shoppingmall_orders"))]);
+  const store = lsRead();
+  const sSnap = { exists: () => !!store.settings, data: () => store.settings };
+  const lSnap = { docs: Object.entries(store.entries).map(([id, e]) => ({ id, data: () => e })) };
+  const oSnap = { docs: (window.shoppingmallOrders || []).map(o => ({ data: () => o })) };
   const now = Date.now();
   let s = sSnap.exists() ? sSnap.data() : null;
   const entries = lSnap.docs.filter(d => d.id !== "settings").map(d => ({ id: d.id, ...d.data() }));
   if (!s) {
     s = { startCash: -5000000, startAt: now, loan: 3000000, rate: 12, monthlyDue: 100000, loanStartedAt: now, loanConfigured: true, lastAccrual: now };
-    await setDoc(SETREF, s);
+    lsSetSettings(s);
     const initial = { type: "borrow", amount: 3000000, at: now, note: "초기 대출 설정" };
-    const initialRef = doc(db, LED, "initial_loan");
-    await setDoc(initialRef, initial);
-    entries.push({ id: initialRef.id, ...initial });
+    lsPutEntry("initial_loan", initial);
+    entries.push({ id: "initial_loan", ...initial });
   } else if (!s.loanConfigured) {
     const oldLoan = Number(s.loan) || 0;
     const initialLoan = oldLoan > 0 ? oldLoan : 3000000;
@@ -48,20 +54,19 @@ async function load(force) {
       loanConfigured: true,
       lastAccrual: Number(s.rate) > 0 ? (Number(s.lastAccrual) || now) : now
     };
-    await updateDoc(SETREF, patch);
+    lsUpdSettings(patch);
     s = { ...s, ...patch };
     if (oldLoan <= 0) {
       const initial = { type: "borrow", amount: initialLoan, at: now, note: "초기 대출 설정" };
-      const initialRef = doc(db, LED, "initial_loan");
-      await setDoc(initialRef, initial);
-      entries.push({ id: initialRef.id, ...initial });
+      lsPutEntry("initial_loan", initial);
+    entries.push({ id: "initial_loan", ...initial });
     }
   } else {
     const patch = {};
     if (!(Number(s.monthlyDue) > 0)) patch.monthlyDue = 100000;
     if (!(Number(s.rate) > 0)) patch.rate = 12;
     if (!Number(s.loanStartedAt)) patch.loanStartedAt = now;
-    if (Object.keys(patch).length) { await updateDoc(SETREF, patch); s = { ...s, ...patch }; }
+    if (Object.keys(patch).length) { lsUpdSettings(patch); s = { ...s, ...patch }; }
   }
 
   // 이자는 한국 시간 기준 한 달에 한 번(월 1회) 부과한다.
@@ -69,21 +74,17 @@ async function load(force) {
   const localNow = new Date(now);
   const interestDate = localNow.getFullYear() + "-" + String(localNow.getMonth() + 1).padStart(2, "0");
   if (s.loan > 0 && s.rate > 0) {
-    const interestRef = doc(db, LED, "auto_interest_" + interestDate);
-    const charged = await runTransaction(db, async tx => {
-      const [settingsSnap, interestSnap] = await Promise.all([tx.get(SETREF), tx.get(interestRef)]);
-      if (!settingsSnap.exists() || interestSnap.exists()) return null;
-      const current = settingsSnap.data();
-      const balance = Math.max(0, Number(current.loan) || 0);
-      const rate = Math.max(0, Number(current.rate) || 0);
+    const key = "auto_interest_" + interestDate;
+    const cur = lsRead().settings || s;
+    if (!lsRead().entries[key]) {
+      const balance = Math.max(0, Number(cur.loan) || 0), rate = Math.max(0, Number(cur.rate) || 0);
       const amount = Math.round(balance * rate / 100 / 12);
-      if (!amount) return null;
-      const entry = { type: "interest", amount: -amount, at: now, note: "월 대출 이자 (" + interestDate + ", 연 " + rate + "%)" };
-      tx.set(interestRef, entry);
-      tx.update(SETREF, { lastInterestDate: interestDate });
-      return { id: interestRef.id, ...entry };
-    });
-    if (charged) entries.push(charged);
+      if (amount) {
+        const entry = { type: "interest", amount: -amount, at: now, note: "월 대출 이자 (" + interestDate + ", 연 " + rate + "%)" };
+        lsPutEntry(key, entry); lsUpdSettings({ lastInterestDate: interestDate });
+        entries.push({ id: key, ...entry });
+      }
+    }
   }
 
   // 대출 실행일 기준 매달 같은 날짜에 최소 원금 상환을 자동 처리
@@ -95,22 +96,19 @@ async function load(force) {
     if (dueAt > now) continue;
     const dueDate = new Date(dueAt);
     const monthKey = dueDate.getFullYear() + "-" + String(dueDate.getMonth() + 1).padStart(2, "0");
-    const dueRef = doc(db, LED, "auto_repay_" + monthKey);
-    const result = await runTransaction(db, async tx => {
-      const [settingsSnap, dueSnap] = await Promise.all([tx.get(SETREF), tx.get(dueRef)]);
-      if (dueSnap.exists() || !settingsSnap.exists()) return null;
-      const current = settingsSnap.data(), balance = Math.max(0, Number(current.loan) || 0);
-      const due = Math.min(Math.max(0, Number(current.monthlyDue) || 100000), balance);
-      if (!due) return null;
-      const entry = { type: "repay", amount: -due, at: dueAt, note: "월 최소 자동 상환 (" + monthKey + ")" };
-      tx.set(dueRef, entry);
-      tx.update(SETREF, { loan: balance - due, lastDueMonth: monthKey });
-      return { id: dueRef.id, ...entry };
-    });
-    if (result) entries.push(result);
+    const key = "auto_repay_" + monthKey;
+    const st = lsRead();
+    if (!st.entries[key] && st.settings) {
+      const cur = st.settings, balance = Math.max(0, Number(cur.loan) || 0);
+      const due = Math.min(Math.max(0, Number(cur.monthlyDue) || 100000), balance);
+      if (due) {
+        const entry = { type: "repay", amount: -due, at: dueAt, note: "월 최소 자동 상환 (" + monthKey + ")" };
+        lsPutEntry(key, entry); lsUpdSettings({ loan: balance - due, lastDueMonth: monthKey });
+        entries.push({ id: key, ...entry });
+      }
+    }
   }
-  const refreshedSettings = await getDoc(SETREF);
-  if (refreshedSettings.exists()) s = refreshedSettings.data();
+  s = lsRead().settings || s;
   const sales = oSnap.docs.map(d => d.data())
     .filter(o => Number(o.createdAt || 0) >= s.startAt && o.status !== "결제 실패" && o.paymentStatus !== "가상 결제 실패" && !String(o.status || "").includes("취소"))
     .reduce((t, o) => t + Number(o.total || 0), 0);
@@ -144,26 +142,26 @@ async function render() {
 }
 
 async function act(kind) {
-  const d = await load(true), s = d.s, col = collection(db, LED);
+  const d = await load(true), s = d.s;
   const amt = Math.round(Number(document.querySelector("#cashAmt")?.value)), note = (document.querySelector("#cashNote")?.value || "").trim();
   try {
     if (kind === "rate") {
       const r = Number(document.querySelector("#cashRate").value);
       if (!(r >= 0 && r <= 100)) return alert("이자율은 0~100 사이 숫자로 입력해 줘.");
-      await updateDoc(SETREF, { rate: r }); // 이전 이자는 위에서 이미 계산됨
+      lsUpdSettings({ rate: r }); // 이전 이자는 위에서 이미 계산됨
     } else {
       if (!(amt > 0)) return alert("금액을 입력해 줘.");
-      if (kind === "borrow") { await addDoc(col, { type: "borrow", amount: amt, at: Date.now(), note: note || "대출" }); await updateDoc(SETREF, { loan: s.loan + amt }); }
-      else if (kind === "repay") { const x = Math.min(amt, s.loan); if (x <= 0) return alert("갚을 대출이 없어."); await addDoc(col, { type: "repay", amount: -x, at: Date.now(), note: note || "대출 상환" }); await updateDoc(SETREF, { loan: s.loan - x }); }
-      else if (kind === "in") await addDoc(col, { type: "manual", amount: amt, at: Date.now(), note: note || "수입" });
-      else if (kind === "out") await addDoc(col, { type: "manual", amount: -amt, at: Date.now(), note: note || "지출" });
+      if (kind === "borrow") { addEntry({ type: "borrow", amount: amt, at: Date.now(), note: note || "대출" }); lsUpdSettings({ loan: s.loan + amt }); }
+      else if (kind === "repay") { const x = Math.min(amt, s.loan); if (x <= 0) return alert("갚을 대출이 없어."); addEntry({ type: "repay", amount: -x, at: Date.now(), note: note || "대출 상환" }); lsUpdSettings({ loan: s.loan - x }); }
+      else if (kind === "in") addEntry({ type: "manual", amount: amt, at: Date.now(), note: note || "수입" });
+      else if (kind === "out") addEntry({ type: "manual", amount: -amt, at: Date.now(), note: note || "지출" });
     }
     cache = null; try { localStorage.removeItem(CASH_LS); } catch (e) {} render();
   } catch (e) { alert("저장 실패: " + e.message); }
 }
 
 // 매입 등 다른 화면에서 호출: window.cashRecord({type, amount, note})
-window.cashRecord = async e => { await addDoc(collection(db, LED), { ...e, at: Date.now() }); cache = null; try { localStorage.removeItem(CASH_LS); } catch (e) {} };
+window.cashRecord = async e => { addEntry({ ...e, at: Date.now() }); cache = null; try { localStorage.removeItem(CASH_LS); } catch (e) {} };
 
 document.addEventListener("click", e => {
   const b = e.target.closest("#cashMount [data-act]"); if (b) act(b.dataset.act);
