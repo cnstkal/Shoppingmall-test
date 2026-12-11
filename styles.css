@@ -926,3 +926,6 @@ html,body{min-height:100%;overscroll-behavior-y:auto}
 /* 미답변 문의 빨간 점 */
 .admin-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e53935;margin-left:6px;vertical-align:middle;flex:none}
 .admin-sidebar nav>.admin-nav-group>summary .admin-dot{margin-left:auto;margin-right:8px}
+
+.admin-sheet-list .admin-dot{margin-left:8px;box-shadow:0 0 0 2px #fff}
+.admin-sheet-list button.on .admin-dot{box-shadow:0 0 0 2px #2740c9}

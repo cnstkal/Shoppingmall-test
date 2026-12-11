@@ -9,7 +9,7 @@ function openSheet(group){
   sheet = document.createElement("div");
   sheet.className = "admin-sheet";
   sheet.innerHTML = '<div class="admin-sheet-backdrop"></div><div class="admin-sheet-panel" role="dialog" aria-label="' + title + '"><div class="admin-sheet-handle"></div><h3>' + title + '</h3><div class="admin-sheet-list">' +
-    originals.map((a, i) => '<button type="button" data-i="' + i + '" class="' + (a.classList.contains("selected") ? "on" : "") + '"><span>' + a.textContent + '</span><i aria-hidden="true">›</i></button>').join("") +
+    originals.map((a, i) => '<button type="button" data-i="' + i + '" class="' + (a.classList.contains("selected") ? "on" : "") + '"><span>' + a.textContent + (a.querySelector(".admin-dot") ? '<b class="admin-dot" aria-label="알림 있음"></b>' : '') + '</span><i aria-hidden="true">›</i></button>').join("") +
     '</div></div>';
   document.body.appendChild(sheet);
   requestAnimationFrame(() => sheet.classList.add("open"));
