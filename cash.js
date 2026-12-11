@@ -51,10 +51,11 @@ async function load(force) {
   let s = sSnap.exists() ? sSnap.data() : null;
   const entries = lSnap.docs.filter(d => d.id !== "settings").map(d => ({ id: d.id, ...d.data() }));
   if (!s) {
-    s = { startCash: 5000000, startAt: now, loan: 0, rate: 12, monthlyDue: 100000, loanStartedAt: now, loanConfigured: true, lastAccrual: now };
+    s = { startCash: 2000000, startAt: now, loan: 3000000, rate: 12, monthlyDue: 100000, loanStartedAt: now, loanConfigured: true, lastAccrual: now };
     lsSetSettings(s);
     const initial = { type: "borrow", amount: 3000000, at: now, note: "초기 대출 설정" };
-    if (s.loan > 0) { lsPutEntry("initial_loan", initial); entries.push({ id: "initial_loan", ...initial }); }
+    lsPutEntry("initial_loan", initial);
+    entries.push({ id: "initial_loan", ...initial });
   } else if (!s.loanConfigured) {
     const oldLoan = Number(s.loan) || 0;
     const initialLoan = oldLoan > 0 ? oldLoan : 3000000;
