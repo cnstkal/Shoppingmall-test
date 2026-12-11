@@ -40,7 +40,7 @@ async function maybeStartViral(){
  await setDoc(doc(db,"shoppingmall_viral","current"),v);state.viral=v;state.viralEndLogged=false;
  log("📣 SNS 화제: "+p.name+(v.longTerm?" (롱런 가능)":""));
 }
-const CATS=["문구","키링","생활소품","패션잡화","가챠","쿠지","피규어"];
+const CATS=["문구","키링","생활소품","패션잡화","쿠지","피규어"];
 const catOfProduct=p=>p.category||p.type||"기타";
 const affinityOf=(c,key)=>Number((c.affinity||{})[key]||0);
 const monthKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)};

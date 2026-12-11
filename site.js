@@ -19,7 +19,7 @@ document.head.append(css);
 const sheet=document.createElement("div");sheet.className="srch";sheet.hidden=true;
 document.body.append(sheet);
 if(document.body.dataset.page!=="product-detail"){document.body.append(nav);document.body.classList.add("has-bottom-nav")}
-const RS="object_recent_search",hot=["가챠","쿠지","키링","스티커","파우치","인형","마스킹테이프","아크릴","엽서","문구"],down=[9];
+const RS="object_recent_search",hot=["쿠지","키링","스티커","파우치","인형","마스킹테이프","아크릴","엽서","문구"],down=[9];
 const rec=()=>{try{return JSON.parse(localStorage.getItem(RS)||"[]")}catch{return[]}},saveRec=a=>localStorage.setItem(RS,JSON.stringify(a.slice(0,10)));
 const e2=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cartN=()=>{try{return JSON.parse(localStorage.getItem("object_cart")||"[]").reduce((t,x)=>t+Number(x.qty||0),0)}catch{return 0}};
