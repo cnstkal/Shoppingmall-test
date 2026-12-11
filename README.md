@@ -55,7 +55,7 @@
 ## 최초 설정
 1. Firebase Authentication에서 로그인 방법 > 이메일/비밀번호 제공업체를 활성화합니다.\n2. Authentication 설정의 승인된 도메인에 `cnstkal.github.io`를 추가합니다.
 2. Firebase 프로젝트 `shopingmall-f3573`에서 Firestore Database를 생성합니다.
-3. Firestore Rules 메뉴에 저장소의 `firestore.rules` 내용을 붙여넣고 게시합니다.
+3. Firestore Rules 메뉴에 저장소의 `config/firestore.rules` 내용을 붙여넣고 게시합니다.
 4. Cloudinary Upload Presets에서 `Everything`이 Unsigned 업로드를 허용하는지 확인합니다.
 5. GitHub Pages 배포 후 접속합니다.
 
@@ -90,7 +90,7 @@
 - 관리자 페이지의 `쿠지 관리` 메뉴에서 티켓 가격, 전체 티켓 수, 등급별 경품명·설명·이미지 URL·총 수량·남은 수량을 관리합니다.
 - Firestore 컬렉션: `shoppingmall_kuji_config/current`, `shoppingmall_kuji_draws`.
 - 현재 결제는 가상 시뮬레이션이며 실결제·실물 배송은 연결되어 있지 않습니다.
-- 쿠지 컬렉션 권한을 추가한 `firestore.rules`를 Firebase Console에 별도로 게시해야 합니다.
+- 쿠지 컬렉션 권한을 추가한 `config/firestore.rules`를 Firebase Console에 별도로 게시해야 합니다.
 
 
 ## 자율형 AI 고객 시뮬레이터
