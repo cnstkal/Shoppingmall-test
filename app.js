@@ -237,7 +237,7 @@ async function bootProcurementAutomation(){
 function refreshProcurementStockCells(){document.querySelectorAll("[data-proc-stock]").forEach(el=>{const p=products.find(x=>String(x.id)===String(el.dataset.procStock));el.textContent=p?Number(p.stock||0)+"개":"-";});}
 function stockOf(r){const q=products.find(x=>String(x.id)===String(r.productId));return q?Number(q.stock||0)+"개":"-"}
 function catOf(r){const q=products.find(x=>String(x.id)===String(r.productId));return q?(q.category||q.type||"GOODS"):"-"}
-function thumbOf(r){const q=products.find(x=>String(x.id)===String(r.productId));return q?.image?'<img src="'+esc(q.image)+'" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">':""}
+function thumbOf(r){const q=products.find(x=>String(x.id)===String(r.productId));return q?.image?'<img loading="lazy" decoding="async" src="'+esc(thumbUrl(q.image,120))+'" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">':""}
 function buyButton(r){
  const p=products.find(x=>String(x.id)===String(r.productId));
  if(p&&(p.type==="kuji"||p.type==="gacha"||p.category==="가챠"))return '<small>상품 수정에서 수량 변경</small>';
