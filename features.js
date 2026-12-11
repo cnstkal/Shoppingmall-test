@@ -27,7 +27,7 @@ const menuDots={};
 function syncMenuDots(){
   const put=(el,on,label)=>{const ds=[...el.querySelectorAll(":scope > .admin-dot")];ds.slice(on?1:0).forEach(x=>x.remove());if(on&&!ds.length){const n=document.createElement("span");n.className="admin-dot";n.setAttribute("aria-label",label);el.appendChild(n)}};
   document.querySelectorAll('.admin-sidebar nav a[data-view]').forEach(a=>{const v=a.dataset.view;if(menuDots[v])put(a,true,menuDots[v].label);else put(a,false)});
-  document.querySelectorAll(".admin-nav-group").forEach(g=>{const links=[...g.querySelectorAll("a[data-view]")].filter(a=>menuDots[a.dataset.view]);put(g.querySelector("summary"),links.length>0,"알림 있음")});
+  document.querySelectorAll(".admin-nav-group").forEach(g=>{const links=[...g.querySelectorAll("a[data-view]")].filter(a=>menuDots[a.dataset.view]);const sm=g.querySelector("summary");put(sm,links.length>0,"알림 있음");[...sm.querySelectorAll(".admin-dot")].slice(1).forEach(x=>x.remove())});
 }
 function markDot(view,on,label){if(on)menuDots[view]={label};else delete menuDots[view];syncMenuDots()}
 function markUnanswered(list){markDot("reviews",list.some(r=>r.type!=="review"&&r.status!=="답변 완료"),"미답변 문의 있음")}

@@ -937,3 +937,6 @@ html,body{min-height:100%;overscroll-behavior-y:auto}
 .pm-paste textarea{width:100%;box-sizing:border-box;border:1px solid #d6dbea;border-radius:10px;padding:10px;font:inherit;font-size:14px;background:#fff;resize:vertical}
 .pm-paste button{align-self:flex-end;padding:9px 18px;border:0;border-radius:10px;background:#2740c9;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .pm-paste .pm-hint{margin:0;font-size:13px}
+
+/* 그룹 버튼에는 빨간 점 하나만 */
+.admin-nav-group>summary .admin-dot ~ .admin-dot{display:none}
