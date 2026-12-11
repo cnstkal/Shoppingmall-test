@@ -1,3 +1,16 @@
+// 판매 마진 = 판매가 − 원가 − 카드수수료 − 포장료 − 배달비 (운영비 기준은 app.js OPERATING_COSTS와 동일)
+const MARGIN_COSTS = { cardRate: 3.3, packaging: 200, outbound: 2100 };
+function orderMargin(o) {
+  const revenue = Math.max(0, Number(o.subtotal || 0) - Number(o.discount || 0));
+  let cost = 0;
+  for (const it of o.items || []) {
+    if (it.kind === "gachaPrize") continue;
+    const c = it.cost != null && it.cost !== "" ? Number(it.cost) : 0;
+    cost += c * Number(it.qty || 1);
+  }
+  const card = Math.max(0, Number(o.total || 0)) * MARGIN_COSTS.cardRate / 100;
+  return Math.round(revenue - cost - card - MARGIN_COSTS.packaging - MARGIN_COSTS.outbound);
+}
 
 // 현금 장부: 시작 잔액 + 판매 − 매입 − 이자 + 대출 − 상환 ± 직접 기록
 const LEDGER_KEY = "object_cash_ledger_v1", YEAR = 365 * 86400000;
@@ -111,7 +124,7 @@ async function load(force) {
   s = lsRead().settings || s;
   const sales = oSnap.docs.map(d => d.data())
     .filter(o => Number(o.createdAt || 0) >= s.startAt && o.status !== "결제 실패" && o.paymentStatus !== "가상 결제 실패" && !String(o.status || "").includes("취소"))
-    .reduce((t, o) => t + Number(o.total || 0), 0);
+    .reduce((t, o) => t + orderMargin(o), 0);
   const ledger = entries.reduce((t, e) => t + Number(e.amount || 0), 0);
   const sumType = ty => entries.filter(e => e.type === ty).reduce((t, e) => t + Number(e.amount || 0), 0);
   cache = { s, entries, sales, cash: Number(s.startCash) + sales + ledger, by: { purchase: sumType("purchase"), interest: sumType("interest"), borrow: sumType("borrow"), repay: sumType("repay"), manual: sumType("manual"), loss: sumType("loss"), expense: sumType("expense") } };
