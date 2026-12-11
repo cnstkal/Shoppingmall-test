@@ -74,7 +74,7 @@ function showPopup(){
 
 function mountAdmin(){
   const nav=$(".admin-sidebar nav"), main=$("#adminContent");if(!nav||!main)return;
-  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["kujiLog","쿠지 당첨 기록"],["claims","취소·교환·반품"],["ranking","고객 랭킹"]];
+  const entries=[["customers","고객 관리"],["analytics","매출 분석"],["popular","인기 설정"],["kujiLog","쿠지 당첨 기록"],["claims","취소·교환·반품"],["ranking","고객 랭킹"]];
   entries.forEach(([key,label])=>{const a=document.createElement("a");a.href="#"+key;a.dataset.extraView=key;a.textContent=label;nav.appendChild(a)});
   const links=[...nav.querySelectorAll("a")], byKey=Object.fromEntries(links.map(a=>[a.dataset.view||a.dataset.extraView,a]));
   const groups=[
@@ -82,7 +82,7 @@ function mountAdmin(){
     {title:"상품 · 매입",keys:["products","procurement","auction"]},
     {title:"주문 · 고객",keys:["orders","customers","claims","ranking"]},
     {title:"콘텐츠 · 혜택",keys:["notices","coupons","reviews","kujiLog"]},
-    {title:"분석 · 시뮬레이션",keys:["analytics","ai-simulator"]}
+    {title:"분석 · 시뮬레이션",keys:["analytics","popular","ai-simulator"]}
   ];
   if(!byKey.auction){const a=document.createElement("a");a.href="#auction";a.dataset.view="auction";a.textContent="경매 관리";byKey.auction=a}
   nav.replaceChildren();
@@ -106,6 +106,12 @@ async function renderExtra(){
     const map={};orders.forEach(o=>{const phone=o.customer?.phone||"연락처 없음";if(!map[phone])map[phone]={name:o.customer?.name||"이름 없음",phone,count:0,total:0};map[phone].count++;map[phone].total+=Number(o.total||0)});
     const list=Object.values(map);panel.innerHTML='<div class="panel"><div class="panel-head"><h3>고객별 주문 요약</h3><button class="small-btn" id="extraCsv">CSV 내보내기</button></div><table class="admin-table"><thead><tr><th>이름</th><th>연락처</th><th>주문 횟수</th><th>누적 주문액</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.phone)+'</td><td>'+x.count+'회</td><td>'+won(x.total)+'</td></tr>').join("")+'</tbody></table><p class="form-note">주문 데이터 기준의 게스트 고객 요약이며 회원 계정은 아직 없어요.</p></div>';
     $("#extraCsv").onclick=()=>csv("object-customers.csv",["이름","연락처","주문 횟수","누적 주문액"],list.map(x=>[x.name,x.phone,x.count,x.total]));
+  }else if(extraView==="popular"){
+    const picks=(()=>{try{return JSON.parse(localStorage.getItem("object_popular_picks")||"{}")}catch(e){return {}}})();
+    const cats={};products.forEach(p=>{const c=p.category||"미분류";(cats[c]=cats[c]||{pairs:{}});(p.options||[]).forEach(o=>(o.values||[]).forEach(v=>{const k=o.name+"|"+v;cats[c].pairs[k]={opt:o.name,value:v}}))});
+    const isOn=(c,x)=>(picks[c]||[]).some(y=>y.opt===x.opt&&y.value===x.value);
+    const body=Object.keys(cats).sort().map(c=>{const list=Object.values(cats[c].pairs);return '<div style="padding:12px 0;border-bottom:1px solid #eee"><b>'+esc(c)+'</b>'+(list.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+list.map(x=>'<button type="button" class="small-btn'+(isOn(c,x)?' dark-button':'')+'" data-pop-cat="'+esc(c)+'" data-pop-opt="'+esc(x.opt)+'" data-pop-val="'+esc(x.value)+'">'+esc(x.opt)+': '+esc(x.value)+'</button>').join("")+'</div>':'<p class="form-note" style="margin:6px 0 0">이 카테고리에 옵션 값이 없어요.</p>')+'</div>'}).join("")||'<p>등록된 상품이 없어요.</p>';
+    panel.innerHTML='<div class="panel"><h3>카테고리별 인기 옵션</h3><p class="form-note">선택한 옵션 값(예: 캐릭터: 리락쿠마)이 들어간 상품은 시뮬레이션 손님 선택에서 더 자주 뽑혀요. 판매 여부는 여전히 랜덤이에요. 다시 누르면 해제돼요.</p>'+body+'</div>';
   }else if(extraView==="analytics"){
     const valid=orders.filter(o=>!["취소","환불 완료"].includes(o.status)),sales=valid.reduce((s,o)=>s+Number(o.total||0),0),qty={};valid.forEach(o=>(o.items||[]).forEach(i=>qty[i.name]=(qty[i.name]||0)+Number(i.qty||0)));
     panel.innerHTML='<div class="stat-grid"><div class="stat-card"><span>전체 주문</span><strong>'+orders.length+'건</strong></div><div class="stat-card"><span>유효 주문액</span><strong>'+won(sales)+'</strong></div><div class="stat-card"><span>평균 주문액</span><strong>'+won(valid.length?sales/valid.length:0)+'</strong></div><div class="stat-card"><span>취소 요청</span><strong>'+orders.filter(o=>o.cancelRequested).length+'건</strong></div></div><div class="panel"><h3>상품별 판매량</h3><table class="admin-table"><thead><tr><th>상품</th><th>판매량</th><th>현재 재고</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+Number(qty[p.name]||0)+'개</td><td>'+Number(p.stock||0)+'개</td></tr>').join("")+'</tbody></table></div>';
@@ -157,3 +163,10 @@ if(admin)mountAdmin();else{
   const lookup=$("#lookupResult");
   if(lookup)new MutationObserver(()=>{const order=lookup.querySelector(".lookup-result");if(!order||order.querySelector("[data-extra-cancel]"))return;const id=order.querySelector("b")?.textContent?.replace("주문 ","");if(!id)return;const b=document.createElement("button");b.className="light-button";b.dataset.extraCancel="1";b.textContent="취소 요청";order.appendChild(b);b.onclick=async()=>{const o=orders.find(x=>x.id===id);if(!o)return alert("주문 정보를 찾지 못했어요.");await updateDoc(doc(db,"shoppingmall_orders",id),{cancelRequested:true,cancelRequestedAt:Date.now()});b.disabled=true;b.textContent="취소 요청 완료"};}).observe(lookup,{childList:true,subtree:true});
 }
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pop-cat]");if(!b)return;
+ let picks={};try{picks=JSON.parse(localStorage.getItem("object_popular_picks")||"{}")}catch(err){}
+ const c=b.dataset.popCat,x={opt:b.dataset.popOpt,value:b.dataset.popVal};const list=picks[c]||[];
+ const i=list.findIndex(y=>y.opt===x.opt&&y.value===x.value);if(i>=0)list.splice(i,1);else list.push(x);picks[c]=list;
+ try{localStorage.setItem("object_popular_picks",JSON.stringify(picks))}catch(err){}
+ renderExtra();});

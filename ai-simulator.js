@@ -226,7 +226,7 @@ function rankProduct(c,p){
  if(state.fever&&state.fever.id===String(p.id)&&now()<state.fever.until)score+=6;
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  const cat=catOfProduct(p);score+=Math.min(4,affinityOf(c,cat)*0.4);if(p.genre)score+=Math.min(3,affinityOf(c,"g:"+p.genre)*0.5);if(c.lastCategory===cat)score+=0.5;
- if(score>0)score*=viralMult(p)*boostOf(p);
+ if(score>0)score*=viralMult(p)*boostOf(p)*pickBoostOf(p);
  if(flashFor(p))score*=2;
  return score;
 }
@@ -251,6 +251,10 @@ function reviewBoost(p){const rs=(state.reviewCache||[]).filter(r=>String(r.prod
 function repBoost(){return Math.max(-0.1,Math.min(0.1,Number(localStorage.getItem("shoppingmall_reputation")||0)*0.005));}
 const BOOST_KEY="object_exposure_boost";
 function boostOf(p){try{const b=JSON.parse(localStorage.getItem(BOOST_KEY)||"null");if(b&&String(b.id)===String(p.id)&&Date.now()<Number(b.until))return Number(b.mult)||2}catch(e){}return 1}
+const POP_PICK_KEY="object_popular_picks";
+function popPicks(){try{return JSON.parse(localStorage.getItem(POP_PICK_KEY)||"{}")}catch(e){return {}}}
+function pickedKey(p,k){const list=popPicks()[p.category||"미분류"]||[];const i=k.indexOf(":");if(i<0)return false;const opt=k.slice(0,i),value=k.slice(i+1);return list.some(x=>x.opt===opt&&x.value===value)}
+function pickBoostOf(p){const keys=Object.keys(p.variantStock||{});return keys.some(k=>pickedKey(p,k)&&Number(p.variantStock[k])>0)?1.6:1}
 function feverBoost(p){return state.fever&&state.fever.id===String(p.id)&&Date.now()<state.fever.until?0.15:0;}
 function trendBoost(c,p){let b=0;const ints=c.interests||[];if(state.niche&&String(state.niche.id)===String(p.id)&&ints.includes(p.category))b+=0.2;if(state.contagion&&now()<state.contagion.until&&p.category===state.contagion.cat&&ints.includes(p.category))b+=0.08;if(c.collector&&c.series&&p.genre===c.series)b+=0.1;return b;}
 function seasonBoost(p){const d=new Date(now()),m=d.getMonth()+1,day=d.getDate();if(m===11&&day>=20||m===12&&day<=2)return 0.1;if(m===12&&day>=15)return 0.08;if(m===3&&day<=15&&p.category==="문구")return 0.1;return 0;}
@@ -363,7 +367,7 @@ async function writeReview(c,p,question=false,decision={}){
 }
 // 옵션별 수요: 옵션마다 인기 차이가 있도록 고정 가중치(상품·옵션 조합마다 항상 같은 값)
 function optionDemand(p,k){let h=0;const t=String(p.id)+"|"+k;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return 0.6+(h%100)/100*0.9}
-function pickOption(p){const keys=Object.keys(p.variantStock||{}).filter(k=>Number(p.variantStock[k])>0);if(!keys.length)return "";const ws=keys.map(k=>optionDemand(p,k));let r=Math.random()*ws.reduce((a,b)=>a+b,0);for(let i=0;i<keys.length;i++){r-=ws[i];if(r<=0)return keys[i]}return keys[keys.length-1]}
+function pickOption(p){const keys=Object.keys(p.variantStock||{}).filter(k=>Number(p.variantStock[k])>0);if(!keys.length)return "";const ws=keys.map(k=>optionDemand(p,k)*(pickedKey(p,k)?2:1));let r=Math.random()*ws.reduce((a,b)=>a+b,0);for(let i=0;i<keys.length;i++){r-=ws[i];if(r<=0)return keys[i]}return keys[keys.length-1]}
 async function createOrder(c,p,decision){
  const vk=pickOption(p),vstock=vk?Number(p.variantStock[vk]):Infinity;
  const fl=flashFor(p),qty=Math.max(1,Math.min(3,Number(decision.quantity)||1,Number(p.stock)||1,vstock,fl?Number(fl.remaining):99));
