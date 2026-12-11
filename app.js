@@ -264,12 +264,15 @@ async function findSupplier(id){
  if($("#procurementMount"))$("#procurementMount").innerHTML=procurementPanel();
 }
 let buying=false;
+// 옵션별 매입 가능 수량: 매입처 전체 수량(availableQty)을 옵션별로 나눠 보관. 합계가 맞지 않으면(공급 이벤트로 바뀐 경우) 다시 균등 배분.
+function optKeysOf(p){return (p.options||[]).length===1?p.options[0].values.map(v=>p.options[0].name+":"+v).filter(k=>Object.prototype.hasOwnProperty.call(p.variantStock||{},k)):Object.keys(p.variantStock||{})}
+function optionAvailOf(r,keys){const total=Math.max(0,Number(r.availableQty||0)),base=r.optionAvail||{};const ok=keys.length>0&&keys.every(k=>base[k]!==undefined)&&keys.reduce((s,k)=>s+Math.max(0,Number(base[k])||0),0)===total;if(ok)return Object.fromEntries(keys.map(k=>[k,Math.max(0,Number(base[k])||0)]));const even=Math.floor(total/Math.max(1,keys.length)),rem=total-even*keys.length;return Object.fromEntries(keys.map((k,i)=>[k,even+(i<rem?1:0)]))}
 // 매입 창: 옵션·수량을 고르고 총액을 보여준 뒤 확정 (브라우저 팝업 대신 화면 안에 표시)
 function buyStock(id){
  const r=procurementRows.find(x=>x.id===id),p=r&&products.find(x=>String(x.id)===String(r.productId));if(!p||buying)return;
- const deal=activeDeal(r),min=Math.max(Number(r.minOrder||1),deal?deal.min:1),bonus=deal?.bonus||0,max=Math.max(0,Number(r.availableQty||0)-bonus),price=deal?deal.price:Number(r.currentCost||0);const bulkPct=!deal&&Math.random()<0.5?(3+Math.floor(Math.random()*6)):0;const unitFor=q=>(bulkPct&&q>=10)?Math.round(price*(100-bulkPct)/100):price;
+ const deal=activeDeal(r),min=Math.max(Number(r.minOrder||1),deal?deal.min:1),bonus=deal?.bonus||0,max=Math.max(0,(optKeysOf(p).length?Object.values(optionAvailOf(r,optKeysOf(p))).reduce((a,b)=>a+b,0):Number(r.availableQty||0))-bonus),price=deal?deal.price:Number(r.currentCost||0);const bulkPct=!deal&&Math.random()<0.5?(3+Math.floor(Math.random()*6)):0;const unitFor=q=>(bulkPct&&q>=10)?Math.round(price*(100-bulkPct)/100):price;
  if(max<min)return alert("지금 매입할 수 있는 수량이 부족해.");
- const opts=(p.options||[]).length===1?p.options[0].values.map(v=>p.options[0].name+":"+v).filter(k=>Object.prototype.hasOwnProperty.call(p.variantStock||{},k)):Object.keys(p.variantStock||{});
+ const opts=optKeysOf(p),cap=opts.length?optionAvailOf(r,opts):{};
  let d=$("#buyDialog");
  if(!d){d=document.createElement("dialog");d.id="buyDialog";d.style.cssText="width:min(92vw,380px);border:0;border-radius:16px;padding:20px;box-shadow:0 12px 50px #0004";document.body.append(d);}
  let qty=min,qtys=Object.fromEntries(opts.map(k=>[k,0]));const totalQ=()=>opts.length?Object.values(qtys).reduce((a,b)=>a+b,0):qty;
@@ -277,7 +280,7 @@ function buyStock(id){
  const draw=()=>{
   d.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><b style="font-size:16px">'+esc(p.name)+'</b><button type="button" data-bc style="border:0;background:none;font-size:20px;line-height:1">✕</button></div>'
    +'<p class="form-note" style="margin:8px 0 14px">'+(deal?'합의가 '+money(price)+(bonus?' · 덤 '+bonus+'개':''):'개당 '+money(price))+' · '+min+'~'+max+'개 매입 가능</p>'
-   +(opts.length?'<div style="display:grid;gap:6px;margin-bottom:14px">'+opts.map(k=>'<label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #ddd;border-radius:8px"><span style="flex:1">'+esc(k.replace(/^[^:]*:/,''))+'</span><small style="color:#777">재고 '+Number(p.variantStock[k]||0)+'</small><input type="number" inputmode="numeric" min="0" data-ov="'+esc(k)+'" value="'+qtys[k]+'" style="width:76px;text-align:center;margin:0"></label>').join("")+'</div>':'')
+   +(opts.length?'<div style="display:grid;gap:6px;margin-bottom:14px">'+opts.map(k=>'<label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #ddd;border-radius:8px"><span style="flex:1">'+esc(k.replace(/^[^:]*:/,''))+'</span><small style="color:#777">재고 '+Number(p.variantStock[k]||0)+' · 매입가능 '+cap[k]+'</small><input type="number" inputmode="numeric" min="0" max="'+cap[k]+'" data-ov="'+esc(k)+'" value="'+qtys[k]+'" style="width:76px;text-align:center;margin:0"></label>').join("")+'</div>':'')
    +(opts.length?'':'<div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px"><button type="button" data-qm class="small-btn" style="width:46px;height:46px;font-size:22px">−</button><input id="buyQty" type="number" inputmode="numeric" value="'+qty+'" style="width:110px;text-align:center;font-size:20px;font-weight:800;margin:0"><button type="button" data-qp class="small-btn" style="width:46px;height:46px;font-size:22px">＋</button></div>')
    +'<div style="display:flex;justify-content:space-between;font-weight:800;font-size:17px;margin-bottom:16px"><span>총 금액</span><span id="buyTotal">'+money(unitFor(totalQ())*totalQ())+'</span></div>'
    +'<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px"><button type="button" class="small-btn" data-bc>취소</button><button type="button" class="dark-button" data-bok>'+totalQ()+'개 매입 확정</button></div>';
@@ -287,10 +290,10 @@ function buyStock(id){
   if(e.target.closest("[data-qm]")){qty=clamp(qty-1);return draw();}
   if(e.target.closest("[data-qp]")){qty=clamp(qty+1);return draw();}
   if(e.target.closest("[data-bok]")){
-   if(opts.length){const lines=opts.filter(k=>qtys[k]>0).map(k=>({key:k,qty:qtys[k]}));const v=lines.reduce((a,l)=>a+l.qty,0);if(!v||v<min||v>max)return alert(min+"~"+max+"개 사이로 옵션 수량을 입력해 줘.");return doBuyMulti(r,p,lines,price,bonus,d,unitFor(v));}
+   if(opts.length){const lines=opts.filter(k=>qtys[k]>0).map(k=>({key:k,qty:qtys[k]}));const v=lines.reduce((a,l)=>a+l.qty,0);if(!v||v<min||v>max)return alert(min+"~"+max+"개 사이로 옵션 수량을 입력해 줘.");if(lines.some((l,i)=>l.qty+(i===0?bonus:0)>(cap[l.key]||0)))return alert("옵션별 매입 가능 수량을 넘었어. 옵션마다 표시된 매입가능 수만큼만 담아 줘.");return doBuyMulti(r,p,lines,price,bonus,d,unitFor(v));}
    const v=Number($("#buyQty")?.value);if(!Number.isInteger(v)||v<min||v>max)return alert(min+"~"+max+"개 사이 숫자로 입력해 줘.");return doBuy(r,p,v,"",unitFor(v),bonus,d);}
  };
- d.onchange=e=>{if(e.target.dataset.ov){qtys[e.target.dataset.ov]=Math.max(0,Math.round(Number(e.target.value)||0));draw();}};
+ d.onchange=e=>{if(e.target.dataset.ov){const k=e.target.dataset.ov;qtys[k]=Math.min(cap[k]||0,Math.max(0,Math.round(Number(e.target.value)||0)));draw();}};
  d.oninput=e=>{if(opts.length&&e.target.dataset.ov&&$("#buyTotal")){const t=totalQ();$("#buyTotal").textContent=money(unitFor(t)*t)}if(e.target.id==="buyQty"){const v=Number(e.target.value);if(Number.isFinite(v)&&$("#buyTotal"))$("#buyTotal").textContent=money(unitFor(Math.max(0,Math.round(v)))*Math.max(0,Math.round(v)));}};
  draw();if(!d.open)d.showModal();
 }
@@ -298,13 +301,14 @@ async function doBuyMulti(r,p,lines,price,bonus,d,unit){
  buying=true;
  try{
   const max=Number(r.availableQty||0),have=Math.max(0,Number(p.stock)||0),qty=lines.reduce((a,l)=>a+l.qty,0),add=qty+bonus,old=Number(p.cost)||price;
+  const cap=optionAvailOf(r,optKeysOf(p)),nextCap={...cap};lines.forEach((l,i)=>{nextCap[l.key]=Math.max(0,(cap[l.key]||0)-l.qty-(i===0?bonus:0))});
   let bad=0;for(let i=0;i<qty;i++)if(Math.random()<0.03)bad++;
   const good=add-bad,vs={...(p.variantStock||{})};let badLeft=bad;
   lines.forEach((l,i)=>{const b=Math.min(badLeft,l.qty);badLeft-=b;vs[l.key]=Number(vs[l.key]||0)+l.qty-b+(i===0?bonus:0)});
   const changes={stock:have+good,cost:Math.round((old*have+price*qty)/Math.max(1,have+add)),variantStock:vs};
   await updateDoc(doc(db,COL.products,String(p.id)),changes);
   const entry={at:Date.now(),event:"매입 "+qty+"개 (옵션별)"+(bonus?" (+덤 "+bonus+")":"")+" · "+money(unit*qty),currentCost:price};
-  const prevNego=r.nego||{};const patch={nego:{...prevNego,deal:null,rel:Math.min(100,Number(prevNego.rel||0)+5),deals:Number(prevNego.deals||0)+1},availableQty:Math.max(0,max-qty-bonus),lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
+  const prevNego=r.nego||{};const patch={nego:{...prevNego,deal:null,rel:Math.min(100,Number(prevNego.rel||0)+5),deals:Number(prevNego.deals||0)+1},availableQty:Object.values(nextCap).reduce((a,b)=>a+b,0),optionAvail:nextCap,lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
   await updateDoc(doc(db,PROC_COL,r.id),patch);Object.assign(r,patch);
   d.close();
   window.cashRecord?.({type:"purchase",amount:-price*qty,note:p.name+" "+qty+"개 (옵션별)"+(bonus?" (+덤 "+bonus+")":"")});
