@@ -33,7 +33,8 @@ function fillProduct(text){
     const pairs = d["옵션"].split(",").map(s => s.trim()).filter(Boolean).map(s => { const m = s.match(/^(.+?)\s*(\d+)$/); return m ? { name: m[1].trim(), qty: Number(m[2]) } : { name: s, qty: 0 }; });
     if (pairs.length) {
       set("pOptions", "옵션:" + pairs.map(p => p.name).join(","));
-      set("pVariantStock", "옵션:" + pairs.map(p => p.name + "=" + p.qty).join(","));
+      set("pVariantStock", "옵션:" + pairs.filter(p => p.qty > 0).map(p => p.name + "=" + p.qty).join(","));
+      window.pmOptLoad?.(); // 옵션 편집 화면을 붙여넣은 내용으로 다시 채움 (숫자 없는 옵션도 포함)
       if (!d["수량"]) set("pStock", pairs.reduce((a, p) => a + p.qty, 0));
     }
   }
