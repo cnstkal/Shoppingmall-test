@@ -252,7 +252,7 @@ async function findSupplier(id){
  const patch={findCooldownUntil:Date.now()+3*60000};
  if(ok){
   const supplier=SUPPLIERS[Math.floor(Math.random()*SUPPLIERS.length)];
-  const cost=Math.round(Number(r.baseCost||r.currentCost||1000)*(1.2+Math.random()*0.4));
+  const cost=Math.round(Number(r.baseCost||r.currentCost||1000)*(0.7+Math.random()*0.9));
   Object.assign(patch,{status:"limited",supplier,currentCost:cost,availableQty:Math.floor(5+Math.random()*15),minOrder:1,lastEvent:"신규 매입처 발견 · "+supplier,history:[{at:Date.now(),event:"신규 매입처 발견 · "+supplier,currentCost:cost,status:"limited"},...(r.history||[])].slice(0,20)});
   toast("매입처를 찾았어: "+supplier);
  }else{
