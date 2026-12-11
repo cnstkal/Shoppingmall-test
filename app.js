@@ -692,8 +692,24 @@ function aiOrderRowsHtml(rows){
  }).join("");
 }
 let aiOrderLogUnsub=null;
+function boostState(){try{const b=JSON.parse(localStorage.getItem('object_exposure_boost')||'null');return b&&Date.now()<Number(b.until)?b:null}catch(e){return null}}
+function boostPanelHtml(){
+ const b=boostState();
+ const opts=[...products].sort((a,c)=>String(a.name).localeCompare(String(c.name),'ko')).map(p=>'<option value="'+esc(String(p.id))+'">'+esc(p.name)+'</option>').join('');
+const status=b?'<span style="color:#16834a">'+esc(b.name)+' · x'+b.mult+' · '+new Date(b.until).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'까지</span> <button type="button" data-boost-clear style="margin-left:6px">끄기</button>':'<span style="color:#999">적용 중인 노출 부스트 없음</span>';
+return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:13px"><b>노출 부스트 (일시적)</b><select id="boostProduct" style="margin:0;max-width:200px">'+opts+'</select><select id="boostHours" style="margin:0"><option value="1">1시간</option><option value="3">3시간</option><option value="6">6시간</option><option value="12" selected>12시간</option><option value="24">24시간</option></select><select id="boostMult" style="margin:0"><option value="2" selected>x2</option><option value="3">x3</option></select><button type="button" data-boost-set>적용</button><div style="width:100%">'+status+'</div><small style="width:100%;color:#888">고객이 고를 확률만 올라가고, 판매 여부는 여전히 랜덤이에요.</small></div>';
+}
+document.addEventListener("click",e=>{
+ const set=e.target.closest("[data-boost-set]"),clr=e.target.closest("[data-boost-clear]");
+ if(set){const sel=$("#boostProduct"),p=products.find(x=>String(x.id)===sel?.value);if(!p){toast("상품을 골라 주세요");return}
+ const hours=Number($("#boostHours").value)||12,mult=Number($("#boostMult").value)||2;
+ try{localStorage.setItem('object_exposure_boost',JSON.stringify({id:String(p.id),name:p.name,mult,until:Date.now()+hours*3600000}))}catch(err){}
+ toast(p.name+' 노출 부스트 적용');aiActivityLogRefresh()}
+ if(clr){try{localStorage.removeItem('object_exposure_boost')}catch(err){}toast('노출 부스트 해제');aiActivityLogRefresh()}
+});
+function aiActivityLogRefresh(){const el=$("#boostPanelMount");if(el)el.innerHTML=boostPanelHtml()}
 function aiActivityLogHtml(){
- return '<section class="panel" style="margin-bottom:14px"><b style="font-size:14px">AI 고객 활동 기록</b><div id="aiActivityLog" style="max-height:300px;overflow-y:auto;margin-top:8px"></div></section>';
+ return '<section class="panel" style="margin-bottom:14px"><b style="font-size:14px">AI 고객 활동 기록</b><div id="boostPanelMount" style="margin-top:8px">'+boostPanelHtml()+'</div><div id="aiActivityLog" style="max-height:300px;overflow-y:auto;margin-top:8px"></div></section>';
 }
 function startAiOrderLogListener(){
  if(aiOrderLogUnsub)return;

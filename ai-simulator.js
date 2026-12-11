@@ -226,7 +226,7 @@ function rankProduct(c,p){
  if(state.fever&&state.fever.id===String(p.id)&&now()<state.fever.until)score+=6;
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  const cat=catOfProduct(p);score+=Math.min(4,affinityOf(c,cat)*0.4);if(p.genre)score+=Math.min(3,affinityOf(c,"g:"+p.genre)*0.5);if(c.lastCategory===cat)score+=0.5;
- if(score>0)score*=viralMult(p);
+ if(score>0)score*=viralMult(p)*boostOf(p);
  if(flashFor(p))score*=2;
  return score;
 }
@@ -249,6 +249,8 @@ const TOTAL_SIT=SITUATIONS.reduce((s,x)=>s+x.w,0);
 function pickSituation(){let r=Math.random()*TOTAL_SIT;for(const x of SITUATIONS){if((r-=x.w)<=0)return x}return SITUATIONS[0]}
 function reviewBoost(p){const rs=(state.reviewCache||[]).filter(r=>String(r.productId)===String(p.id)&&r.type==="review");if(!rs.length)return 0;const avg=rs.reduce((s,r)=>s+Number(r.rating||0),0)/rs.length,detail=rs.filter(r=>String(r.text||"").length>=40).length;return Math.max(-0.15,Math.min(0.15,(avg-3)*0.05+Math.min(detail,3)*0.03));}
 function repBoost(){return Math.max(-0.1,Math.min(0.1,Number(localStorage.getItem("shoppingmall_reputation")||0)*0.005));}
+const BOOST_KEY="object_exposure_boost";
+function boostOf(p){try{const b=JSON.parse(localStorage.getItem(BOOST_KEY)||"null");if(b&&String(b.id)===String(p.id)&&Date.now()<Number(b.until))return Number(b.mult)||2}catch(e){}return 1}
 function feverBoost(p){return state.fever&&state.fever.id===String(p.id)&&Date.now()<state.fever.until?0.15:0;}
 function trendBoost(c,p){let b=0;const ints=c.interests||[];if(state.niche&&String(state.niche.id)===String(p.id)&&ints.includes(p.category))b+=0.2;if(state.contagion&&now()<state.contagion.until&&p.category===state.contagion.cat&&ints.includes(p.category))b+=0.08;if(c.collector&&c.series&&p.genre===c.series)b+=0.1;return b;}
 function seasonBoost(p){const d=new Date(now()),m=d.getMonth()+1,day=d.getDate();if(m===11&&day>=20||m===12&&day<=2)return 0.1;if(m===12&&day>=15)return 0.08;if(m===3&&day<=15&&p.category==="문구")return 0.1;return 0;}
