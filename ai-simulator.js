@@ -594,7 +594,7 @@ async function postSupportInquiry(){
  ].join("\n");
  let out;
  try{out=await callGemini(prompt,{temperature:0.4,maxOutputTokens:80});}
- catch(e){log("문의 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
+ catch(e){const m=String(e.message||"");log("문의 생성 실패 · "+(/high demand|overload|503|UNAVAILABLE/i.test(m)?"AI 서버가 잠깐 바빠요. 다음 손님 때 다시 시도할게요.":m||"AI 응답 오류"));return;}
  const inquiryText=String(out.text||"").trim().slice(0,300);
  if(!inquiryText)return;
  await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:cat,title:String(out.title||cat).slice(0,30),name:c.name,text:inquiryText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:now(),status:"미답변",simulated:true,aiCustomerId:c.id});
