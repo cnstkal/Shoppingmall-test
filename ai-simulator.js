@@ -174,8 +174,8 @@ async function loadData(){
  }
  state.stats.sales=aiOrders.filter(o=>o.status!=="결제 실패"&&o.paymentStatus!=="가상 결제 실패").reduce((sum,o)=>sum+Number(o.total||0),0);
  state.logs=activities.slice(-35).reverse().map(a=>({at:Number(a.createdAt)||Date.now(),message:activityMessage(a)}));
- $("#aiLog").innerHTML="";
- for(const entry of state.logs){const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+entry.message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";$("#aiLog").append(el);}
+ const logEl=$("#aiLog");if(!logEl)return;logEl.innerHTML="";
+ for(const entry of state.logs){const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+entry.message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";logEl.append(el);}
  const today=localDayKey(Date.now());
  const saved=clockSnap.exists()?clockSnap.data():null;
  if(saved?.dayKey===today){state.dayKey=today;state.dailyCount=Number(saved.dailyCount)||0;state.nextVisitAt=Number(saved.nextVisitAt)||0;}
@@ -659,7 +659,7 @@ async function startSimulation(resume){
   render();
   state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));
   clearInterval(state.weatherTimer);state.weatherTimer=setInterval(refreshWeather,3*60*60*1000);
- }catch(e){log("초기화 실패: "+e.message);if(localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"&&savedKeys().length)state.timer=setTimeout(()=>startSimulation(resume),30000);}
+ }catch(e){state.running=false;const quota=/quota|resource-exhausted/i.test(String(e.message||e.code||""));log(quota?"오늘 Firestore 한도 초과. 자동 재시도 안 함.":"초기화 실패: "+e.message);if(!quota&&localStorage.getItem("shoppingmall_ai_simulator_enabled")==="1"&&savedKeys().length&&!state.retryScheduled){state.retryScheduled=true;setTimeout(()=>{state.retryScheduled=false;startSimulation(resume)},60000);}}
  finally{$("#aiStart").disabled=false;render();}
 }
 $("#aiStart").onclick=async()=>{
