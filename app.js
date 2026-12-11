@@ -673,7 +673,7 @@ function offerPanelHtml(offers){
 }
 document.addEventListener("click",e=>{const rt=e.target.closest("[data-rtab]");if(rt){reviewTab=rt.dataset.rtab;adminRender();}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-offer]");if(!b)return;const act=b.dataset.act;
- try{await updateDoc(doc(db,COL.reviews,String(b.dataset.offer)),{status:act,decidedAt:Date.now()});toast("제안을 "+act+"로 처리했어요.")}catch(err){console.error(err);toast("처리에 실패했어요.")}});
+ try{await updateDoc(doc(db,COL.reviews,String(b.dataset.offer)),{status:act,decidedAt:Date.now()});reviews=reviews.map(r=>String(r.id)===String(b.dataset.offer)?{...r,status:act}:r);adminRender();toast("제안을 "+act+"로 처리했어요.")}catch(err){console.error(err);toast("처리에 실패했어요.")}});
 function isAiOrder(o){
  return o.aiCustomer===true||!!o.aiCustomerId||
   (o.simulated===true&&!!(o.customer?.phone||o.customer?.name))||
