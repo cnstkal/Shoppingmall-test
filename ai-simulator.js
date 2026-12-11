@@ -339,10 +339,21 @@ async function saveProfile(c,patch){
  const stored=state.customers.find(x=>String(x.id)===String(c.id));if(stored)Object.assign(stored,patch);
  if(c.id){const safePatch=Object.fromEntries(Object.entries(patch).filter(([,value])=>value!==undefined));if(Object.keys(safePatch).length)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),safePatch);}
 }
+// 상품 요청 문의: 장르·아이템을 지정해 "이런 거 있었으면" 하는 문의 (추가되면 구매 가능성이 올라가도록 장르 선호도 반영)
+const REQ_GENRES=["러브라이브","귀멸의 칼날","주술회전","체인소맨","스파이패밀리","원신","블루 아카이브","명탐정 코난","짱구","산리오","포켓몬","우마무스메","진격의 거인","원피스","나루토","도라에몽","바이올렛 에버가든","소드 아트 온라인","일본 레트로","고양이 테마","우주·천체","바다 생물","중세 판타지","K-POP 아이돌","게임 일러스트","빈티지 패션","미니멀 디자인"];
+const REQ_ITEMS=["아크릴 스탠드","키링","인형","피규어","머그컵","파우치","스티커","포스터","타월","뱃지","쿠션","텀블러","노트","탁상 달력","에코백","휴대폰 케이스","오르골","퍼즐","마스킹 테이프","클리어 파일"];
+const REQ_TEMPLATES=["{g} 쪽 {i} 나오면 바로 살게요","혹시 {g} {i} 만들어 주실 계획 있나요?","{g} 팬인데 {i} 같은 거 없을까요?","{i} 굿즈 있었으면 좋겠어요 ({g})","요즘 {g} 이야기 많던데 {i} 입고되면 알려주세요","{g} {i} 나오면 세트로 여러 개 살 것 같아요","그냥 {g} 테마 {i} 한번 만들어 봐요 제발ㅠ","{i}가 {g} 캐릭터로 나오면 얼마일까요?","{g} 굿즈 더 있나요? 특히 {i} 찾는 중이에요","{g} {i} 다음 입고 언제쯤 되나요?"];
+function makeRequest(){
+  const pool=[...new Set([...REQ_GENRES,...state.products.map(p=>p.genre).filter(Boolean)])];
+  const g=pick(pool),i=pick(REQ_ITEMS);
+  return {genre:g,item:i,text:pick(REQ_TEMPLATES).replace("{g}",g).replace("{i}",i)};
+}
 async function writeReview(c,p,question=false,decision={}){
  state.reviewCache=[...(state.reviewCache||[]),{productId:String(p.id),type:question?"question":"review",rating:question?0:Number(decision.rating||5),text:String(decision.message||"")}];
- const text=String(decision.message||"").slice(0,500)||speechMsg(c,question?"q":"r");
- await addDoc(collection(db,"shoppingmall_reviews"),{title:question?"상품 문의":"구매 후기",option:"",images:[],productId:String(p.id),productName:p.name,type:question?"question":"review",category:question?"상품":"후기",name:c.name,text,rating:question?0:Number(decision.rating||5),image:"",createdAt:now(),status:"미답변",simulated:true,aiCustomerId:c.id});
+ let req=null;if(question&&!decision.message&&chance(0.35))req=makeRequest();
+ if(req){c.affinity={...(c.affinity||{}),["g:"+req.genre]:Number((c.affinity||{})["g:"+req.genre]||0)+3};await saveProfile(c,{affinity:c.affinity});}
+ const text=req?req.text:String(decision.message||"").slice(0,500)||speechMsg(c,question?"q":"r");
+ await addDoc(collection(db,"shoppingmall_reviews"),{title:question?"상품 문의":"구매 후기",option:"",images:[],productId:String(p.id),productName:p.name,type:question?"question":"review",category:req?"상품 요청":(question?"상품":"후기"),requestGenre:req?.genre||"",requestItem:req?.item||"",name:c.name,text,rating:question?0:Number(decision.rating||5),image:"",createdAt:now(),status:"미답변",simulated:true,aiCustomerId:c.id});
  if(question)state.stats.questions++;else state.stats.reviews++;
  await recordActivity(c,question?"question":"review",{productId:String(p.id),text});
  log((question?"❓ ":"⭐ ")+c.name+" "+(question?"문의":"후기")+" · "+p.name);
