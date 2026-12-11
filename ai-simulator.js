@@ -361,17 +361,21 @@ async function writeReview(c,p,question=false,decision={}){
  await recordActivity(c,question?"question":"review",{productId:String(p.id),text});
  log((question?"❓ ":"⭐ ")+c.name+" "+(question?"문의":"후기")+" · "+p.name);
 }
+// 옵션별 수요: 옵션마다 인기 차이가 있도록 고정 가중치(상품·옵션 조합마다 항상 같은 값)
+function optionDemand(p,k){let h=0;const t=String(p.id)+"|"+k;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return 0.6+(h%100)/100*0.9}
+function pickOption(p){const keys=Object.keys(p.variantStock||{}).filter(k=>Number(p.variantStock[k])>0);if(!keys.length)return "";const ws=keys.map(k=>optionDemand(p,k));let r=Math.random()*ws.reduce((a,b)=>a+b,0);for(let i=0;i<keys.length;i++){r-=ws[i];if(r<=0)return keys[i]}return keys[keys.length-1]}
 async function createOrder(c,p,decision){
- const fl=flashFor(p),qty=Math.max(1,Math.min(3,Number(decision.quantity)||1,Number(p.stock)||1,fl?Number(fl.remaining):99));
+ const vk=pickOption(p),vstock=vk?Number(p.variantStock[vk]):Infinity;
+ const fl=flashFor(p),qty=Math.max(1,Math.min(3,Number(decision.quantity)||1,Number(p.stock)||1,vstock,fl?Number(fl.remaining):99));
  const today=new Date(now()).toISOString().slice(0,10),generalCoupons=state.coupons.filter(x=>!x.memberUid&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),subtotal=(fl?Number(fl.price):price(p))*qty,mine=state.coupons.find(x=>String(x.memberUid)===String(c.id)&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),coupon=mine||(generalCoupons.length&&chance(.18)?pick(generalCoupons):null);
  let discount=0;
  if(coupon){const val=Number(coupon.value||coupon.amount||0);discount=coupon.kind==="percent"?Math.floor(subtotal*val/100):Math.min(subtotal,val);if(coupon.minimumOrder&&subtotal<Number(coupon.minimumOrder))discount=0;if(coupon.maxDiscount)discount=Math.min(discount,Number(coupon.maxDiscount));}
  const shipping=subtotal-discount>=30000?0:3000,total=subtotal-discount+shipping;
  const failed=decision.action==="payment_failed"||chance(.025);
  const cancelRequested=!failed&&chance(.035);
- const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:fl?Number(fl.price):price(p),qty,optionText:"기본",variantKey:"",image:p.image||"",kind:"goods"}],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*TIER_BENEFIT[tierOf(c)].point),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":cancelRequested?"결제 완료":"배송 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date(now()).toLocaleString("ko-KR"),createdAt:now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,customerTier:tierOf(c),cancelRequested};
+ const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:fl?Number(fl.price):price(p),qty,optionText:vk||"기본",variantKey:vk,image:p.image||"",kind:"goods"}],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*TIER_BENEFIT[tierOf(c)].point),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":cancelRequested?"결제 완료":"배송 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date(now()).toLocaleString("ko-KR"),createdAt:now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,customerTier:tierOf(c),cancelRequested};
  const ref=await addDoc(collection(db,"shoppingmall_orders"),order);
- if(!failed){state.contagion={cat:p.category,until:now()+3*3600000};await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;
+ if(!failed){state.contagion={cat:p.category,until:now()+3*3600000};await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty,...(vk?{variantStock:{...p.variantStock,[vk]:Math.max(0,Number(p.variantStock[vk])-qty)}}:{})});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;
  const tierBefore=tierOf(c),earned=Math.floor(total*TIER_BENEFIT[tierBefore].point),prev=monthSpentOf(c);
  c.monthKey=monthKey(now());c.monthSpent=prev+total;c.points=(c.points||0)+earned;
  if(mine){await updateDoc(doc(db,"shoppingmall_coupons",mine.id),{active:false,usedAt:now()});mine.active=false;}
