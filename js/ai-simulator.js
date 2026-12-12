@@ -3,7 +3,7 @@ import {review as genReview,question as genQuestion} from "./textgen.js";
 import {bumpWish} from "./wishcount.js";
 import {rivalSync,rivalMult} from "./rival.js";
 import {seasonSync,seasonMult} from "./season.js";
-import {xMult} from "./xlib.js";
+import {xMult,xHot} from "./xlib.js";
 import {popupMult} from "./ops.js";
 import {evMult} from "./events.js";
 import {adMult} from "./biz.js";
@@ -706,6 +706,7 @@ async function tickBody(){
  try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));}
  try{await fulfillRestocks();}catch(e){console.warn("재입고 구매 처리 실패",e);}
  try{if(state.viral&&viralActive()){const vm=viralMult({id:state.viral.productId});if(vm>1.5&&chance(Math.min(0.8,(vm-1)/8)))await visit();}}catch(e){console.warn("바이럴 방문 실패",e);}
+ try{const hm=xHot();if(hm>1.2&&chance(Math.min(0.85,(hm-1)/3)))await visit();}catch(e){console.warn("홍보 방문 실패",e);} // 홍보 효과: 그 상품 쪽으로 손님 추가 유입
  try{await maybeStartViral();}catch(e){console.warn("바이럴 시작 실패",e);}
  try{if(state.flash&&!state.flash.closed&&Number(state.flash.endsAt)<=Date.now())await endFlash();}catch(e){console.warn("특가 종료 실패",e);}
  try{await maybeStartSupplierOffer();}catch(e){console.warn("특가 시작 실패",e);}
