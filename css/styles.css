@@ -940,3 +940,6 @@ html,body{min-height:100%;overscroll-behavior-y:auto}
 
 /* 그룹 버튼에는 빨간 점 하나만 */
 .admin-nav-group>summary .admin-dot ~ .admin-dot{display:none}
+
+/* 전 화면 공통: 프리텐다드 + 자간 -20(-0.02em) 고정 */
+*,*::before,*::after{font-family:'Pretendard Variable',Pretendard,-apple-system,'Noto Sans KR',sans-serif!important;letter-spacing:-.02em!important}
