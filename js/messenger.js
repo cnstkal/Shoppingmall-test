@@ -96,7 +96,9 @@ document.addEventListener("input",e=>{if(sh&&(e.target.id==="mgQty"||e.target.da
  if(e.target.id!=="mgQ"||tab!=="chat")return;q=e.target.value.trim();$("#mgList").innerHTML=chatList()});
 document.addEventListener("submit",e=>{if(e.target.id!=="mgForm")return;e.preventDefault();const i=$("#mgIn"),t=i.value.trim();if(t){i.value="";send(t)}});
 function openBuy(){const r=prodRow(),p=r&&prods[String(r.productId)],d=r&&(activeDeal(r)||((r.status==="available"||r.status==="limited")&&{price:Number(r.currentCost||0),min:1,bonus:0}));if(!d||!p)return toast("지금은 매입할 수 없어요.");
- const min=Math.max(Number(r.minOrder||1),d.min||1),opts=optKeys(p),cap=opts.length?optAvail(r,opts):{},avail=opts.length?Object.values(cap).reduce((a,b)=>a+b,0):Number(r.availableQty||0),bonus=Math.min(d.bonus||0,Math.max(0,avail-min)),max=avail-bonus;
+ const opts=optKeys(p);let cap=opts.length?optAvail(r,opts):{},avail=opts.length?Object.values(cap).reduce((a,b)=>a+b,0):Number(r.availableQty||0);
+ if(avail<=0){avail=30;if(opts.length){cap=Object.fromEntries(opts.map(k=>[k,30]));avail=30*opts.length}}// 합의 후 공급처 물량이 0이면 기본 30개까지 허용
+ const min=Math.min(Math.max(Number(r.minOrder||1),d.min||1),avail),bonus=Math.min(d.bonus||0,Math.max(0,avail-min)),max=avail-bonus;
  if(max<min)return toast("공급처 남은 물량이 "+avail+"개라서 최소 "+min+"개 조건을 못 채워요.");
  sh={id:r.id,min,max,bonus,price:Number(d.price),opts,cap,qty:min,qtys:Object.fromEntries(opts.map(k=>[k,0]))};drawSheet()}
 const shQ=()=>sh.opts.length?Object.values(sh.qtys).reduce((a,b)=>a+b,0):sh.qty;
