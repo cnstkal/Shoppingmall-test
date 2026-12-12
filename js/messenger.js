@@ -25,7 +25,7 @@ const bubbles=log=>log.map(m=>m.who==="sys"?'<p class="wc-sys">'+esc(m.text)+'</
 const searchBox='<div class="wc-search"><label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="mgQ" placeholder="검색"></label></div>';
 function lastLine(x){const w=[...x.rs].sort((a,b)=>Number(b.nego?.v||0)-Number(a.nego?.v||0)).find(r=>negoOf(r).log.some(m=>m.who!=="sys"));
  if(x.rs.some(r=>negoOf(r).pending)){const r=x.rs.find(r=>negoOf(r).pending);return negoOf(r).log.filter(m=>m.who==="seller").at(-1)?.text||"["+r.productName+"] 제안이 도착했어요"}
- const l=x.rs.find(lowNew);if(l)return "⚠ "+l.productName+" 재고 "+stk(l)+"개 남음";
+ const l=x.rs.find(lowNew);if(l)return ""+l.productName+" 재고 "+stk(l)+"개 남음";
  return w?"["+w.productName+"] "+negoOf(w).log.filter(m=>m.who!=="sys").at(-1).text:x.rs.length+"개 상품 거래 가능";}
 function chatList(){
  const list=sups().filter(x=>!q||(x.n+x.rs.map(r=>r.productName).join(" ")).toLowerCase().includes(q.toLowerCase()));
@@ -58,14 +58,11 @@ function renderRoom(){
  }
  const n=negoOf(r),cost=Number(r.currentCost||0),deal=n.deal,offer=n.pending?.type==="offer",
   base=tmpLog||(n.log.length?n.log:[{who:"seller",text:sceneOf(r)[2]}]),
-  log=stk(r)<=LOW&&stk(r)!==Infinity&&!tmpLog?[{who:"seller",text:"⚠ "+r.productName+" 재고가 "+(stk(r)?stk(r)+"개 남았어요.":"다 떨어졌어요.")+" 지금 주문하시겠어요?"},...base]:base,
+  log=stk(r)<=LOW&&stk(r)!==Infinity&&!tmpLog?[{who:"seller",text:""+r.productName+" 재고가 "+(stk(r)?stk(r)+"개 남았어요.":"다 떨어졌어요.")+" 지금 주문하시겠어요?"},...base]:base,
   ok=(r.status==="available"||r.status==="limited")&&Number(r.availableQty)>=Number(r.minOrder||1),
   chips=n.pending?(offer?[["수락","수락"],["거절","거절"]]:[["좋아요","좋아요 · 수락"],["싫어요","싫어요 · 거절"]]):[["5%","5% 인하"],["10%","10% 인하"],["15%","15% 인하"],[Math.round(cost)+"원","현재가로"],["재고 더 주세요","덤 요청"],["독점 거래 원해요","독점"]];
  const keep=el.querySelector("#mgIn")?.value||"";
- el.innerHTML='<header class="wc-h">'+back+'<b>'+esc(curS)+(stkTxt(r)?' · '+stkTxt(r):'')+'</b></header>'
-  +'<div class="wc-info"><button type="button" class="wc-swap" data-pick="">'+esc(r.productName)+' ▾</button><span>'+money(cost)+'</span><span class="wc-bar"><i style="width:'+n.rel+'%"></i></span><span>기회 '+"●".repeat(n.left)+"○".repeat(Math.max(0,NEGO_TRIES-n.left))+'</span></div>'
-  +'<div class="wc-log" id="mgLog">'+bubbles(log)+(typing?'<div class="wc-m">'+av(curS)+'<span class="wc-dots"><span></span><span></span><span></span></span></div>':"")+(n.pending&&!typing?'<p class="wc-sys">'+(offer?'오퍼예요 · 수락 또는 거절만 할 수 있어요':'제안 대기 중 · 답변을 선택해 주세요')+'</p>':"")+'</div>'
-  +(deal?'<div class="wc-deal"><span>합의가 <b>'+money(deal.price)+'</b>'+(deal.bonus?' · 덤 '+deal.bonus+'개':"")+(deal.min>1?' · '+deal.min+'개 이상':"")+'</span><button type="button" data-order>주문하기</button></div>':(!n.pending&&ok?'<div class="wc-deal wc-plain"><span>현재가 <b>'+money(cost)+'</b></span><button type="button" data-order>바로 매입</button></div>':""))
+ el.innerHTML='<header class="wc-h">'+back+'<b>'+esc(curS)+(stkTxt(r)?' · '+stkTxt(r):'')+'</b></header>' +'<div class="wc-info"><button type="button" class="wc-swap" data-pick="">'+esc(r.productName)+' ▾</button><span>'+money(cost)+'</span><span class="wc-bar"><i style="width:'+n.rel+'%"></i></span><span>기회 '+"●".repeat(n.left)+"○".repeat(Math.max(0,NEGO_TRIES-n.left))+'</span></div>' +'<div class="wc-log" id="mgLog">'+bubbles(log)+(typing?'<div class="wc-m">'+av(curS)+'<span class="wc-dots"><span></span><span></span><span></span></span></div>':"")+(n.pending&&!typing?'<p class="wc-sys">'+(offer?'오퍼예요 · 수락 또는 거절만 할 수 있어요':'제안 대기 중 · 답변을 선택해 주세요')+'</p>':"")+'</div>' +(deal?'<div class="wc-deal"><span>합의가 <b>'+money(deal.price)+'</b>'+(deal.bonus?' · 덤 '+deal.bonus+'개':"")+(deal.min>1?' · '+deal.min+'개 이상':"")+'</span><button type="button" data-order>주문하기</button></div>':(!n.pending&&ok?'<div class="wc-deal wc-plain"><span>현재가 <b>'+money(cost)+'</b></span><button type="button" data-order>바로 매입</button></div>':""))
   +(n.cool&&!n.pending?'<p class="wc-rest">협상 재개 '+new Date(n.resetAt).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'</p>':'<div class="wc-chips'+(n.pending?' two':'')+'">'+chips.map(c=>'<button type="button" data-send="'+esc(c[0])+'">'+esc(c[1])+'</button>').join("")+'</div>')
   +(offer?"":'<form class="wc-form" id="mgForm"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12"/><path d="M12 11q4 4 0 8M16 9q6 6 0 12"/></svg><input id="mgIn" autocomplete="off" placeholder="메시지 입력 (예: 7000원, 10%)"><button>전송</button></form>');
  const inp=el.querySelector("#mgIn");if(inp)inp.value=keep;const lg=$("#mgLog");lg.scrollTop=lg.scrollHeight;
@@ -102,8 +99,7 @@ function openBuy(){const r=prodRow(),p=r&&prods[String(r.productId)],d=r&&(activ
  sh={id:r.id,min,max,bonus,price:Number(d.price),opts,cap,qty:min,qtys:Object.fromEntries(opts.map(k=>[k,0]))};drawSheet()}
 const shQ=()=>sh.opts.length?Object.values(sh.qtys).reduce((a,b)=>a+b,0):sh.qty;
 function drawSheet(){const el=$("#mgSheet");if(!sh){el.hidden=true;el.innerHTML="";return}const p=prods[String(rows.find(x=>x.id===sh.id)?.productId)]||{};el.hidden=false;
- el.innerHTML='<div><h3>'+esc(p.name||"주문")+'</h3><p>합의가 '+money(sh.price)+(sh.bonus?' · 덤 '+sh.bonus+'개':'')+' · '+sh.min+'~'+sh.max+'개 주문 가능</p>'
- +(sh.opts.length?sh.opts.map(k=>'<label class="wc-opt"><span>'+esc(k.replace(/^[^:]*:/,""))+'</span><small>재고 '+Number(p.variantStock?.[k]||0)+' · 가능 '+sh.cap[k]+'</small><input type="number" inputmode="numeric" min="0" max="'+sh.cap[k]+'" data-ov="'+esc(k)+'" value="'+sh.qtys[k]+'"></label>').join(""):'<div class="wc-qty"><button type="button" data-sm>−</button><input id="mgQty" type="number" inputmode="numeric" value="'+sh.qty+'"><button type="button" data-sp>＋</button></div>')
+ el.innerHTML='<div><h3>'+esc(p.name||"주문")+'</h3><p>합의가 '+money(sh.price)+(sh.bonus?' · 덤 '+sh.bonus+'개':'')+' · '+sh.min+'~'+sh.max+'개 주문 가능</p>' +(sh.opts.length?sh.opts.map(k=>'<label class="wc-opt"><span>'+esc(k.replace(/^[^:]*:/,""))+'</span><small>재고 '+Number(p.variantStock?.[k]||0)+' · 가능 '+sh.cap[k]+'</small><input type="number" inputmode="numeric" min="0" max="'+sh.cap[k]+'" data-ov="'+esc(k)+'" value="'+sh.qtys[k]+'"></label>').join(""):'<div class="wc-qty"><button type="button" data-sm>−</button><input id="mgQty" type="number" inputmode="numeric" value="'+sh.qty+'"><button type="button" data-sp>＋</button></div>')
  +'<div class="wc-tot"><span>총 금액</span><b id="mgTot">'+money(sh.price*shQ())+'</b></div><div class="wc-act"><button type="button" data-sx>취소</button><button type="button" class="go" data-sok>주문 확정</button></div></div>'}
 async function buyNow(){const r=rows.find(x=>x.id===sh.id),p=prods[String(r?.productId)],q=shQ(),{min,max,bonus,price,opts,cap,qtys}=sh;if(!r||!p||busy)return;
  if(!Number.isInteger(q)||q<min||q>max)return toast(min+"~"+max+"개 사이로 입력해 주세요.");

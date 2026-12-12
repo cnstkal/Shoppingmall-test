@@ -25,7 +25,7 @@ async function endFlash(){
  const sold=Math.max(0,Number(f.qty||0)-Number(f.remaining||0)),burden=Number(f.remaining)>0?Math.round(Number(f.remaining)*(Number(f.cost)||Number(f.price)||0)):0;
  await updateDoc(doc(db,"shoppingmall_flash","current"),{closed:true,sold,burden,closedAt:Date.now()});
  state.flash={...f,closed:true,sold,burden};
- log(Number(f.remaining)>0?"⏰ 특가 종료 · 미판매 "+f.remaining+"개 · 재고 부담 "+money(burden):"✅ 특가 완판 · "+f.qty+"개");
+ log(Number(f.remaining)>0?"특가 종료 · 미판매 "+f.remaining+"개 · 재고 부담 "+money(burden):"특가 완판 · "+f.qty+"개");
 }
 async function maybeStartSupplierOffer(){
  if(!state.products.length||!chance(0.012))return;
@@ -36,14 +36,14 @@ async function maybeStartSupplierOffer(){
  const totalPrice=unitPrice*qty,saving=Math.max(0,(currentCost-unitPrice)*qty);
  const text=p.name+"을(를) 도매가로 공급할 수 있어 연락드렸어요. 제안 수량은 "+qty+"개이고, 개당 "+money(unitPrice)+"입니다. 총 "+money(totalPrice)+"에 공급 가능해요. 현재 매입가("+money(currentCost)+"/개)보다 총 "+money(saving)+" 저렴해요. 구매하시겠어요?";
  await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"도매 매입 제안",title:"도매상 신규 매입 제안",name:pick(["도매상 영업팀","굿즈 유통업체","거래처 담당자","상품 공급업체"]),text,productId:String(p.id),productName:p.name,quantity:qty,unitPrice,totalPrice,currentCost,discountPercent:discount,rating:0,userId:null,images:[],image:"",option:"",createdAt:now(),status:"미확인",simulated:true});
- log("📦 도매 매입 제안: "+p.name+" · "+qty+"개 · 개당 "+money(unitPrice));
+ log("도매 매입 제안: "+p.name+" · "+qty+"개 · 개당 "+money(unitPrice));
 }
 async function maybeStartViral(){
  if(viralActive()||!state.products.length||!chance(0.005))return;
  const pool=state.products.filter(p=>Number(p.stock)>=5);if(!pool.length)return;
  const p=pick(pool),v={productId:String(p.id),productName:p.name,startedAt:now(),peakH:rand(4,10),decayH:rand(24,60),strength:rand(3,8),longTerm:chance(0.3)};
  await setDoc(doc(db,"shoppingmall_viral","current"),v);state.viral=v;state.viralEndLogged=false;
- log("📣 SNS 화제: "+p.name+(v.longTerm?" (롱런 가능)":""));
+ log("SNS 화제: "+p.name+(v.longTerm?" (롱런 가능)":""));
 }
 const CATS=["문구","키링","생활소품","패션잡화","쿠지","피규어"];
 const catOfProduct=p=>p.category||p.type||"기타";
@@ -93,8 +93,7 @@ const state = {running:false,timer:null,nextVisitAt:0,products:[],coupons:[],cus
 const panel = document.createElement("section");
 panel.id = "autonomousAiPanel";
 panel.style.cssText = "position:relative;width:100%;max-width:100%;box-sizing:border-box;max-height:none;overflow:visible;background:#171717;color:#fff;border:1px solid #444;border-radius:14px;padding:16px;font:13px/1.55 system-ui;box-shadow:none";
-panel.innerHTML = `
-  <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:16px">✦ 자율형 AI 고객 시뮬레이터</strong><span style="font-size:11px;color:#aaa">ADMIN TOOL</span></header>
+panel.innerHTML = ` <header style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:16px">자율형 AI 고객 시뮬레이터</strong><span style="font-size:11px;color:#aaa">ADMIN TOOL</span></header>
   <div id="aiBody">
     <p id="aiStatus" style="color:#bbb;margin:8px 0">상품과 고객 데이터를 불러올 준비가 됐어.</p>\n    <label style="display:block;font-size:11px;color:#bbb;margin:8px 0 4px">Gemini API 키 (칸마다 하나씩)</label><div id="aiKeyList" style="display:grid;gap:6px"></div><div style="display:flex;gap:6px;margin-top:6px"><button id="aiAddKey" type="button" style="flex:1;background:#333;color:#fff;border:1px solid #555;border-radius:8px;padding:9px">＋ 키 추가</button><button id="aiSaveKey" type="button" style="background:#555;color:#fff;border:0;border-radius:8px;padding:0 14px">저장</button></div><p style="font-size:10px;color:#999;margin:4px 0">한 키의 한도가 다 차면 다음 키로 자동 전환해. 페이지를 닫았던 동안의 방문은 다음에 열 때 채워 넣어(최대 48시간).</p>\n    <div id="aiStats" style="background:#242424;border-radius:10px;padding:10px;line-height:1.8"></div>
     <div style="display:flex;gap:7px;margin-top:10px">
@@ -117,7 +116,7 @@ $("#aiCustomerMultiplier").value=String(customerMultiplier());$("#aiCustomerMult
  const value=Math.min(100,Math.max(1,Math.floor(Number(e.target.value)||1)));
  e.target.value=String(value);localStorage.setItem("shoppingmall_customer_multiplier",String(value));
  if(state.running){clearTimeout(state.timer);state.nextVisitAt=now()+nextDelay();state.timer=setTimeout(tick,Math.max(1000,state.nextVisitAt-Date.now()));persistClock().catch(console.error);}
- log("👥 손님 유입 배수 "+value+"배 적용 · 시간은 현실과 동일하게 진행");
+ log("손님 유입 배수 "+value+"배 적용 · 시간은 현실과 동일하게 진행");
 };
 $("#aiSaveKey").onclick=()=>{const keys=[...new Set([...panel.querySelectorAll(".aiKeyInput")].map(i=>i.value.trim()).filter(Boolean))];localStorage.setItem(KEY_STORE,JSON.stringify(keys));localStorage.removeItem("shoppingmall_gemini_api_key");keyRest.clear();log("Gemini API 키 "+keys.length+"개를 저장했어.");};
 const log = message => {
@@ -192,13 +191,13 @@ async function loadData(){
 }
 function activityMessage(a){
  const d=a.details||{},name=a.customerName||"가상 고객";
- if(a.action==="visit")return "👤 "+name+" 방문";
- if(a.action==="purchase")return "💳 "+name+" 구매 · "+(d.productName||"상품")+" · "+money(d.total||0);
- if(a.action==="add_to_cart")return "🛒 "+name+" · "+(d.productName||"상품")+" 장바구니 담고 이탈";
+ if(a.action==="visit")return ""+name+" 방문";
+ if(a.action==="purchase")return ""+name+" 구매 · "+(d.productName||"상품")+" · "+money(d.total||0);
+ if(a.action==="add_to_cart")return ""+name+" · "+(d.productName||"상품")+" 장바구니 담고 이탈";
  if(a.action==="leave")return name+" 상품 구경 후 이탈";
- if(a.action==="question")return "❓ "+name+" 상품 문의";
- if(a.action==="review")return "⭐ "+name+" 구매 후기";
- if(a.action==="payment_failed")return "⚠️ "+name+" 결제 실패";
+ if(a.action==="question")return ""+name+" 상품 문의";
+ if(a.action==="review")return ""+name+" 구매 후기";
+ if(a.action==="payment_failed")return ""+name+" 결제 실패";
  if(a.action==="view_product")return name+" 상품 조회 · "+(d.productName||"");
  return name+" · "+a.action;
 }
@@ -210,13 +209,13 @@ async function maybeDrift(c){
   if(!c.alt?.length||c.drifted||(c.visits||0)<3||!chance(0.3))return;
   c.interests=c.alt;c.drifted=true;
   await saveProfile(c,{interests:c.alt,drifted:true});
-  log("🔀 "+c.name+" 취향 변경 · "+c.alt.join(", "));
+  log(""+c.name+" 취향 변경 · "+c.alt.join(", "));
 }
 async function getCustomer(){
  if(state.customers.length&&chance(0.12)){
   const c=pick(state.customers);await maybeDrift(c);return {...c,isReturning:true};
  }
- const referrers=state.customers.filter(x=>(x.orders||0)>=1),rf=referrers.length&&chance(0.08)?pick(referrers):null;const c=createPersona();if(rf){c.referredBy=rf.id;c.interests=[...rf.interests];c.type="추천받은 "+c.type;log("🤝 "+rf.name+"님 추천으로 신규 고객 유입");}const ref=await addDoc(collection(db,"shoppingmall_ai_customers"),c);c.id=ref.id;state.customers.push(c);return c;
+ const referrers=state.customers.filter(x=>(x.orders||0)>=1),rf=referrers.length&&chance(0.08)?pick(referrers):null;const c=createPersona();if(rf){c.referredBy=rf.id;c.interests=[...rf.interests];c.type="추천받은 "+c.type;log(""+rf.name+"님 추천으로 신규 고객 유입");}const ref=await addDoc(collection(db,"shoppingmall_ai_customers"),c);c.id=ref.id;state.customers.push(c);return c;
 }
 const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
 // 고객별 구매 습관: 특정 작품만 / 신상품 즉시 / 세일 대기 / 쿠폰 단골 (재입고 대기는 waitlist 고객이 따로 있음)
@@ -307,7 +306,7 @@ async function callGemini(prompt,config){
   const badKey=response.status===401||response.status===403||/api key/i.test(last);
   if(response.status!==429&&!badKey)break;
   keyRest.set(keys[i],Date.now()+(badKey?24*3600000:3600000));
-  log("🔑 "+(i+1)+"번 키 "+(badKey?"사용 불가":"한도 초과")+(i+1<keys.length?" · 다음 키로 전환":""));
+  log(""+(i+1)+"번 키 "+(badKey?"사용 불가":"한도 초과")+(i+1<keys.length?" · 다음 키로 전환":""));
  }
  throw new Error(last);
 }
@@ -323,7 +322,7 @@ async function refreshPopularity(){
  try{
   const out=await callGemini("한국 굿즈샵 상품 목록 [id,이름,분류,가격,판매량]이야. 판매량과 한국에서의 캐릭터·굿즈 인기를 보고 각 상품의 인기 점수를 0~10 정수로 매겨. {\"id\":점수} JSON만 반환.\n"+JSON.stringify(list),{temperature:0.1,maxOutputTokens:350});
   state.popularity=out;localStorage.setItem(POP_KEY,JSON.stringify({at:Date.now(),scores:out}));
-  log("📈 인기 상품 분석 갱신");
+  log("인기 상품 분석 갱신");
  }catch(error){log("인기 분석 실패 · "+error.message);}
 }
 function popularityOf(p){
@@ -358,7 +357,7 @@ async function recordActivity(c,action,details={}){
 async function saveProfile(c,patch){
  Object.assign(c,patch);
  const before=c.tier||"브론즈",after=tierOf(c,now());
- if(after!==before){c.tier=after;patch={...patch,tier:after};log("🏅 "+c.name+" "+before+" → "+after+" 등급 변경");}
+ if(after!==before){c.tier=after;patch={...patch,tier:after};log(""+c.name+" "+before+" → "+after+" 등급 변경");}
  const stored=state.customers.find(x=>String(x.id)===String(c.id));if(stored)Object.assign(stored,patch);
  if(c.id){const safePatch=Object.fromEntries(Object.entries(patch).filter(([,value])=>value!==undefined));if(Object.keys(safePatch).length)await updateDoc(doc(db,"shoppingmall_ai_customers",c.id),safePatch);}
 }
@@ -379,7 +378,7 @@ async function writeReview(c,p,question=false,decision={}){
  await addDoc(collection(db,"shoppingmall_reviews"),{title:question?"상품 문의":"구매 후기",option:"",images:[],productId:String(p.id),productName:p.name,type:question?"question":"review",category:req?"상품 요청":(question?"상품":"후기"),requestGenre:req?.genre||"",requestItem:req?.item||"",name:c.name,text,rating:question?0:Number(decision.rating||5),image:"",createdAt:now(),status:"미답변",simulated:true,aiCustomerId:c.id});
  if(question)state.stats.questions++;else state.stats.reviews++;
  await recordActivity(c,question?"question":"review",{productId:String(p.id),text});
- log((question?"❓ ":"⭐ ")+c.name+" "+(question?"문의":"후기")+" · "+p.name);
+ log((question?"":"")+c.name+" "+(question?"문의":"후기")+" · "+p.name);
 }
 // 옵션별 수요: 옵션마다 인기 차이가 있도록 고정 가중치(상품·옵션 조합마다 항상 같은 값)
 function optionDemand(p,k){let h=0;const t=String(p.id)+"|"+k;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return 0.6+(h%100)/100*0.9}
@@ -409,9 +408,9 @@ async function createOrder(c,p,decision){
  const tierBefore=tierOf(c),earned=Math.floor(total*TIER_BENEFIT[tierBefore].point),prev=monthSpentOf(c);
  c.monthKey=monthKey(now());c.monthSpent=prev+total;c.points=(c.points||0)+earned;
  if(mine){await updateDoc(doc(db,"shoppingmall_coupons",mine.id),{active:false,usedAt:now()});mine.active=false;}
- if(chance(TIER_BENEFIT[tierBefore].coupon)){const exp=new Date(now()+30*dayMs).toISOString().slice(0,10),code="MEM"+Math.random().toString(36).slice(2,8).toUpperCase();const cref=await addDoc(collection(db,"shoppingmall_coupons"),{code,kind:"percent",value:TIER_BENEFIT[tierBefore].off,minimumOrder:0,maxDiscount:0,memberUid:c.id,expiresAt:exp,active:true,simulated:true});state.coupons.push({id:cref.id,code,kind:"percent",value:TIER_BENEFIT[tierBefore].off,memberUid:c.id,expiresAt:exp,active:true});log("🎟 "+c.name+" "+tierBefore+" 전용 "+TIER_BENEFIT[tierBefore].off+"% 쿠폰 발급");}
- c.favoriteProductIds=[...new Set([...(c.favoriteProductIds||[]),String(p.id)])];if(fl){const left=Number(fl.remaining)-qty;await updateDoc(doc(db,"shoppingmall_flash","current"),{remaining:left});state.flash={...fl,remaining:left};if(left<=0)await endFlash();}const cat=catOfProduct(p),genreKey=p.genre?"g:"+p.genre:null;c.affinity={...(c.affinity||{}),[cat]:affinityOf(c,cat)+qty,...(genreKey?{[genreKey]:affinityOf(c,genreKey)+qty}:{})};c.lastCategory=cat;log("💳 "+c.name+" "+p.name+" "+money(total)+" 구매");}
- else{state.stats.failures++;log("⚠️ "+c.name+" 결제 실패 · "+p.name);}
+ if(chance(TIER_BENEFIT[tierBefore].coupon)){const exp=new Date(now()+30*dayMs).toISOString().slice(0,10),code="MEM"+Math.random().toString(36).slice(2,8).toUpperCase();const cref=await addDoc(collection(db,"shoppingmall_coupons"),{code,kind:"percent",value:TIER_BENEFIT[tierBefore].off,minimumOrder:0,maxDiscount:0,memberUid:c.id,expiresAt:exp,active:true,simulated:true});state.coupons.push({id:cref.id,code,kind:"percent",value:TIER_BENEFIT[tierBefore].off,memberUid:c.id,expiresAt:exp,active:true});log(""+c.name+" "+tierBefore+" 전용 "+TIER_BENEFIT[tierBefore].off+"% 쿠폰 발급");}
+ c.favoriteProductIds=[...new Set([...(c.favoriteProductIds||[]),String(p.id)])];if(fl){const left=Number(fl.remaining)-qty;await updateDoc(doc(db,"shoppingmall_flash","current"),{remaining:left});state.flash={...fl,remaining:left};if(left<=0)await endFlash();}const cat=catOfProduct(p),genreKey=p.genre?"g:"+p.genre:null;c.affinity={...(c.affinity||{}),[cat]:affinityOf(c,cat)+qty,...(genreKey?{[genreKey]:affinityOf(c,genreKey)+qty}:{})};c.lastCategory=cat;log(""+c.name+" "+p.name+" "+money(total)+" 구매");}
+ else{state.stats.failures++;log(""+c.name+" 결제 실패 · "+p.name);}
  await recordActivity(c,failed?"payment_failed":"purchase",{orderId:ref.id,productId:String(p.id),total:failed?0:total});
  await saveProfile(c,{orders:c.orders,totalSpent:c.totalSpent,monthKey:c.monthKey,monthSpent:c.monthSpent||0,points:c.points||0,favoriteProductIds:c.favoriteProductIds,affinity:c.affinity,lastCategory:c.lastCategory,lastVisit:now(),memory:[...(c.memory||[]),failed?"결제 실패 경험":p.name+" 구매"].slice(-20)});
 
@@ -426,7 +425,7 @@ async function kujiDrawTick(){
  const wins=Array.from({length:count},()=>{const i=Math.min(prizes.length-1,w.findIndex((_,j)=>Math.random()*100<=w[j]*3+j*8));const pz=prizes[i<0?prizes.length-1:i];return {id:pz.id,tier:pz.tier,name:pz.name,image:pz.image||""}});
  await addDoc(collection(db,"shoppingmall_kuji_draws"),{userId:null,customerEmail:"",customerName:c.name,kujiId:"current",title:k.title||"쿠지",count,amount:tp*count,wins,lastOne:null,createdAt:Date.now(),paymentMode:"simulation",paymentStatus:"가상 결제 완료"});
  await updateDoc(doc(db,"shoppingmall_kuji_config","current"),{remainingTickets:left-count});
- log("🎟️ "+c.name+" 쿠지 "+count+"회 · "+money(tp*count));
+ log(""+c.name+" 쿠지 "+count+"회 · "+money(tp*count));
 }
 async function aiReview(c,p){
  const prompt=[
@@ -483,7 +482,7 @@ async function joinWaitlist(c){
   const p=pick(out);
   await addDoc(collection(db,"shoppingmall_restock"),{productId:String(p.id),productName:p.name,phone:"AI-"+c.id.slice(-6),status:"대기",aiCustomerId:c.id,createdAt:now(),simulated:true});
   await recordActivity(c,"restock_signup",{productId:String(p.id),productName:p.name});
-  log("🔔 "+c.name+" · "+p.name+" 재입고 알림 신청");
+  log(""+c.name+" · "+p.name+" 재입고 알림 신청");
   return true;
 }
 
@@ -497,7 +496,7 @@ async function fulfillRestocks(){
     if(!p||!c||Number(p.stock)<=0||!chance(0.6))continue;
     await updateDoc(doc(db,"shoppingmall_restock",d.id),{status:"구매 완료",fulfilledAt:now()});
     await createOrder(c,p,{action:"purchase",quantity:1});
-    log("🔁 "+c.name+" · 재입고된 "+p.name+" 구매");
+    log(""+c.name+" · 재입고된 "+p.name+" 구매");
   }
 }
 
@@ -518,22 +517,22 @@ async function aiBid(c){
  const next=[...bids,{customerId:c.id,name:c.name,amount,at:now()}];
  await updateDoc(ref,{bids:next,topBid:amount});current.bids=next;current.topBid=amount;
  state.auctions=state.auctions.map(x=>x.id===current.id?current:x);
- log("🔨 "+c.name+" · "+current.productName+" "+money(amount)+" 입찰");
+ log(""+c.name+" · "+current.productName+" "+money(amount)+" 입찰");
 }
 
-async function substituteBuy(c){if(!c.waitlist)return false;const out=state.products.find(p=>Number(p.stock)<=0&&(c.interests||[]).includes(p.category));if(!out||!chance(0.35))return false;const alt=state.products.filter(x=>Number(x.stock)>0&&x.category===out.category&&String(x.id)!==String(out.id));if(!alt.length)return false;const p=pick(alt);log("🔄 "+c.name+" · "+out.name+" 품절 → "+p.name+" 대체 구매");await createOrder(c,p,{action:"purchase",quantity:1});return true;}
+async function substituteBuy(c){if(!c.waitlist)return false;const out=state.products.find(p=>Number(p.stock)<=0&&(c.interests||[]).includes(p.category));if(!out||!chance(0.35))return false;const alt=state.products.filter(x=>Number(x.stock)>0&&x.category===out.category&&String(x.id)!==String(out.id));if(!alt.length)return false;const p=pick(alt);log(""+c.name+" · "+out.name+" 품절 → "+p.name+" 대체 구매");await createOrder(c,p,{action:"purchase",quantity:1});return true;}
 
 async function visit(){
  if(!simTime)await refreshPopularity();
  const c=await getCustomer();state.stats.visits++;state.dailyCount++;
- const rare=state.products.filter(p=>p.rarity==="rare"&&Number(p.stock)>0);if(rare.length&&(!state.fever||now()>=state.fever.until)&&chance(0.01)){const f=pick(rare);state.fever={id:String(f.id),until:now()+6*3600000};log("🔥 "+f.name+" 수집 열풍!");}
- if(chance(0.03)&&c.interests?.length&&CATS.some(x=>!c.interests.includes(x))){const add=pick(CATS.filter(x=>!c.interests.includes(x))),drop=pick(c.interests),aff=Object.fromEntries(Object.entries(c.affinity||{}).map(([k,v])=>[k,v*0.8]));await saveProfile(c,{interests:[...c.interests.filter(x=>x!==drop),add],affinity:aff});log("🔄 "+c.name+" 관심 변화: "+drop+" → "+add);}
+ const rare=state.products.filter(p=>p.rarity==="rare"&&Number(p.stock)>0);if(rare.length&&(!state.fever||now()>=state.fever.until)&&chance(0.01)){const f=pick(rare);state.fever={id:String(f.id),until:now()+6*3600000};log(""+f.name+" 수집 열풍!");}
+ if(chance(0.03)&&c.interests?.length&&CATS.some(x=>!c.interests.includes(x))){const add=pick(CATS.filter(x=>!c.interests.includes(x))),drop=pick(c.interests),aff=Object.fromEntries(Object.entries(c.affinity||{}).map(([k,v])=>[k,v*0.8]));await saveProfile(c,{interests:[...c.interests.filter(x=>x!==drop),add],affinity:aff});log(""+c.name+" 관심 변화: "+drop+" → "+add);}
  const p=chooseProduct(c);if(p&&!simTime&&chance(0.2))bumpWish(p.id,1);await saveProfile(c,{lastVisit:now(),visits:(c.visits||0)+1});
  if(c.collector&&!c.series&&p?.genre){c.series=p.genre;await saveProfile(c,{series:p.genre});}
- if(chance(0.004)){const old=state.products.filter(x=>Number(x.sold||0)<=2&&Number(x.stock)>0);if(old.length){const f=pick(old);state.fever={id:String(f.id),until:now()+12*3600000};log("📈 "+f.name+" 역주행!");}}
- if(!state.niche||chance(0.01)){const low=state.products.filter(x=>Number(x.sold||0)<=3&&Number(x.stock)>0);if(low.length){state.niche=pick(low);log("💎 숨은 명품 발견 · "+state.niche.name);}}
+ if(chance(0.004)){const old=state.products.filter(x=>Number(x.sold||0)<=2&&Number(x.stock)>0);if(old.length){const f=pick(old);state.fever={id:String(f.id),until:now()+12*3600000};log(""+f.name+" 역주행!");}}
+ if(!state.niche||chance(0.01)){const low=state.products.filter(x=>Number(x.sold||0)<=3&&Number(x.stock)>0);if(low.length){state.niche=pick(low);log("숨은 명품 발견 · "+state.niche.name);}}
  await recordActivity(c,"visit",{returning:!!c.isReturning});
- log((c.isReturning?"↩ ":"👤 ")+c.name+" ("+c.age+"세 "+c.job+" · "+c.type+") 방문");
+ log((c.isReturning?"↩ ":"")+c.name+" ("+c.age+"세 "+c.job+" · "+c.type+") 방문");
  if(c.waitlist&&await joinWaitlist(c))return;
  if(await substituteBuy(c))return;
  if(chance(0.15))await aiBid(c);
@@ -542,7 +541,7 @@ async function visit(){
  const sit=pickSituation();
  const d=!simTime&&state.dailyCount%50===0?await askGemini(c,p,"shopping"):localDecision(c,p,sit);
  if(!d||!["purchase","wish","cart","leave","browse","question","review","payment_failed"].includes(d.action)){
-  log("⚠️ "+c.name+" · AI 응답이 유효하지 않아 이번 행동은 실행하지 않았어.");
+  log(""+c.name+" · AI 응답이 유효하지 않아 이번 행동은 실행하지 않았어.");
   await recordActivity(c,"ai_unavailable",{productId:String(p.id),reason:"invalid_ai_response"});
   return;
  }
@@ -550,8 +549,8 @@ async function visit(){
  await recordActivity(c,"view_product",{productId:String(p.id),productName:p.name});
  if(action==="question"||action==="review"){await writeReview(c,p,action==="question",d);return;}
  if(action==="leave"||action==="browse"){state.stats.abandoned++;await recordActivity(c,"leave",{productId:String(p.id)});log(c.name+" · "+p.name+" 구경 후 이탈");return;}
- if(action==="wish"){state.stats.wishes=(state.stats.wishes||0)+1;if(!simTime)bumpWish(p.id,1);await recordActivity(c,"wishlist",{productId:String(p.id),productName:p.name});log("💗 "+c.name+" · "+p.name+" 찜");await saveProfile(c,{favoriteProductIds:[...new Set([...(c.favoriteProductIds||[]),String(p.id)])].slice(-30),memory:[...(c.memory||[]),p.name+" 찜"].slice(-20)});return;}
- if(action==="cart"){state.stats.carts++;await recordActivity(c,"add_to_cart",{productId:String(p.id),productName:p.name});log("🛒 "+c.name+" · "+p.name+" 장바구니 담고 이탈");await saveProfile(c,{memory:[...(c.memory||[]),p.name+" 장바구니 보관"].slice(-20)});return;}
+ if(action==="wish"){state.stats.wishes=(state.stats.wishes||0)+1;if(!simTime)bumpWish(p.id,1);await recordActivity(c,"wishlist",{productId:String(p.id),productName:p.name});log(""+c.name+" · "+p.name+" 찜");await saveProfile(c,{favoriteProductIds:[...new Set([...(c.favoriteProductIds||[]),String(p.id)])].slice(-30),memory:[...(c.memory||[]),p.name+" 찜"].slice(-20)});return;}
+ if(action==="cart"){state.stats.carts++;await recordActivity(c,"add_to_cart",{productId:String(p.id),productName:p.name});log(""+c.name+" · "+p.name+" 장바구니 담고 이탈");await saveProfile(c,{memory:[...(c.memory||[]),p.name+" 장바구니 보관"].slice(-20)});return;}
  if(action==="purchase"||action==="payment_failed"){await createOrder(c,p,{...d,action});return;}
 }
 function localDayKey(timestamp){const d=new Date(timestamp);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -561,7 +560,7 @@ async function persistClock(){
 function ensureRealDay(){
  const gameNow=now(),key=localDayKey(gameNow);
  state.clock=gameNow;
- if(key!==state.dayKey){state.dayKey=key;state.dailyCount=0;log("📅 날짜 변경 · 오늘 방문 집계 초기화");persistClock().catch(console.error);}
+ if(key!==state.dayKey){state.dayKey=key;state.dailyCount=0;log("날짜 변경 · 오늘 방문 집계 초기화");persistClock().catch(console.error);}
 }
 function nextDelay(from=now()){
  // 갓 오픈한 가게: 평균 간격만 시간대별로 두고, 실제 간격은 매번 완전 무작위(지수분포)
@@ -586,7 +585,7 @@ async function catchUp(){
   state.nextVisitAt=at;await persistClock();render();
  }
  state.clock=Date.now();
- if(count)log("🕘 닫혀 있던 동안 방문 "+count+"명 반영");
+ if(count)log("닫혀 있던 동안 방문 "+count+"명 반영");
 }
 // 하루 문의 제한 상태
 let supportToday={key:"",n:0};
@@ -619,7 +618,7 @@ async function postSupportInquiry(){
  supportToday.n++;
  state.stats.questions++;
  await recordActivity(c,"question",{text:inquiryText});
- log("📩 "+c.name+" · "+cat);
+ log(""+c.name+" · "+cat);
 }
 const SELLER_ROLE=["소량 도매업체 담당자","해외 굿즈 공장 영업 담당자","중국 OEM 제조사 영업팀","위탁 판매 플랫폼 제안자"];
 async function postSellerOffer(){
@@ -630,15 +629,14 @@ async function postSellerOffer(){
   "반드시 JSON 객체 하나만 반환해. 다른 설명은 쓰지 마.",
   '형식: {"title":"제목 20자 이내","text":"내용 2문장 100자 이내"}',
   "제품 장르나 분위기만 말해. 예: 캐릭터 키링, 문구 세트, 생활 소품. 특정 작품명, 캐릭터명, 브랜드명은 쓰지 마.",
-  "가격 조건이나 최소 수량 같은 구체적인 제안을 한 가지 넣어. 과장된 광고 문구는 쓰지 마."
- ].join("\n");
+  "가격 조건이나 최소 수량 같은 구체적인 제안을 한 가지 넣어. 과장된 광고 문구는 쓰지 마." ].join("\n");
  let out;
  try{out=await callGemini(prompt,{temperature:0.4,maxOutputTokens:80});}
  catch(e){log("판매 제안 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
  const offerText=String(out.text||"").trim().slice(0,300);
  if(!offerText)return;
  await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"판매 제안",title:String(out.title||"판매 제안").slice(0,30),name:role,text:offerText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:now(),status:"미답변",simulated:true});
- log("🤝 "+role+" 판매 제안 도착");
+ log(""+role+" 판매 제안 도착");
 }
 // 가상 주문 배송 상태 자동 진행 (AI 호출 없음, 5분마다 Firestore 확인)
 async function advanceShipping(){
@@ -675,8 +673,8 @@ async function reputationTick(){
    catch(e){log("답변 판정 실패 · 기본 반영");verdict={mood:"판정 실패",reason:""};}
    rep+=score;verdict.score=score;
    await updateDoc(doc(db,"shoppingmall_reviews",d.id),{repCounted:true,aiVerdict:verdict});
-   log("📣 AI 고객 판정 · "+verdict.mood+" "+(score>0?"+":"")+score+(verdict.reason?" · "+verdict.reason:""));
-  }else if(now-Number(r.createdAt||0)>3*86400000){rep-=2;await updateDoc(doc(db,"shoppingmall_reviews",d.id),{repCounted:true});log("📣 미답변 불만 입소문 · 평판 -2");}
+   log("AI 고객 판정 · "+verdict.mood+" "+(score>0?"+":"")+score+(verdict.reason?" · "+verdict.reason:""));
+  }else if(now-Number(r.createdAt||0)>3*86400000){rep-=2;await updateDoc(doc(db,"shoppingmall_reviews",d.id),{repCounted:true});log("미답변 불만 입소문 · 평판 -2");}
  }
  localStorage.setItem("shoppingmall_reputation",String(Math.max(-20,Math.min(20,rep))));}
 async function tickBody(){
@@ -690,7 +688,7 @@ async function tickBody(){
  try{await maybeStartSupplierOffer();}catch(e){console.warn("특가 시작 실패",e);}
  try{if(chance(0.04))await kujiDrawTick();}catch(e){console.warn("쿠지 뽑기 실패",e);}
  try{if(flashActive()&&chance(0.5))await visit();}catch(e){console.warn("특가 방문 실패",e);}
- if(state.viral&&!viralActive()&&!state.viralEndLogged){state.viralEndLogged=true;log("📉 SNS 화제 종료: "+(state.viral.productName||"화제 상품"));}
+ if(state.viral&&!viralActive()&&!state.viralEndLogged){state.viralEndLogged=true;log("SNS 화제 종료: "+(state.viral.productName||"화제 상품"));}
  try{await postSupportInquiry();}catch(e){console.warn("문의 처리 실패",e);}
  try{await postSellerOffer();}catch(e){console.warn("판매 제안 처리 실패",e);}
  try{await postShippedReviews();}catch(e){console.warn("후기 처리 실패",e);}

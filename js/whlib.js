@@ -19,7 +19,7 @@ export function whTick(ps){sync();const now=Date.now();let ch=false;
  let n=0;while(now-W.lastRent>=MONTH&&n++<3){W.lastRent+=MONTH;const over=Math.max(0,usage(ps)-cap()),fee=over*1500;cash("expense",-(rent()+fee),"창고 월세 "+money(rent())+(fee?" + 초과 보관료 "+money(fee)+" ("+over+"개 초과)":""));ch=true}
  const days=Math.min(3,Math.floor((now-W.lastDay)/D));
  if(days>=1){W.lastDay+=days*D;ch=true;for(let i=0;i<days;i++)if(!W.notice){const r=Math.random();
-  if(r<.004){W.notice={type:"redev",why:"재개발 구역 지정으로 건물 철거 예정",until:now+30*D};notify("창고관리","⚠ 재개발로 30일 안에 창고를 옮겨야 해요","wh","")}
+  if(r<.004){W.notice={type:"redev",why:"재개발 구역 지정으로 건물 철거 예정",until:now+30*D};notify("창고관리","재개발로 30일 안에 창고를 옮겨야 해요","wh","")}
   else if(r<.03){W.notice={type:"hike",rate:Math.round(W.loc.rate*(1.08+Math.random()*.12)/100)*100,why:pick(["건물주 임대료 인상 통보","주변 시세 상승","건물 매각 후 새 건물주 조건 변경"]),until:now+7*D};notify("창고관리","월세 인상 통보가 왔어요","wh","")}}}
  const nt=W.notice;if(nt&&now>nt.until){if(nt.type==="hike"){W.loc.rate=nt.rate;W.notice=null;say("월세 인상 자동 적용 → "+money(rent()));ch=true}else{const c=whCands().sort((a,b)=>a.rate*a.pyeong-b.rate*b.pyeong)[0];whMove(c,ps,true);notify("창고관리","재개발 기한 초과로 강제 이전됐어요","wh","");ch=true}}
  if(ch)save();return ch}

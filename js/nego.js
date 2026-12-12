@@ -4,7 +4,7 @@ export const NEGO_TRIES=3,NEGO_REST=3*3600000,DEAL_TIME=3600000,EXCL_TIME=6*3600
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const YES=/^(좋|네|응|수락|콜|오케이|ok|ㅇㅋ|그래요|그럼요|해요)/i,NO=/^(싫|아니|거절|안할|안 할|취소|패스)/;
 const SMALLTALK=["네, 말씀하세요.","요즘 물량이 들쭉날쭉해서 정신없네요.","가격은 숫자로 제안 주시면 검토해 볼게요. 예: 7000원 / 15%","거래를 꾸준히 하시면 조건도 생각해 볼게요."];
-const SCENES=[["기분 좋은 날",.2,"어서 오세요! 오늘 기분이 좋네요 😊"],["월말 실적 마감",.25,"마침 잘 오셨어요. 이번 달 실적이 좀 모자라서요..."],["창고 정리 중",.2,"창고 비우는 중이라 정신이 없네요. 많이 가져가실래요?"],["평범한 날",0,"안녕하세요, 무엇을 도와드릴까요?"],["바쁜 시간",-.1,"지금 좀 바빠서요. 용건만 짧게 부탁드려요."],["까칠한 담당자",-.2,"네. 말씀하세요. 가격표는 보셨죠?"],["신입 담당자",.1,"안, 안녕하세요! 제가 들어온 지 얼마 안 돼서요..."],["원자재값 인상",-.25,"요즘 원가가 올라서 저희도 힘들어요."]];
+const SCENES=[["기분 좋은 날",.2,"어서 오세요! 오늘 기분이 좋네요"],["월말 실적 마감",.25,"마침 잘 오셨어요. 이번 달 실적이 좀 모자라서요..."],["창고 정리 중",.2,"창고 비우는 중이라 정신이 없네요. 많이 가져가실래요?"],["평범한 날",0,"안녕하세요, 무엇을 도와드릴까요?"],["바쁜 시간",-.1,"지금 좀 바빠서요. 용건만 짧게 부탁드려요."],["까칠한 담당자",-.2,"네. 말씀하세요. 가격표는 보셨죠?"],["신입 담당자",.1,"안, 안녕하세요! 제가 들어온 지 얼마 안 돼서요..."],["원자재값 인상",-.25,"요즘 원가가 올라서 저희도 힘들어요."]];
 export function sceneOf(r){let h=0;for(const c of String(r.id)+Math.floor(Date.now()/NEGO_REST))h=(h*31+c.charCodeAt(0))>>>0;return SCENES[h%SCENES.length]}
 export const activeDeal=r=>r.nego?.deal&&r.nego.deal.until>Date.now()?r.nego.deal:null;
 export function negoOf(r){const n=r.nego||{},now=Date.now(),cool=!!n.resetAt&&n.resetAt>now;const left=cool?0:(n.resetAt&&n.resetAt<=now?NEGO_TRIES:(n.left??NEGO_TRIES));return{left,cool,resetAt:n.resetAt||0,deal:activeDeal(r),log:n.log||[],rel:Number(n.rel||0),deals:Number(n.deals||0),pending:n.pending||null}}
@@ -44,7 +44,7 @@ export function negoStep(r,text){
      if(offerPrice<Math.round(base*.9)){
       const counter=Math.max(1,Math.round(base*.9));
       pending={type:"counter",price:counter};
-      say("에이, 너무 깎으셨네. 기분 나빠요 😅 그냥 기존 협상가에서 10% 할인한 "+money(counter)+"원으로 하죠. 괜찮으면 '좋아요'라고 해주세요.");
+      say("에이, 너무 깎으셨네. 기분 나빠요 그냥 기존 협상가에서 10% 할인한 "+money(counter)+"원으로 하죠. 괜찮으면 '좋아요'라고 해주세요.");
      }else{
      const chance=Math.min(.95,Math.max(.03,.9-(1-ratio)*4+relBoost+mood+(Math.random()*.2-.1)));
      if(Math.random()<chance){
