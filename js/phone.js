@@ -24,7 +24,12 @@ const nf=$("#phNotif"),NK="object_wc_zero_notified";let nq=[],nt=0,prods=null,pr
 const nset=()=>{try{return new Set(JSON.parse(localStorage.getItem(NK)||"[]"))}catch{return new Set}};
 function showNext(){if(nt||!nq.length)return;const n=nq.shift();nf.querySelector("b").textContent=n.supplier;nf.querySelector("span").textContent="["+n.name+"] 재고가 0개가 됐어요";nf.dataset.sup=n.supplier;nf.dataset.room=n.room;nf.hidden=false;void nf.offsetWidth;nf.classList.add("on");nt=setTimeout(hideN,5000)}
 function hideN(){clearTimeout(nt);nf.classList.remove("on");setTimeout(()=>{nf.hidden=true;nt=0;showNext()},350)}
-nf.onclick=()=>{const sup=nf.dataset.sup,room=nf.dataset.room;hideN();openApp("messenger",{supplier:sup,room})};
+// 위로 쓸어올리면 바로 닫기 (끌고 가면 배너도 따라 올라감)
+let y0=null,moved=false;
+nf.onpointerdown=e=>{y0=e.clientY;moved=false;nf.setPointerCapture(e.pointerId);nf.style.transition="none"};
+nf.onpointermove=e=>{if(y0===null)return;const dy=Math.min(0,e.clientY-y0);if(dy<-6)moved=true;nf.style.transform="translateY("+dy+"px)"};
+nf.onpointerup=nf.onpointercancel=e=>{if(y0===null)return;const dy=e.clientY-y0;y0=null;nf.style.transition="";nf.style.transform="";if(dy<-30)hideN()};
+nf.onclick=()=>{if(moved){moved=false;return}const sup=nf.dataset.sup,room=nf.dataset.room;hideN();openApp("messenger",{supplier:sup,room})};
 function checkZero(){if(!prods||!procs)return;const done=nset(),fresh=[];
  prods.forEach(p=>{const id=String(p.id),z=Number(p.stock)===0;if(!z){done.delete(id);return}if(done.has(id))return;const r=procs.find(x=>String(x.productId)===id);done.add(id);if(r)fresh.push({supplier:r.supplier||"공급처",name:p.name,room:r.id})});
  try{localStorage.setItem(NK,JSON.stringify([...done]))}catch{}
