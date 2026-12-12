@@ -569,7 +569,7 @@ function missionPanel(td,tm){
 }
 if(isAdmin)document.addEventListener("click",e=>{const g=e.target.closest("[data-goto]");if(g){view=g.dataset.goto;adminRender()}});
 async function resetHistory(){
- if(!confirm("주문·후기·문의·취소·재입고·AI 기록, 현금 장부(대출 포함), 매입·손실 기록을 모두 지우고 현금 -300만원(대출 200만원 받은 상태)으로 되돌릴까요?\n상품·재고·가격은 그대로 남아요. 되돌릴 수 없어요."))return;
+ if(!confirm("주문·후기·문의·취소·재입고·AI 기록, 현금 장부(대출 포함), 매입·손실 기록을 모두 지우고 현금 -300만원(대출 200만원 받은 상태)으로 되돌릴까요?\n직원·창고·세무·X·중고·은행 등 앱 기록도 모두 초기화돼요. 상품·재고·가격만 그대로 남아요. 되돌릴 수 없어요."))return;
  if(!confirm("정말 삭제할까요? 마지막 확인입니다."))return;
  const btn=$("#resetHistory");if(btn){btn.disabled=true;btn.textContent="초기화 중…"}
  try{
@@ -580,9 +580,10 @@ async function resetHistory(){
   for(let i=0;i<refs.length;i+=450){const b=writeBatch(db);refs.slice(i,i+450).forEach(r=>b.delete(r));await b.commit()}
   for(let i=0;i<products.length;i+=450){const b=writeBatch(db);products.slice(i,i+450).forEach(p=>b.update(doc(db,COL.products,String(p.id)),{sold:0}));await b.commit()}
   localStorage.removeItem("shoppingmall_ai_simulator_enabled");
-  for(const k of ["object_cash_ledger_v1","object_cash_cache"])localStorage.removeItem(k);
+  for(const k of ["object_cash_ledger_v1","object_cash_cache","object_staff_v1","object_biz_v1","object_season_v1","object_rival_v1","object_tax_v1","object_wh_v1","object_cs_v1","object_used_v1","object_x_v1","object_x_seen","object_bank_v1","object_surprise_v1","object_notif_queue","object_app_jobs","object_app_tax","shoppingmall_reputation","object_popup_v1","object_materials","object_intl_market","object_exposure_boost","shoppingmall_customer_multiplier","shoppingmall_ai_weather_cache","shoppingmall_ai_popularity","shoppingmall_ai_shipping_checked_at","object_admin_seen_reviews","object_wc_zero_notified","object_wc_seen","object_gacha_log"])localStorage.removeItem(k);
+  for(const k of Object.keys(localStorage))if(/^object_(tier_|popup_seen_)/.test(k))localStorage.removeItem(k);
   ops={...ops,purchases:[],defectLoss:0,accidentLoss:0,lastDay:""};saveOps();
-  toast("초기화 완료. 상품·재고는 그대로예요. 현금 -300만원(대출 200만원 포함)부터 다시 시작해요.");
+  toast("초기화 완료. 상품·재고만 그대로예요. 현금 -300만원(대출 200만원 포함)부터 다시 시작해요.");
  }catch(e){console.error(e);toast("초기화 실패: "+(e.message||"오류"))}
  finally{if(btn){btn.disabled=false;btn.textContent="전체 내역 초기화"}}
 }

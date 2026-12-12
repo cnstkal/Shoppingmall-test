@@ -1,6 +1,6 @@
 // 공급처 협상 로직 (화면 없음): 메신저 앱에서 쓴다.
 const money=n=>Number(n||0).toLocaleString("ko-KR")+"원";
-export const NEGO_TRIES=3,NEGO_REST=3*3600000,DEAL_TIME=3600000,EXCL_TIME=6*3600000,LOG_MAX=60;
+export const NEGO_TRIES=3,NEGO_REST=30*60000,DEAL_TIME=3600000,EXCL_TIME=6*3600000,LOG_MAX=60;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const YES=/^(좋|네|응|수락|콜|오케이|ok|ㅇㅋ|그래요|그럼요|해요)/i,NO=/^(싫|아니|거절|안할|안 할|취소|패스)/;
 const SMALLTALK=["네, 말씀하세요.","요즘 물량이 들쭉날쭉해서 정신없네요.","가격은 숫자로 제안 주시면 검토해 볼게요. 예: 7000원 / 15%","거래를 꾸준히 하시면 조건도 생각해 볼게요."];
@@ -59,7 +59,7 @@ export function negoStep(r,text){
      else say(pick(["그 가격으로는 어렵겠어요.","저희도 남는 게 없어요.","윗선이 허락 안 할 거예요.","조금만 더 현실적으로 봐 주세요."]));
      }
     }
-    if(left<=0&&!(resetAt>now)){resetAt=now+NEGO_REST;say("협상 기회를 모두 썼어요. 3시간 뒤 다시 얘기해요.")}
+    if(left<=0&&!(resetAt>now)){resetAt=now+NEGO_REST;say("협상 기회를 모두 썼어요. 30분 뒤 다시 얘기해요.")}
    }
   }
   const nego={left:Math.max(0,left),resetAt,rel,deals:n.deals,deal,pending,log:[...n.log,...add].slice(-LOG_MAX)};
