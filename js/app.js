@@ -2,6 +2,7 @@ import {vipLocked,loadSpent} from "./tier.js";
 if(!/admin/.test(location.pathname))loadSpent().catch(()=>{});
 import {watch} from "./live.js";
 import {activeDeal} from "./nego.js";
+import {evMult} from "./events.js";
 const openApp=(app,room)=>window.parent!==window?parent.postMessage({openApp:app,room},"*"):(location.href=app+".html?room="+encodeURIComponent(room));
 import {bumpWish} from "./wishcount.js";
 import { db, auth } from "./firebase.js";
@@ -133,7 +134,7 @@ function isChinaSourced(p){return /중국|China/i.test(String(p?.origin||""));}
 function landedCost(p){
   const base=Number(p?.cost||0);
   if(!base||!isChinaSourced(p))return base;
-  const krw=base*(Number(intlMarket.cny.rate||190)/190);
+  const krw=base*(Number(intlMarket.cny.rate||190)/190)*evMult("fx");
   const freight=Number(intlMarket.freight.perUnit||1500);
   const customs=(krw+freight)*Number(intlMarket.customs.rate??0.05);
   return Math.round(krw+freight+customs);
@@ -182,6 +183,7 @@ function procurementEvent(row){
   else{status="available";qty=Math.max(qty,100);event="생산량 증산 소식";}
   if(status!==originalStatus&&Math.random()<.25){status=originalStatus;qty=originalQty;event="공급 상태 유지 · "+event;}
    if(cost>0&&prod&&isChinaSourced(prod))cost=landedCost({...prod,cost});
+  cost=Math.round(cost*evMult("cost"));
   const entry={at:Date.now(),event,previousCost:old,currentCost:cost,status,availableQty:qty,minOrder,supplier};
   return {...row,supplier,currentCost:cost,status,availableQty:qty,minOrder,lastEvent:event,updatedAt:Date.now(),nextEventAt:Date.now()+(status==="discontinued"?Math.floor(30+Math.random()*24):Math.floor(24+Math.random()*24))*3600000,history:[entry,...(row.history||[])].slice(0,20)};
 }
@@ -227,7 +229,7 @@ function asOffer(row,next){
 async function runProcurementMarket(){
   if(procurementBusy)return false;procurementBusy=true;let changed=false;
   try{rollMaterials();rollIntlMarket();rollOps();rollAccidents();rollLifecycle();await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const rare=await pickRare(row);let next=rare?rareMerge(row,rare):procurementEvent(row);next=asOffer(row,next);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;if(row.exclusive&&["limited","unavailable","discontinued"].includes(next.status)){const pen=Math.round(Number(row.minOrder||1)*Number(next.currentCost||0)*0.1);window.cashRecord?.({type:"penalty",amount:-pen,note:"독점 계약 위약금"});toast("독점 계약 위약금 "+money(pen));}}}
-  if(changed)await ensureProcurement();import("./ops.js").then(m=>m.opsStep({products,reviews,procurementRows,orders})).catch(()=>{});import("./whlib.js").then(m=>m.whTick(products)).catch(()=>{});import("./cslib.js").then(m=>m.csTick()).catch(()=>{});import("./surprise.js").then(m=>m.surpriseTick()).catch(()=>{});import("./xlib.js").then(m=>m.xSync(products)).catch(()=>{});import("./taxlib.js").then(m=>{const r=orders.reduce((a,o)=>a+(/취소|환불|실패/.test(String(o.status||"")+String(o.paymentStatus||""))?0:Number(o.total||0)),0);m.taxUnlock(r);if(m.taxInstalled())m.taxTick(orders)}).catch(()=>{});import("./biz.js").then(m=>m.bizStep({products,reviews,procurementRows,orders})).catch(()=>{});return changed;}finally{procurementBusy=false;}
+  if(changed)await ensureProcurement();import("./ops.js").then(m=>m.opsStep({products,reviews,procurementRows,orders})).catch(()=>{});import("./whlib.js").then(m=>m.whTick(products)).catch(()=>{});import("./events.js").then(m=>m.eventTick()).catch(()=>{});import("./cslib.js").then(m=>m.csTick()).catch(()=>{});import("./surprise.js").then(m=>m.surpriseTick()).catch(()=>{});import("./xlib.js").then(m=>m.xSync(products)).catch(()=>{});import("./taxlib.js").then(m=>{const r=orders.reduce((a,o)=>a+(/취소|환불|실패/.test(String(o.status||"")+String(o.paymentStatus||""))?0:Number(o.total||0)),0);m.taxUnlock(r);if(m.taxInstalled())m.taxTick(orders)}).catch(()=>{});import("./biz.js").then(m=>m.bizStep({products,reviews,procurementRows,orders})).catch(()=>{});return changed;}finally{procurementBusy=false;}
 }
 let procurementTimer=null,procurementBooting=false;
 async function bootProcurementAutomation(){
@@ -582,7 +584,7 @@ async function resetHistory(){
   for(let i=0;i<refs.length;i+=450){const b=writeBatch(db);refs.slice(i,i+450).forEach(r=>b.delete(r));await b.commit()}
   for(let i=0;i<products.length;i+=450){const b=writeBatch(db);products.slice(i,i+450).forEach(p=>b.update(doc(db,COL.products,String(p.id)),{sold:0}));await b.commit()}
   localStorage.removeItem("shoppingmall_ai_simulator_enabled");
-  for(const k of ["object_cash_ledger_v1","object_cash_cache","object_staff_v1","object_perk_v1","object_biz_v1","object_season_v1","object_rival_v1","object_tax_v1","object_wh_v1","object_cs_v1","object_used_v1","object_used_v2","object_x_v1","object_x_seen","object_bank_v1","object_surprise_v1","object_notif_queue","object_app_jobs","object_app_tax","shoppingmall_reputation","object_popup_v1","object_materials","object_intl_market","object_exposure_boost","shoppingmall_customer_multiplier","shoppingmall_ai_weather_cache","shoppingmall_ai_popularity","shoppingmall_ai_shipping_checked_at","object_admin_seen_reviews","object_wc_zero_notified","object_wc_seen","object_gacha_log"])localStorage.removeItem(k);
+  for(const k of ["object_cash_ledger_v1","object_cash_cache","object_staff_v1","object_perk_v1","object_ev_v1","object_biz_v1","object_season_v1","object_rival_v1","object_tax_v1","object_wh_v1","object_cs_v1","object_used_v1","object_used_v2","object_x_v1","object_x_seen","object_bank_v1","object_surprise_v1","object_notif_queue","object_app_jobs","object_app_tax","shoppingmall_reputation","object_popup_v1","object_materials","object_intl_market","object_exposure_boost","shoppingmall_customer_multiplier","shoppingmall_ai_weather_cache","shoppingmall_ai_popularity","shoppingmall_ai_shipping_checked_at","object_admin_seen_reviews","object_wc_zero_notified","object_wc_seen","object_gacha_log"])localStorage.removeItem(k);
   window.__gc?.reset();
   for(const k of Object.keys(localStorage))if(/^object_(tier_|popup_seen_)/.test(k))localStorage.removeItem(k);
   ops={...ops,purchases:[],defectLoss:0,accidentLoss:0,lastDay:""};saveOps();
