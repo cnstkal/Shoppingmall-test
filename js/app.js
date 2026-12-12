@@ -214,9 +214,17 @@ function rareMerge(row,ev){
  return {...row,...patch,lastEvent:event,updatedAt:now,nextEventAt:now+Math.floor(24+Math.random()*24)*3600000,
   history:[{at:now,event,previousCost:Number(row.currentCost)||0,currentCost:patch.currentCost??(Number(row.currentCost)||0),status:patch.status||row.status,availableQty:patch.availableQty??row.availableQty,minOrder:patch.minOrder??row.minOrder,supplier:row.supplier},...(row.history||[])].slice(0,20)};
 }
+// 특가·대량할인 같은 좋은 소식은 관리자 화면에 바로 반영하지 않고, 위챗으로 오퍼(수락/거절)를 보낸다
+function asOffer(row,next){
+ if(!/특가|대량 할인|헐값/.test(next.lastEvent||"")||row.nego?.pending||!(Number(next.availableQty)>0))return next;
+ const old=Number(row.currentCost||0),price=Number(next.currentCost||0),pct=old>0?Math.round((1-price/old)*100):0;
+ const offer={type:"offer",price,qty:Number(next.availableQty),min:Number(next.minOrder||1),merit:next.lastEvent};
+ const text="["+row.productName+"] "+next.lastEvent+" 오퍼예요! 개당 "+money(price)+(pct>0?" (현재가보다 "+pct+"% 저렴)":"")+" · 최대 "+offer.qty+"개 · "+offer.min+"개부터 가능해요. 수락하시겠어요?";
+ return {...next,currentCost:row.currentCost,availableQty:row.availableQty,minOrder:row.minOrder,status:row.status,lastEvent:"오퍼 도착 · "+next.lastEvent,nego:{...(row.nego||{}),pending:offer,v:Date.now(),log:[...(row.nego?.log||[]),{who:"seller",text}].slice(-60)}};
+}
 async function runProcurementMarket(){
   if(procurementBusy)return false;procurementBusy=true;let changed=false;
-  try{rollMaterials();rollIntlMarket();rollOps();rollAccidents();rollLifecycle();await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const rare=await pickRare(row);const next=rare?rareMerge(row,rare):procurementEvent(row);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;if(row.exclusive&&["limited","unavailable","discontinued"].includes(next.status)){const pen=Math.round(Number(row.minOrder||1)*Number(next.currentCost||0)*0.1);window.cashRecord?.({type:"penalty",amount:-pen,note:"독점 계약 위약금"});toast("독점 계약 위약금 "+money(pen));}}}
+  try{rollMaterials();rollIntlMarket();rollOps();rollAccidents();rollLifecycle();await ensureProcurement();const now=Date.now();for(const row of procurementRows){if(Number(row.nextEventAt||0)<=now){const rare=await pickRare(row);let next=rare?rareMerge(row,rare):procurementEvent(row);next=asOffer(row,next);await setDoc(doc(db,PROC_COL,row.id),next);changed=true;if(row.exclusive&&["limited","unavailable","discontinued"].includes(next.status)){const pen=Math.round(Number(row.minOrder||1)*Number(next.currentCost||0)*0.1);window.cashRecord?.({type:"penalty",amount:-pen,note:"독점 계약 위약금"});toast("독점 계약 위약금 "+money(pen));}}}
   if(changed)await ensureProcurement();return changed;}finally{procurementBusy=false;}
 }
 let procurementTimer=null,procurementBooting=false;
@@ -507,20 +515,6 @@ function nav(){document.querySelectorAll("[data-view]").forEach(a=>{a.classList.
    if(!showG&&gd)gd.remove();}
  }
  
- const stockLink=document.querySelector('[data-view="procurement"]');
- if(stockLink){
-  const zeroCount=products.filter(p=>Number(p.stock)===0).length;
-  let badge=stockLink.querySelector(".stock-zero-badge");
-  const ZK="object_admin_seen_zero_stock";let seenZero=Number(localStorage.getItem(ZK)||0);
-  if(view==="procurement"){seenZero=zeroCount;try{localStorage.setItem(ZK,String(zeroCount))}catch{}}
-  if(zeroCount>seenZero&&view!=="procurement"){
-   if(!badge){badge=document.createElement("span");badge.className="stock-zero-badge";badge.setAttribute("aria-label","품절 상품 있음");stockLink.appendChild(badge);}
-   badge.textContent="";
-  }else if(badge)badge.remove();
-  const showDot=zeroCount>seenZero&&view!=="procurement";
-  const groupSummary=stockLink.closest("details")?.querySelector("summary");
-  if(groupSummary){let gb=groupSummary.querySelector(".stock-zero-badge");if(showDot){if(!gb){gb=document.createElement("span");gb.className="stock-zero-badge";gb.setAttribute("aria-label","품절 상품 있음");groupSummary.appendChild(gb)}}else if(gb)gb.remove();}
- }
 }
 window.addEventListener("hashchange",()=>{const next=readAdminView();if(next!==view){editing=false;view=next;adminRender()}});
 window.addEventListener("popstate",()=>{const next=readAdminView();if(next!==view){editing=false;view=next;adminRender()}});

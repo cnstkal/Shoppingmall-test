@@ -11,12 +11,14 @@ export function negoOf(r){const n=r.nego||{},now=Date.now(),cool=!!n.resetAt&&n.
 function parseOffer(text){const m=text.replace(/,/g,"").match(/(\d+(?:\.\d+)?)\s*(원|%|퍼)?/);if(!m)return null;const n=Number(m[1]);if(m[2]==="%"||m[2]==="퍼")return{pct:n};if(m[2]==="원"||n>=100)return{price:Math.round(n)};return{pct:n}}
 export function negoStep(r,text){
  const n=negoOf(r),t=String(text||"").trim();if(!t)return{};
+ if(n.pending?.type==="offer"&&!(t.length<=12&&(YES.test(t)||NO.test(t))))return{err:"오퍼에는 수락 또는 거절만 할 수 있어요."};
  if(n.cool&&!n.pending)return{err:"협상 기회를 모두 썼어요. 잠시 후 다시 얘기해 주세요."};
  {
   const cost=Number(r.currentCost||0),now=Date.now(),short=t.length<=12;
   const add=[{who:"me",text:t}],say=s=>add.push({who:"seller",text:s});
-  let left=n.left,rel=n.rel,deal=n.deal,pending=n.pending,resetAt=n.resetAt;
+  let rowPatch,left=n.left,rel=n.rel,deal=n.deal,pending=n.pending,resetAt=n.resetAt;
   if(pending&&short&&YES.test(t)){
+   if(pending.type==="offer"){deal={price:pending.price,min:pending.min||1,bonus:0,until:now+DEAL_TIME};rowPatch={status:"available",currentCost:pending.price,availableQty:pending.qty,minOrder:pending.min||1}}
    if(pending.type==="counter")deal={price:pending.price,min:1,bonus:0,until:now+DEAL_TIME};
    if(pending.type==="exclusive")deal={price:Math.round(cost*(1+pending.pct/100)),min:10,bonus:2,until:now+EXCL_TIME,exclusive:true};
    if(pending.type==="bonus")deal={price:cost,min:1,bonus:pending.bonus,until:now+DEAL_TIME};
@@ -61,6 +63,6 @@ export function negoStep(r,text){
    }
   }
   const nego={left:Math.max(0,left),resetAt,rel,deals:n.deals,deal,pending,log:[...n.log,...add].slice(-LOG_MAX)};
-  return{nego};
+  return{nego,rowPatch};
  }
 }

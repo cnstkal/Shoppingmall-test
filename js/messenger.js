@@ -5,66 +5,85 @@ import {doc,updateDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase
 import {negoOf,sceneOf,NEGO_TRIES,negoStep,activeDeal,LOG_MAX} from "./nego.js";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>Number(n||0).toLocaleString("ko-KR")+"원";
 const COL="shoppingmall_procurement",COLORS=["#576b95","#e0715d","#3aa86a","#8a6fd1","#d99a2b","#2b9ab8"],CHO="ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ";
-let prods={},local={},sh=null,rows=[],ids=null,allRows=[],cur=new URLSearchParams(location.search).get("room")||"",tab="chat",q="",busy=false,typing=false,tmpLog=null;
+let prods={},local={},sh=null,rows=[],ids=null,allRows=[],P=new URLSearchParams(location.search),curS=P.get("supplier")||"",selP=P.get("room")||"",tab="chat",q="",busy=false,typing=false,tmpLog=null;
 const toast=m=>{const t=$("#mgToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2200)};
+const LOW=5,SK="object_wc_seen";
 const name=r=>r.supplier||"공급처",color=s=>COLORS[[...String(s)].reduce((h,c)=>h+c.charCodeAt(0),0)%COLORS.length];
-const room=()=>rows.find(r=>r.id===cur);
-const av=(s,extra="")=>'<i class="wc-av" style="background:'+color(s)+'">'+esc([...s][0]||"?")+extra+'</i>';
 const stk=r=>{const p=prods[String(r.productId)];return p?Number(p.stock||0):Infinity},stkTxt=r=>{const v=stk(r);return v===Infinity?"":"재고 "+v+"개"};
+const seen=()=>{try{return JSON.parse(localStorage.getItem(SK)||"{}")}catch{return{}}};
+const lowNew=r=>stk(r)<=LOW&&stk(r)!==Infinity&&seen()[r.productId]!==stk(r),unread=r=>(negoOf(r).pending?1:0)+(lowNew(r)?1:0);
+const markSeen=r=>{if(stk(r)===Infinity)return;const m=seen();m[r.productId]=stk(r);try{localStorage.setItem(SK,JSON.stringify(m))}catch{}};
 const optKeys=p=>(p.options||[]).length===1?p.options[0].values.map(v=>p.options[0].name+":"+v).filter(k=>Object.prototype.hasOwnProperty.call(p.variantStock||{},k)):Object.keys(p.variantStock||{});
 const optAvail=(r,keys)=>{const total=Math.max(0,Number(r.availableQty||0)),base=r.optionAvail||{};if(keys.length&&keys.every(k=>base[k]!==undefined)&&keys.reduce((a,k)=>a+Math.max(0,Number(base[k])||0),0)===total)return Object.fromEntries(keys.map(k=>[k,Math.max(0,Number(base[k])||0)]));const even=Math.floor(total/Math.max(1,keys.length)),rem=total-even*keys.length;return Object.fromEntries(keys.map((k,i)=>[k,even+(i<rem?1:0)]))};
+
+const sups=()=>{const by={};rows.forEach(r=>(by[name(r)]??=[]).push(r));return Object.entries(by).map(([n,rs])=>({n,rs,min:Math.min(...rs.map(stk)),un:rs.reduce((a,r)=>a+unread(r),0)})).sort((a,b)=>a.min-b.min)};
+const supOf=n=>sups().find(x=>x.n===n),prodRow=()=>rows.find(r=>r.id===selP&&name(r)===curS);
+const av=(s,extra="")=>'<i class="wc-av" style="background:'+color(s)+'">'+esc([...s][0]||"?")+extra+'</i>';
 const grp=s=>{const c=[...s][0]||"#",k=c.charCodeAt(0);return k>=0xAC00&&k<=0xD7A3?CHO[Math.floor((k-0xAC00)/588)]:/[a-z]/i.test(c)?c.toUpperCase():"#"};
-const pending=()=>rows.filter(r=>negoOf(r).pending).length;
-const bubbles=log=>log.map(m=>m.who==="sys"?'<p class="wc-sys">'+esc(m.text)+'</p>':'<div class="wc-m '+(m.who==="me"?"me":"")+'">'+(m.who==="me"?'<i class="wc-av" style="background:#9aa5b8">나</i>':av(curName()))+'<span>'+esc(m.text)+'</span></div>').join("");
-const curName=()=>{const r=room();return r?name(r):""};
-const searchBox='<div class="wc-search"><label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="mgQ" placeholder="검색" value="'+"\0"+'"></label></div>';
+const totalUn=()=>rows.reduce((a,r)=>a+unread(r),0);
+const bubbles=log=>log.map(m=>m.who==="sys"?'<p class="wc-sys">'+esc(m.text)+'</p>':'<div class="wc-m '+(m.who==="me"?"me":"")+'">'+(m.who==="me"?'<i class="wc-av" style="background:#9aa5b8">나</i>':av(curS))+'<span>'+esc(m.text)+'</span></div>').join("");
+const searchBox='<div class="wc-search"><label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="mgQ" placeholder="검색"></label></div>';
+function lastLine(x){const w=[...x.rs].sort((a,b)=>Number(b.nego?.v||0)-Number(a.nego?.v||0)).find(r=>negoOf(r).log.some(m=>m.who!=="sys"));
+ if(x.rs.some(r=>negoOf(r).pending)){const r=x.rs.find(r=>negoOf(r).pending);return negoOf(r).log.filter(m=>m.who==="seller").at(-1)?.text||"["+r.productName+"] 제안이 도착했어요"}
+ const l=x.rs.find(lowNew);if(l)return "⚠ "+l.productName+" 재고 "+stk(l)+"개 남음";
+ return w?"["+w.productName+"] "+negoOf(w).log.filter(m=>m.who!=="sys").at(-1).text:x.rs.length+"개 상품 거래 가능";}
 function chatList(){
- const list=rows.filter(r=>!q||(name(r)+r.productName+(negoOf(r).log.at(-1)?.text||"")).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>stk(a)-stk(b));
- return list.length?list.map(r=>{const n=negoOf(r),last=n.log.filter(m=>m.who!=="sys").at(-1);return '<button type="button" class="wc-row" data-room="'+esc(r.id)+'">'+av(name(r),n.pending?'<u>1</u>':"")+'<div class="wc-meta"><b>'+esc(name(r))+' · '+esc(r.productName)+'</b><span>'+esc(last?last.text:sceneOf(r)[2])+'</span></div>'+(n.deal?'<em class="wc-date ok">성사</em>':stkTxt(r)?'<em class="wc-date">'+stkTxt(r)+'</em>':"")+'</button>'}).join(""):'<p class="wc-empty">대화할 공급처가 없어요.</p>';
+ const list=sups().filter(x=>!q||(x.n+x.rs.map(r=>r.productName).join(" ")).toLowerCase().includes(q.toLowerCase()));
+ return list.length?list.map(x=>'<button type="button" class="wc-row" data-sup="'+esc(x.n)+'">'+av(x.n,x.un?'<u>'+x.un+'</u>':"")+'<div class="wc-meta"><b>'+esc(x.n)+'</b><span>'+esc(lastLine(x))+'</span></div>'+(x.min!==Infinity?'<em class="wc-date'+(x.min<=LOW?' low':'')+'">재고 '+x.min+'</em>':"")+'</button>').join(""):'<p class="wc-empty">대화할 공급처가 없어요.</p>';
 }
 function contacts(){
- const by={};rows.forEach(r=>(by[name(r)]??=[]).push(r));
- const secs={};Object.keys(by).sort((a,b)=>a.localeCompare(b,"ko")).forEach(n=>(secs[grp(n)]??=[]).push(n));
+ const secs={};sups().map(x=>x.n).sort((a,b)=>a.localeCompare(b,"ko")).forEach(n=>(secs[grp(n)]??=[]).push(n));
  const keys=Object.keys(secs).sort((a,b)=>a==="#"?1:b==="#"?-1:a.localeCompare(b,"ko"));
- return keys.length?keys.map(k=>'<div class="wc-sec">'+esc(k)+'</div>'+secs[k].map(n=>'<button type="button" class="wc-row" data-room="'+esc(by[n][0].id)+'">'+av(n)+'<div class="wc-meta"><b>'+esc(n)+'</b><span>'+by[n].length+'개 상품 공급</span></div></button>').join("")).join("")+'<div class="wc-idx">'+keys.map(esc).join("<br>")+'</div>':'<p class="wc-empty">대화할 공급처가 없어요.</p>';
+ return keys.length?keys.map(k=>'<div class="wc-sec">'+esc(k)+'</div>'+secs[k].map(n=>'<button type="button" class="wc-row" data-sup="'+esc(n)+'">'+av(n)+'<div class="wc-meta"><b>'+esc(n)+'</b><span>'+supOf(n).rs.length+'개 상품 공급</span></div></button>').join("")).join("")+'<div class="wc-idx">'+keys.map(esc).join("<br>")+'</div>':'<p class="wc-empty">대화할 공급처가 없어요.</p>';
 }
 function renderMain(){
  $("#mgRoom").hidden=true;$("#mgMain").hidden=false;
  const T={chat:"채팅",contacts:"대화 상대",find:"검색",me:"나"};$("#mgTitle").textContent=T[tab];
  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
- const p=pending(),bd=$("#mgBadge");bd.hidden=!p;bd.textContent=p;
+ const p=totalUn(),bd=$("#mgBadge");bd.hidden=!p;bd.textContent=p;
  const body=$("#mgBody");
- if(tab==="chat"){body.innerHTML=searchBox.replace("\0","")+'<div id="mgList">'+chatList()+'</div>';const i=$("#mgQ");i.value=q}
- else if(tab==="contacts")body.innerHTML=searchBox.replace("\0","")+contacts();
+ if(tab==="chat"){body.innerHTML=searchBox+'<div id="mgList">'+chatList()+'</div>';$("#mgQ").value=q}
+ else if(tab==="contacts")body.innerHTML=searchBox+contacts();
  else body.innerHTML='<p class="wc-me">'+(tab==="me"?"내 프로필은 준비 중이에요.":"검색은 준비 중이에요.")+'</p>';
 }
+function pick(r){selP=r.id;markSeen(r)}
 function renderRoom(){
- const r=room();if(!r){cur="";return render()}
+ const x=curS&&supOf(curS);if(!x){curS="";return render()}
+ if(!selP){const f=x.rs.find(r=>negoOf(r).pending)||(x.rs.length===1?x.rs[0]:null);if(f)pick(f)}
  $("#mgMain").hidden=true;const el=$("#mgRoom");el.hidden=false;
- const n=negoOf(r),cost=Number(r.currentCost||0),deal=n.deal,log=tmpLog||(n.log.length?n.log:[{who:"seller",text:sceneOf(r)[2]}]);
- const chips=n.pending?[["좋아요","좋아요 · 수락"],["싫어요","싫어요 · 거절"]]:[["5%","5% 인하"],["10%","10% 인하"],["15%","15% 인하"],[Math.round(cost)+"원","현재가로"],["재고 더 주세요","덤 요청"],["독점 거래 원해요","독점"]];
+ const r=prodRow(),back='<button type="button" class="wc-back" data-back aria-label="뒤로">‹'+(totalUn()?'<i>'+totalUn()+'</i>':"")+'</button>';
+ if(!r){
+  el.innerHTML='<header class="wc-h">'+back+'<b>'+esc(curS)+'</b></header><div class="wc-log">'+bubbles([{who:"seller",text:"어서 오세요! 어떤 상품으로 이야기할까요? 상품마다 협상 기회가 3번씩 있어요."}])+'</div><div class="wc-plist">'+x.rs.map(r=>{const n=negoOf(r);return '<button type="button" class="wc-prod" data-pick="'+esc(r.id)+'"><span><b>'+esc(r.productName)+'</b><small>'+money(r.currentCost)+' · '+stkTxt(r)+'</small></span><em>'+(n.pending?'<u>오퍼</u>':lowNew(r)?'<u>재고 부족</u>':"")+'기회 '+"●".repeat(n.left)+"○".repeat(Math.max(0,NEGO_TRIES-n.left))+'</em></button>'}).join("")+'</div>';
+  return;
+ }
+ const n=negoOf(r),cost=Number(r.currentCost||0),deal=n.deal,offer=n.pending?.type==="offer",
+  base=tmpLog||(n.log.length?n.log:[{who:"seller",text:sceneOf(r)[2]}]),
+  log=stk(r)<=LOW&&stk(r)!==Infinity&&!tmpLog?[{who:"seller",text:"⚠ "+r.productName+" 재고가 "+(stk(r)?stk(r)+"개 남았어요.":"다 떨어졌어요.")+" 지금 주문하시겠어요?"},...base]:base,
+  ok=(r.status==="available"||r.status==="limited")&&Number(r.availableQty)>=Number(r.minOrder||1),
+  chips=n.pending?(offer?[["수락","수락"],["거절","거절"]]:[["좋아요","좋아요 · 수락"],["싫어요","싫어요 · 거절"]]):[["5%","5% 인하"],["10%","10% 인하"],["15%","15% 인하"],[Math.round(cost)+"원","현재가로"],["재고 더 주세요","덤 요청"],["독점 거래 원해요","독점"]];
  const keep=el.querySelector("#mgIn")?.value||"";
- el.innerHTML='<header class="wc-h"><button type="button" class="wc-back" data-back aria-label="뒤로">‹'+(pending()?'<i>'+pending()+'</i>':"")+'</button><b>'+esc(name(r))+(stkTxt(r)?' · '+stkTxt(r):'')+'</b></header>'
-  +'<div class="wc-info"><span>'+esc(r.productName)+' · '+money(cost)+'</span><span class="wc-bar"><i style="width:'+n.rel+'%"></i></span><span>호감 '+n.rel+' · 기회 '+"●".repeat(n.left)+"○".repeat(Math.max(0,NEGO_TRIES-n.left))+'</span></div>'
-  +'<div class="wc-log" id="mgLog">'+bubbles(log)+(typing?'<div class="wc-m">'+av(name(r))+'<span class="wc-dots"><span></span><span></span><span></span></span></div>':"")+(n.pending&&!typing?'<p class="wc-sys">제안 대기 중 · 답변을 선택해 주세요</p>':"")+'</div>'
-  +(deal?'<div class="wc-deal"><span>합의가 <b>'+money(deal.price)+'</b>'+(deal.bonus?' · 덤 '+deal.bonus+'개':"")+(deal.min>1?' · '+deal.min+'개 이상':"")+'</span><button type="button" data-order>주문하기</button></div>':"")
-  +(n.cool&&!n.pending?'<p class="wc-rest">협상 재개 '+new Date(n.resetAt).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'</p>':'<div class="wc-chips">'+chips.map(c=>'<button type="button" data-send="'+esc(c[0])+'">'+esc(c[1])+'</button>').join("")+'</div>')
-  +'<form class="wc-form" id="mgForm"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12"/><path d="M12 11q4 4 0 8M16 9q6 6 0 12"/></svg><input id="mgIn" autocomplete="off" placeholder="메시지 입력 (예: 7000원, 10%)"><button>전송</button></form>';
- el.querySelector("#mgIn").value=keep;const lg=$("#mgLog");lg.scrollTop=lg.scrollHeight;
+ el.innerHTML='<header class="wc-h">'+back+'<b>'+esc(curS)+(stkTxt(r)?' · '+stkTxt(r):'')+'</b></header>'
+  +'<div class="wc-info"><button type="button" class="wc-swap" data-pick="">'+esc(r.productName)+' ▾</button><span>'+money(cost)+'</span><span class="wc-bar"><i style="width:'+n.rel+'%"></i></span><span>기회 '+"●".repeat(n.left)+"○".repeat(Math.max(0,NEGO_TRIES-n.left))+'</span></div>'
+  +'<div class="wc-log" id="mgLog">'+bubbles(log)+(typing?'<div class="wc-m">'+av(curS)+'<span class="wc-dots"><span></span><span></span><span></span></span></div>':"")+(n.pending&&!typing?'<p class="wc-sys">'+(offer?'오퍼예요 · 수락 또는 거절만 할 수 있어요':'제안 대기 중 · 답변을 선택해 주세요')+'</p>':"")+'</div>'
+  +(deal?'<div class="wc-deal"><span>합의가 <b>'+money(deal.price)+'</b>'+(deal.bonus?' · 덤 '+deal.bonus+'개':"")+(deal.min>1?' · '+deal.min+'개 이상':"")+'</span><button type="button" data-order>주문하기</button></div>':(!n.pending&&ok?'<div class="wc-deal wc-plain"><span>현재가 <b>'+money(cost)+'</b></span><button type="button" data-order>바로 매입</button></div>':""))
+  +(n.cool&&!n.pending?'<p class="wc-rest">협상 재개 '+new Date(n.resetAt).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'</p>':'<div class="wc-chips'+(n.pending?' two':'')+'">'+chips.map(c=>'<button type="button" data-send="'+esc(c[0])+'">'+esc(c[1])+'</button>').join("")+'</div>')
+  +(offer?"":'<form class="wc-form" id="mgForm"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12"/><path d="M12 11q4 4 0 8M16 9q6 6 0 12"/></svg><input id="mgIn" autocomplete="off" placeholder="메시지 입력 (예: 7000원, 10%)"><button>전송</button></form>');
+ const inp=el.querySelector("#mgIn");if(inp)inp.value=keep;const lg=$("#mgLog");lg.scrollTop=lg.scrollHeight;
 }
-function render(){room()?renderRoom():renderMain()}
+function render(){curS?renderRoom():renderMain()}
 async function send(text){
- const r=room();if(!r||busy)return;const res=negoStep(r,text);if(res.err)return toast(res.err);if(!res.nego)return;
+ const r=prodRow();if(!r||busy)return;const res=negoStep(r,text);if(res.err)return toast(res.err);if(!res.nego)return;
  res.nego.v=Date.now();const hadDeal=negoOf(r).deal;
  busy=true;const before=negoOf(r).log.length;tmpLog=res.nego.log.slice(0,before+1);typing=true;renderRoom();
- const save=updateDoc(doc(db,COL,r.id),{nego:res.nego}).then(()=>{Object.assign(r,{nego:res.nego});local[r.id]=res.nego});
+ const save=updateDoc(doc(db,COL,r.id),{nego:res.nego,...(res.rowPatch||{})}).then(()=>{Object.assign(r,{nego:res.nego},res.rowPatch||{});local[r.id]=res.nego});
  try{await Promise.all([save,new Promise(ok=>setTimeout(ok,700))])}catch(e){toast("저장 실패: "+(e.code||e.message))}
  busy=false;typing=false;tmpLog=null;renderRoom();
  const d=activeDeal(r);if(d&&!res.nego.pending&&(!hadDeal||hadDeal.until!==d.until))setTimeout(openBuy,300);
 }
 document.addEventListener("click",e=>{
- const g=e.target.closest("[data-room]");if(g){cur=g.dataset.room;history.replaceState(null,"","?room="+encodeURIComponent(cur));return render()}
- if(e.target.closest("[data-back]")){cur="";history.replaceState(null,"","messenger.html");return render()}
+ const g=e.target.closest("[data-sup]");if(g){curS=g.dataset.sup;selP="";history.replaceState(null,"","?supplier="+encodeURIComponent(curS));return render()}
+ const pk=e.target.closest("[data-pick]");if(pk){const r=rows.find(x=>x.id===pk.dataset.pick);if(r)pick(r);else selP="";return renderRoom()}
+ if(e.target.closest("[data-back]")){curS="";selP="";history.replaceState(null,"","messenger.html");return render()}
  const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;q="";return render()}
  const s=e.target.closest("[data-send]");if(s)return send(s.dataset.send);
  if(e.target.closest("[data-order]"))return openBuy();
@@ -76,7 +95,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{if(sh&&(e.target.id==="mgQty"||e.target.dataset.ov)){const v=Math.max(0,Math.round(Number(e.target.value)||0));if(e.target.id==="mgQty")sh.qty=v;else sh.qtys[e.target.dataset.ov]=Math.min(sh.cap[e.target.dataset.ov]||0,v);$("#mgTot").textContent=money(sh.price*shQ());return}
  if(e.target.id!=="mgQ"||tab!=="chat")return;q=e.target.value.trim();$("#mgList").innerHTML=chatList()});
 document.addEventListener("submit",e=>{if(e.target.id!=="mgForm")return;e.preventDefault();const i=$("#mgIn"),t=i.value.trim();if(t){i.value="";send(t)}});
-function openBuy(){const r=room(),p=r&&prods[String(r.productId)],d=r&&activeDeal(r);if(!d||!p)return toast("성사된 거래가 없어요.");
+function openBuy(){const r=prodRow(),p=r&&prods[String(r.productId)],d=r&&(activeDeal(r)||((r.status==="available"||r.status==="limited")&&{price:Number(r.currentCost||0),min:1,bonus:0}));if(!d||!p)return toast("지금은 매입할 수 없어요.");
  const bonus=d.bonus||0,min=Math.max(Number(r.minOrder||1),d.min||1),opts=optKeys(p),cap=opts.length?optAvail(r,opts):{},max=Math.max(0,(opts.length?Object.values(cap).reduce((a,b)=>a+b,0):Number(r.availableQty||0))-bonus);
  if(max<min)return toast("지금 살 수 있는 수량이 부족해요.");
  sh={id:r.id,min,max,bonus,price:Number(d.price),opts,cap,qty:min,qtys:Object.fromEntries(opts.map(k=>[k,0]))};drawSheet()}
@@ -103,6 +122,6 @@ async function buyNow(){const r=rows.find(x=>x.id===sh.id),p=prods[String(r?.pro
   sh=null;drawSheet();toast("주문 완료! 재고 "+ch.stock+"개");
  }catch(e){toast("주문 실패: "+(e.code||e.message))}busy=false;renderRoom()}
 const fix=x=>local[x.id]&&Number(x.nego?.v||0)<local[x.id].v?{...x,nego:local[x.id]}:x;
-const apply=()=>{if(ids&&!busy&&!sh&&!document.activeElement?.matches("#mgQ,#mgIn"))render()};
+const apply=()=>{if(!curS&&selP){const r=rows.find(x=>x.id===selP);if(r)curS=name(r)}if(ids&&!busy&&!sh&&!document.activeElement?.matches("#mgQ,#mgIn"))render()};
 watch(COL,rs=>{allRows=rs;rows=ids?allRows.filter(x=>ids.has(String(x.productId))).map(fix):[];apply()},e=>{console.error(e);$("#mgBody").innerHTML='<p class="wc-empty">불러오지 못했어요. ['+esc(e.code||e.message)+']</p>'});
 watch("shoppingmall_products",ps=>{prods=Object.fromEntries(ps.map(p=>[String(p.id),p]));ids=new Set(Object.keys(prods));rows=allRows.filter(x=>ids.has(String(x.productId))).map(fix);apply()},e=>console.error(e));
