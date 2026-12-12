@@ -258,3 +258,4 @@
 .kj-edge{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:linear-gradient(90deg,#0000,#fffa 50%,#0005);pointer-events:none}
 
 .kuji-ticket.sold,.kuji-ticket.sold.selected{background:#cfcfcf!important;border:1px solid #b5b5b5!important;opacity:.5;filter:grayscale(1);animation:none!important;pointer-events:none;box-shadow:none!important}
+.kuji-result-grid{margin-bottom:22px!important;padding-bottom:4px}.kuji-result-grid+button{margin-top:6px}
