@@ -18,7 +18,7 @@ addEventListener("message",e=>{if(e.origin!==location.origin)return;const m=e.da
 try{const s=JSON.parse(sessionStorage.getItem("ph_app"));if(s)openApp(s.name,s.extra)}catch{}
 
 // 앱 안의 스크롤바는 숨김 (iOS처럼)
-frame.addEventListener("load",()=>{try{const d=frame.contentDocument;d.documentElement.classList.add("in-phone");const c=getComputedStyle(d.body).backgroundColor;document.querySelector(".status").style.background=c==="rgba(0, 0, 0, 0)"?"#fff":c}catch{}});
+frame.addEventListener("load",()=>{if(!document.body.dataset.app)return;try{const d=frame.contentDocument;d.documentElement.classList.add("in-phone");const c=getComputedStyle(d.body).backgroundColor;document.querySelector(".status").style.background=c==="rgba(0, 0, 0, 0)"?"#fff":c}catch{}});
 
 // 재고가 0개가 되면 위챗 알림 배너 (누르면 그 판매자 채팅방으로)
 const nf=$("#phNotif"),NK="object_wc_zero_notified";let nq=[],nt=0,prods=null,procs=null;
