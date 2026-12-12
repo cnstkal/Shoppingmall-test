@@ -7,7 +7,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>
 const COL="shoppingmall_procurement",COLORS=["#576b95","#e0715d","#3aa86a","#8a6fd1","#d99a2b","#2b9ab8"],CHO="ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ";
 let prods={},local={},sh=null,rows=[],ids=null,allRows=[],P=new URLSearchParams(location.search),curS=P.get("supplier")||"",selP=P.get("room")||"",tab="chat",q="",busy=false,typing=false,tmpLog=null;
 const toast=m=>{const t=$("#mgToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2200)};
-const LOW=5,SK="object_wc_seen";
+const LOW=0,SK="object_wc_seen";
 const name=r=>r.supplier||"공급처",color=s=>COLORS[[...String(s)].reduce((h,c)=>h+c.charCodeAt(0),0)%COLORS.length];
 const stk=r=>{const p=prods[String(r.productId)];return p?Number(p.stock||0):Infinity},stkTxt=r=>{const v=stk(r);return v===Infinity?"":"재고 "+v+"개"};
 const seen=()=>{try{return JSON.parse(localStorage.getItem(SK)||"{}")}catch{return{}}};
