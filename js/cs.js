@@ -6,7 +6,7 @@ import {doc,updateDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase
 import {csState,csChoices,csReply,csTick,csStaff} from "./cslib.js";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2200)},hm=t=>new Date(t).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
-let tab="live",room=null,rows=[],err="",typing=false;
+let tab=localStorage.getItem("object_cs_tab")||"live",room=null,rows=[],err="",typing=false;
 const Q=["배송은 출고 후 1~2일 내 도착해요.","재입고 일정은 확정되면 공지로 알려드릴게요.","확인 후 안내드릴게요. 감사합니다!"];
 function live(){const {rooms,stats}=csState(),st=csStaff();
  if(room){const r=rooms.find(x=>x.id===room);if(!r){room=null;return live()}
@@ -28,4 +28,4 @@ document.addEventListener("click",e=>{const t=e.target;let b;
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.querySelector("input").value.trim();if(f.dataset.send!==undefined){toast(csReply(room,"",v))}else if(f.dataset.iform){if(!v)return toast("내용을 입력해 주세요");return upd(f.dataset.iform,{status:"답변 완료",reply:v,repliedAt:Date.now(),repliedBy:"사장"})}draw()});
 document.addEventListener("focusin",e=>{if(e.target.matches("input"))typing=true});document.addEventListener("focusout",()=>{typing=false});
 watch("shoppingmall_reviews",r=>{rows=r;draw()},e=>{err="문의 불러오기 오류: "+(e.code||e.message);draw()});
-csTick();draw();setInterval(()=>{if(csTick()||true)draw()},4000);
+localStorage.removeItem("object_cs_tab");csTick();draw();setInterval(()=>{if(csTick()||true)draw()},4000);
