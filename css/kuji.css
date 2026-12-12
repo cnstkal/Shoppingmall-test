@@ -246,3 +246,13 @@
 @media(max-width:560px){.kuji-ticket-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important;align-content:start;grid-auto-rows:auto}.kuji-ticket{aspect-ratio:1.5;overflow:visible;margin:0!important;box-shadow:0 3px 6px #0005}}
 
 .kuji-reset{display:block;margin:10px auto 0;background:none;border:0;color:#8a8aa5;font-size:12px;text-decoration:underline;cursor:pointer}
+/* 드래그로 뜯기: 왼→오른 드래그에 맞춰 덮개가 찢어짐 */
+.kj-rip{position:relative;width:min(250px,68vw);aspect-ratio:1/1.3;margin:10px auto 16px;touch-action:none;user-select:none;cursor:ew-resize}
+.kj-under{position:absolute;inset:0;background:#fff;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center;color:#111}
+.kj-under img,.kj-under .kj-ph{width:70%;aspect-ratio:1/1;object-fit:contain;border-radius:8px;background:#f7f7f7;margin-bottom:8px}
+.kj-under b{font-size:16px}.kj-under small{font-size:13px;color:#666;margin-top:4px}
+.kj-cover{position:absolute;inset:0;background:repeating-linear-gradient(135deg,#f6f4ed 0 12px,#e8e5dd 12px 24px);border-radius:6px;display:flex;align-items:center;justify-content:center;color:#222;box-shadow:0 8px 24px #0008}
+.kj-cover b{font-size:20px;letter-spacing:.1em}
+.kj-cover.kj-fall{animation:kjFall .7s ease-in forwards}
+@keyframes kjFall{to{transform:translateY(90px) rotate(10deg);opacity:0}}
+.kj-edge{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:linear-gradient(90deg,#0000,#fffa 50%,#0005);pointer-events:none}
