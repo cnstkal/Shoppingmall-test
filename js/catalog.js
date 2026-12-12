@@ -1,3 +1,4 @@
+import{watch}from"./live.js";
 import {bumpWish} from "./wishcount.js";
 function thumbUrl(u,w){u=String(u||"");return u.includes("res.cloudinary.com/")&&u.includes("/image/upload/")?u.replace("/image/upload/","/image/upload/f_auto,q_auto:good,c_limit,w_"+w+"/"):u}
 import{db}from"./firebase.js";import{collection,onSnapshot,getDocs}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -57,9 +58,8 @@ document.addEventListener("click",e=>{
  const w=e.target.closest("[data-wish]");if(w){const id=w.dataset.wish;const on0=wl.includes(id);wl=on0?wl.filter(x=>x!==id):[...wl,id];bumpWish(id,on0?-1:1);localStorage.setItem("object_wishlist",JSON.stringify(wl));w.classList.toggle("on");if(type==="wish")renderList()}
  const g=e.target.closest("[data-g]");if(g){sel=g.dataset.g;sessionStorage.setItem("cat_sel",sel);renderBrowse()}
 });
-onSnapshot(collection(db,"shoppingmall_gacha_config"),snap=>{gachaProductIds=new Set(snap.docs.map(d=>String(d.id)));if(live.length){isList?renderList():renderBrowse()}},e=>console.warn("gacha catalog sync",e));
 try{const c=JSON.parse(localStorage.getItem("cat_products_cache")||"null");if(Array.isArray(c)&&c.length){live=c;Promise.resolve().then(()=>isList?renderList():renderBrowse())}}catch{}
-onSnapshot(collection(db,"shoppingmall_products"),snap=>{live=snap.docs.map(d=>({...d.data(),id:d.id})).filter(p=>grp(p)!=="gacha").filter(p=>grp(p)!=="normal"||!p.endDate||p.endDate>=today());try{localStorage.setItem("cat_products_cache",JSON.stringify(live))}catch{}isList?renderList():renderBrowse()},e=>{console.error(e);($("#catGrid")||$("#catRight")).innerHTML='<p class="empty-state">상품을 불러오지 못했습니다.</p>'});
+watch("shoppingmall_products",rows=>{live=rows.filter(p=>grp(p)!=="gacha").filter(p=>grp(p)!=="normal"||!p.endDate||p.endDate>=today());try{localStorage.setItem("cat_products_cache",JSON.stringify(live))}catch{}isList?renderList():renderBrowse()},e=>{console.error(e);($("#catGrid")||$("#catRight")).innerHTML='<p class="empty-state">상품을 불러오지 못했습니다.</p>'});
 }
 
 if(document.querySelector("#campaignProducts")){
@@ -95,5 +95,5 @@ document.querySelectorAll(".ws-title button").forEach(b=>b.onclick=()=>{src=b.da
 ["#wsSale","#wsOn","#wsSort"].forEach(s=>$(s).onchange=render);
 $("#wsSearch").onclick=()=>document.querySelector("#siteSearchBtn")?.click();
 $("#catalogProducts").onclick=e=>{const h=e.target.closest(".ws-heart");if(!h)return;const id=h.dataset.id,w=rd("object_wishlist").map(String);const on0=w.includes(id);localStorage.setItem("object_wishlist",JSON.stringify(on0?w.filter(x=>x!==id):[...w,id]));bumpWish(id,on0?-1:1);render()};
-onSnapshot(collection(db,"shoppingmall_products"),s=>{all=s.docs.map(d=>({...d.data(),id:d.id}));render()});
+watch("shoppingmall_products",rows=>{all=rows;render()});
 }

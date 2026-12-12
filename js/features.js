@@ -1,3 +1,4 @@
+import {watch} from "./live.js";
 import { db } from "./firebase.js";
 import { collection, onSnapshot, addDoc, updateDoc, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 function thumbUrl(u,w){u=String(u||"");return u.includes("res.cloudinary.com/")&&u.includes("/image/upload/")?u.replace("/image/upload/","/image/upload/f_auto,q_auto:good,c_limit,w_"+w+"/"):u}
@@ -14,7 +15,8 @@ function csv(name, headers, rows){
   const url=URL.createObjectURL(new Blob(["\ufeff"+body],{type:"text/csv;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
 }
-function listen(path, cb){onSnapshot(collection(db,path),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>console.error("feature listener",path,e))}
+// 상품·공지 외에는 관리자 화면에서만 쓰이므로 일반 화면에서는 구독하지 않는다
+function listen(path, cb){if(!admin&&path!=="shoppingmall_products"&&path!=="shoppingmall_notices")return;watch(path,cb,e=>console.error("feature listener",path,e))}
 listen("shoppingmall_products",v=>{products=v; if(!admin){renderRecent();renderReleaseSchedule();decorateLowStock()} else {renderExtra();markDotIds("procurement",v.filter(p=>Number(p.stock)<=0).map(p=>p.id),"품절 상품 있음")}});
 listen("shoppingmall_orders",v=>{orders=v; if(admin)renderExtra()});
 listen("shoppingmall_notices",v=>{notices=v; if(!admin)showPopup()});
