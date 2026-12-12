@@ -1,5 +1,6 @@
 // CS 실시간 채팅 시뮬레이션: 가상 고객이 문의를 걸고, 답변 품질에 따라 해결/이탈. 고객응대 직원이 있으면 직원이 대신 답한다. 상태는 이 기기(localStorage).
 import {staffView,notify} from "./ops.js";
+import {csOpen,csFollow} from "./textgen.js";
 const K="object_cs_v1",REP="shoppingmall_reputation",pick=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),MIN=6e4;
 const NAMES=["민지","서준","하은","도윤","지우","예린","시우","나연","현우","수아","지호","유나"];
 const TOPICS=[
@@ -20,12 +21,12 @@ function reply(r,label,text,by){const tp=topicOf(r),q=tp.r.find(x=>x[0]===label)
  r.msgs.push({from:"me",t:q?q[2]:text.trim(),at:Date.now(),by});r.mood+=d;r.wait=false;r.react=Date.now()+ri(2,5)*1e3;r.lastAt=Date.now()}
 export function csReply(id,label,text){sync();const r=S.rooms.find(x=>x.id===id);if(!r||r.status!=="open"||!r.wait)return"";if(!label&&!(text||"").trim())return"내용을 입력해 주세요";reply(r,label,text||"",label?"":"직접");save();return"보냈어요"}
 export function csTick(){sync();const now=Date.now();let ch=false,fresh=0;
- let n=0;while(now-S.lastSpawn>=S.next&&n++<3&&S.rooms.filter(r=>r.status==="open").length<8){S.lastSpawn=Math.min(now,S.lastSpawn+S.next);S.next=ri(3,8)*MIN;const tp=pick(TOPICS);S.rooms.push({id:"c"+Date.now()+(S.seq++),name:pick(NAMES)+" 고객님",topic:tp.t,msgs:[{from:"c",t:pick(tp.o),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now});ch=true;fresh++}
+ let n=0;while(now-S.lastSpawn>=S.next&&n++<3&&S.rooms.filter(r=>r.status==="open").length<8){S.lastSpawn=Math.min(now,S.lastSpawn+S.next);S.next=ri(3,8)*MIN;const tp=pick(TOPICS);S.rooms.push({id:"c"+Date.now()+(S.seq++),name:pick(NAMES)+" 고객님",topic:tp.t,msgs:[{from:"c",t:csOpen(tp.t,pick(tp.o)),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now});ch=true;fresh++}
  const staff=csStaff();let cap=staff.reduce((s,e)=>s+1+Math.floor(e.skill/50),0);
  for(const r of S.rooms){if(r.status!=="open")continue;
   if(r.wait){if(now-r.lastAt>30*MIN){r.status="left";r.msgs.push({from:"c",t:"계속 답이 없어서 나갈게요. 다른 데서 살게요.",at:now});S.stats.left++;rep(-1);ch=true}
    else if(cap>0&&now-r.lastAt>90e3){const e=pick(staff),good=Math.random()<.1+e.skill/100*.88,rs=[...topicOf(r).r].sort((a,b)=>b[1]-a[1]),q=good?rs[0]:rs[rs.length-1];reply(r,q[0],"",e.name);cap--;ch=true}}
   else if(now>=r.react){r.round++;if(r.mood>=70||(r.round>=2&&r.mood>=55)){r.msgs.push({from:"c",t:pick(["감사합니다! 덕분에 해결됐어요!","친절하게 답해주셔서 고마워요!"]),at:now});r.status="done";S.stats.done++;rep(.5)}
    else if(r.round>=2){r.msgs.push({from:"c",t:pick(["됐어요. 다신 안 올게요.","이 가게 별로네요 ㅡㅡ"]),at:now});r.status="left";S.stats.left++;rep(-1)}
-   else{r.msgs.push({from:"c",t:pick(FOLLOW),at:now});r.wait=true}r.lastAt=now;ch=true}}
+   else{r.msgs.push({from:"c",t:csFollow(),at:now});r.wait=true}r.lastAt=now;ch=true}}
  if(fresh)notify("CS","새 실시간 문의 "+fresh+"건이 도착했어요","cs","");if(ch)save();return ch}
