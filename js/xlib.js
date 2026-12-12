@@ -2,7 +2,7 @@
 import {cash,notify} from "./ops.js";
 const K="object_x_v1",H=36e5,rn=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원";
 export const TONES={official:{n:"공식 홍보",base:.2,v:.25},meme:{n:"밈·드립",base:.1,v:.8},event:{n:"이벤트(리트윗 증정)",base:.35,v:.4},emo:{n:"감성 글",base:.25,v:.35}};
-export const LEVELS={post:{n:"그냥 게시",cost:0,b:0},collab:{n:"인플루언서 협찬",cost:4e5,b:.25},ad:{n:"광고 부스트",cost:15e5,b:.5}};
+export const LEVELS={post:{n:"그냥 게시",cost:0,b:0},collab:{n:"인플루언서 협찬",cost:4e5,b:.25},ad:{n:"광고 부스트",cost:5e5,b:.5}};
 const POOL=["로맨스","액션","일상","판타지","스포츠","미스터리"],gk=p=>String(p?.genre||p?.category||"").trim();
 let X;const sync=()=>{try{X={heat:{},lastRoll:Date.now(),posts:[],followers:1200,dm:{},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{X={heat:{},lastRoll:Date.now(),posts:[],followers:1200,dm:{}}}};sync();
 const save=()=>{try{X.posts=X.posts.slice(0,20);localStorage.setItem(K,JSON.stringify(X))}catch{}};
