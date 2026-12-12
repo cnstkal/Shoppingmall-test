@@ -708,7 +708,7 @@ details.pm-sec{padding-bottom:6px}
 
 /* 관리자 입력 = 페이지 */
 #productModal{padding:0!important;background:var(--soft)}
-#productModal .product-modal{max-width:760px;height:100dvh;max-height:none;border-radius:0}
+#productModal .product-modal{max-width:760px;height:100%;max-height:none;border-radius:0}
 .pm-head{justify-content:flex-start;gap:8px}
 .pm-back{width:36px;height:36px;font-size:26px;line-height:1}
 .panel.fp{max-width:640px;overflow:visible}
