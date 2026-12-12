@@ -48,17 +48,19 @@ async function load(){
  try{const c=await getDoc(doc(db,"shoppingmall_gacha_config","current"));if(c.exists())(c.data().prizes||[]).forEach(x=>gname[x.id]=[x.name,x.rarity||"N",x.color||"#eee"])}catch(e){console.warn("가챠 상품 정보 불러오기 실패",e)}
  inventory=inv;kujiDone=done;units=[];
  Object.entries(inv).forEach(([id,n])=>{const g=gname[id]||[id,"N","#eee"];for(let i=0;i<Number(n||0);i++)units.push({key:"g:"+id+":"+i,type:"gacha",id,name:g[0],tag:g[1],color:g[2],img:"",pt:GP[g[1]]||500})});
- try{const s=await getDocs(query(collection(db,"shoppingmall_kuji_draws"),where("userId","==",U.uid)));
-  s.docs.sort((a,b)=>Number(b.data().createdAt||0)-Number(a.data().createdAt||0)).forEach(d=>{const x=d.data();
+ const addK=d=>{const x=d.data();
    (x.wins||[]).forEach((w,i)=>{const k=d.id+":"+i;if(!done[k])units.push({key:"k:"+k,type:"kuji",ref:k,name:w.name,tag:w.tier||"쿠지",color:"#e9d4ca",img:w.image||"",pt:KP[String(w.tier||"").replace(/상$/,"")]||500})});
-   if(x.lastOne){const k=d.id+":L";if(!done[k])units.push({key:"k:"+k,type:"kuji",ref:k,name:x.lastOne.name,tag:"LAST ONE",color:"#efe2d1",img:x.lastOne.image||"",pt:KP["LAST ONE"]})}})
+   if(x.lastOne){const k=d.id+":L";if(!done[k])units.push({key:"k:"+k,type:"kuji",ref:k,name:x.lastOne.name,tag:"LAST ONE",color:"#efe2d1",img:x.lastOne.image||"",pt:KP["LAST ONE"]})}};
+ try{const s=await getDocs(query(collection(db,"shoppingmall_kuji_draws"),where("userId","==",U.uid)));
+  s.docs.sort((a,b)=>Number(b.data().createdAt||0)-Number(a.data().createdAt||0)).forEach(addK)
  }catch(e){console.error(e);toast("쿠지 당첨 내역을 불러오지 못했어요")}
+ try{JSON.parse(localStorage.getItem("object_kuji_draws")||"[]").filter(r=>!r.userId||r.userId===U.uid).forEach(r=>addK({id:r.id,data:()=>r}))}catch{}
  draw()}
 function draw(){
  sel=new Set([...sel].filter(k=>units.some(u=>u.key===k)));
  const L=units.filter(u=>tab==="all"||u.type===tab);
  $("#grid").innerHTML=L.length?L.map(u=>'<button type="button" class="tile'+(sel.has(u.key)?" on":"")+'" data-k="'+esc(u.key)+'"><span class="th" style="background:'+u.color+'">'+(u.img?'<img src="'+esc(u.img)+'" alt="">':'<em>'+esc(u.tag)+'</em>')+'<i class="ck"></i></span><b>'+esc(u.name)+'</b><small>'+(u.type==="kuji"?"쿠지 · ":"가챠 · ")+esc(u.tag)+'</small></button>').join(""):'<p class="empty">컬렉션이 비어 있어요</p>';
- $("#c_all").textContent=units.length;$("#c_gacha").textContent=units.filter(u=>u.type==="gacha").length;$("#c_kuji").textContent=units.filter(u=>u.type==="kuji").length;
+ $("#c_all").textContent=units.length;($("#c_gacha")||{}).textContent=units.filter(u=>u.type==="gacha").length;$("#c_kuji").textContent=units.filter(u=>u.type==="kuji").length;
  $("#pts").textContent=pts().toLocaleString("ko-KR")+"P";bar(L)}
 function bar(L){L=L||units.filter(u=>tab==="all"||u.type===tab);const c=chosen(),sum=c.reduce((s,u)=>s+u.pt,0);$("#cnt").textContent=c.length+"개 선택";$("#selAll").checked=L.length>0&&L.every(u=>sel.has(u.key));$("#bShip").disabled=!c.length;$("#bEx").disabled=!c.length;$("#bEx").textContent=c.length?"포인트 교환 +"+sum.toLocaleString("ko-KR")+"P":"포인트 교환"}
 const chosen=()=>units.filter(u=>sel.has(u.key));
