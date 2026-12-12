@@ -277,3 +277,17 @@
 @keyframes kjShake{10%,50%,90%{transform:translateX(-6px)}30%,70%{transform:translateX(6px)}}
 @media(prefers-reduced-motion:reduce){.kj-big,.kj-big img,.kj-big b,.kj-rays,.kj-shake{animation:none}}
 .kj-bulk{display:block;margin:14px auto 0;padding:12px 22px;border:0;border-radius:999px;background:#1b1b1b;color:#fff;font:800 14px Pretendard,sans-serif;letter-spacing:-.02em;cursor:pointer;box-shadow:0 6px 16px #0003}.kj-bulk:active{transform:scale(.96)}
+
+/* A상·B상 뜯는 중 기대감 연출 */
+.kj-hype{--hc:#ffb703;animation:kjRumble .18s linear infinite;transition:background .6s}
+.kj-hype[data-tr=b]{--hc:#3aa0ff}
+.kj-hype .kj-modal{position:relative;overflow:visible}
+.kj-hype .kj-fx .kj-ticket{animation:kjHype 2.4s ease-in forwards;box-shadow:0 0 0 0 var(--hc)}
+.kj-aura{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--hc) 35%,transparent 70%);filter:blur(4px);pointer-events:none;animation:kjAura 2.4s ease-in forwards}
+.kj-hype::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 30%,#000a 100%);animation:kjVig 2.4s ease-in forwards}
+.kj-hype .kj-fill{background:var(--hc)!important}
+@keyframes kjRumble{0%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,-2px)}100%{transform:translate(0,0)}}
+@keyframes kjHype{0%{transform:scale(1) rotate(0);filter:brightness(1)}40%{transform:scale(1.08) rotate(-2deg);filter:brightness(1.2) drop-shadow(0 0 12px var(--hc))}75%{transform:scale(1.18) rotate(2deg);filter:brightness(1.5) drop-shadow(0 0 28px var(--hc))}100%{transform:scale(1.3) rotate(-1deg);filter:brightness(2) drop-shadow(0 0 50px var(--hc))}}
+@keyframes kjAura{0%{transform:scale(.5);opacity:.2}60%{transform:scale(5);opacity:.7}100%{transform:scale(14);opacity:1}}
+@keyframes kjVig{0%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.kj-hype,.kj-hype::after,.kj-aura,.kj-hype .kj-fx .kj-ticket{animation:none}}
