@@ -9,8 +9,9 @@ function openApp(name,extra={}){let url=APPS[name];if(!url)return;
  if(name==="messenger"&&(extra.room||extra.supplier))url+="?"+(extra.supplier?"supplier="+encodeURIComponent(extra.supplier)+"&":"")+"room="+encodeURIComponent(extra.room||"");
  if(name==="admin"&&extra.hash)url+="#"+extra.hash;
  sessionStorage.setItem("ph_app",JSON.stringify({name,extra}));
- frame.src=url;frame.hidden=false;home.hidden=true;frame.classList.remove("pop");void frame.offsetWidth;frame.classList.add("pop");document.body.dataset.app=name}
-function goHome(){document.querySelector(".status").style.background="";frame.hidden=true;frame.removeAttribute("src");home.hidden=false;home.classList.remove("back");void home.offsetWidth;home.classList.add("back");delete document.body.dataset.app;sessionStorage.removeItem("ph_app")}
+ clearTimeout(outT);outT=0;frame.classList.remove("out");frame.src=url;frame.hidden=false;home.hidden=true;frame.classList.remove("pop");void frame.offsetWidth;frame.classList.add("pop");document.body.dataset.app=name}
+let outT;function goHome(){if(frame.hidden||outT)return;frame.classList.add("out");outT=setTimeout(()=>{outT=0;frame.classList.remove("out");goHome2()},190)}
+function goHome2(){document.querySelector(".status").style.background="";frame.hidden=true;frame.removeAttribute("src");home.hidden=false;home.classList.remove("back");void home.offsetWidth;home.classList.add("back");delete document.body.dataset.app;sessionStorage.removeItem("ph_app")}
 $(".icons").onclick=e=>{const b=e.target.closest("[data-app]");if(b)openApp(b.dataset.app)};
 $("#phHomeBtn").onclick=goHome;
 addEventListener("message",e=>{if(e.origin!==location.origin)return;const m=e.data||{};if(m.openApp)openApp(m.openApp,m);if(m.goHome)goHome()});
