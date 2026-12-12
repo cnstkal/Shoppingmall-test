@@ -586,9 +586,9 @@ function ensureRealDay(){
 function nextDelay(from=now()){
  // 갓 오픈한 가게: 평균 간격만 시간대별로 두고, 실제 간격은 매번 완전 무작위(지수분포)
  const h=new Date(from).getHours();
- // 손님 유입을 확실히 늘리되 한꺼번에 몰리지 않도록 간격을 분산
- const meanMin=h<8?1:h<12?0.6:h<18?0.5:h<23?0.5:1;
- const f=openFactor(),raw=Math.max(1000,Math.min(Math.min(30*60*1000,3*60*1000/f),(-Math.log(1-Math.random())*meanMin*60*1000)/(customerMultiplier()*f)));return raw; // 현실 시간 기준 방문 간격, 손님 배수만큼 유입 증가
+ // 손님 유입을 확실히 늘리되 평균 2~3분에 한 명씩, 너무 몰리지 않게
+ const meanMin=h<8?6:h<12?3:h<18?2.5:h<23?2.5:6;
+ const f=openFactor(),raw=Math.max(1000,Math.min(Math.min(30*60*1000,12*60*1000/f),(-Math.log(1-Math.random())*meanMin*60*1000)/(customerMultiplier()*f)));return raw; // 현실 시간 기준 방문 간격, 손님 배수만큼 유입 증가
 }
 // 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
 let simTime=0;
@@ -596,7 +596,7 @@ const now=()=>simTime||Date.now();
 async function catchUp(){
  let at=Math.max(state.nextVisitAt,Date.now()-48*3600000),count=0;
  const today=localDayKey(Date.now());
- while(state.running&&at<=Date.now()&&count<100){
+ while(state.running&&at<=Date.now()&&count<15){
   simTime=state.clock=at;
   const before=state.dailyCount;
   try{await visit();}catch(e){console.error(e);log("오류: "+(e.message||"고객 행동 처리 실패"));break;}
