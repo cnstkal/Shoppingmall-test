@@ -1,6 +1,7 @@
 // 알바모아: 직원 구인 공고를 올리고 지원자를 받아 채용한다. (규모가 커진 뒤 설치할 수 있는 앱)
-import {jobsState,jobsPost,jobsHire,jobsPass,jobsImpress,jobsBase,staffView,staffFire,staffRaise,staffPromote,fireQuote,caseState,caseAct} from "./ops.js";
+import {jobsState,jobsPost,jobsHire,jobsPass,jobsImpress,jobsBase,staffView,staffFire,staffRaise,staffPromote,staffTalkInfo,fireQuote,caseState,caseAct} from "./ops.js";
 import {ic} from "./icons.js";
+import {talk} from "./talk.js";
 const $=s=>document.querySelector(s),money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SP2=["매니저","MD","물류","마케팅"],toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2200)};
 let role="고객응대",wage=0;const hint={};
@@ -13,12 +14,13 @@ function draw(){const s=jobsState();if(!wage||wage<jobsBase[role])wage=jobsBase[
   return'<div class="jb-row" style="display:block"><b>'+esc(e.name)+'</b> · '+e.role+' '+e.rankName+' <small style="display:inline">입사 '+Math.floor((Date.now()-e.hiredAt)/864e5)+'일차</small>'
   +'<div class="jb-stats"><span>능력치<b>'+e.skill+'</b></span><span>결근<b>'+(e.st.abs||0)+'회</b></span><span>월급<b>'+money(e.salary)+'</b></span><span>월 인건비<b>'+money(e.cost)+'</b></span><span>업무량<b class="'+(ld>1?"bad":"")+'">'+(SP2.includes(e.role)?"-":Math.round(ld*100)+"%")+'</b></span><span>실수<b class="'+(err>25?"bad":"")+'">'+e.st.bad+'건'+(e.tasks?' ('+err+'%)':'')+'</b></span><span>효율<b>'+(SP2.includes(e.role)?"-":eff+'건/만원')+'</b></span><span>사기<b class="'+(mr<35?"bad":"")+'">'+mr+'</b></span></div>'
   +'<small>처리 '+e.tasks+'건 · 시세 월급 '+money(e.market)+(e.salary<e.market?' <b class="bad">(시세보다 낮아요)</b>':'')+'</small>'
-  +'<div class="jb-act" style="margin-top:8px"><button class="jb-btn sm" data-promo="'+e.id+'">승진</button><button class="jb-btn sm" data-raise="'+e.id+'" data-s="'+e.salary+'">월급 조정</button><button class="jb-btn sm gray" data-fire="'+e.id+'">퇴사 처리</button></div></div>'}).join(""):'<p class="jb-empty">아직 직원이 없어요.</p>')+'</section>';
+  +'<div class="jb-act" style="margin-top:8px"><button class="jb-btn sm" data-talk="'+e.id+'">면담</button><button class="jb-btn sm" data-promo="'+e.id+'">승진</button><button class="jb-btn sm" data-raise="'+e.id+'" data-s="'+e.salary+'">월급 조정</button><button class="jb-btn sm gray" data-fire="'+e.id+'">퇴사 처리</button></div></div>'}).join(""):'<p class="jb-empty">아직 직원이 없어요.</p>')+'</section>';
 }
 document.addEventListener("change",e=>{if(e.target.id==="jbRole"){role=e.target.value;wage=0;draw()}});
 document.addEventListener("input",e=>{if(e.target.id==="jbWage")wage=Number(e.target.value)||0});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-post],[data-hire],[data-pass],[data-raise],[data-promo],[data-fire],[data-case]");if(!b)return;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-post],[data-hire],[data-pass],[data-raise],[data-promo],[data-talk],[data-fire],[data-case]");if(!b)return;
  if(b.dataset.case){const [m,id]=b.dataset.case.split("|");toast(caseAct(id,m));return draw()}
+ if(b.dataset.talk){const i=staffTalkInfo(b.dataset.talk);if(!i)return;if(i.wait)return toast("면담은 3일에 한 번만 해요 ("+i.wait+"일 뒤)");return talk(b.dataset.talk,draw)}
  if(b.dataset.promo){toast(staffPromote(b.dataset.promo));return draw()}
  if(b.dataset.raise){const v=prompt("새 월급을 입력하세요 (올리면 사기가 오르고, 내리면 크게 떨어져요)",b.dataset.s);if(v!==null)toast(staffRaise(b.dataset.raise,v));return draw()}
  if(b.dataset.fire){const q=fireQuote(b.dataset.fire);if(q&&confirm(q.name+"님 퇴사 처리\n일할 급여 "+money(q.part)+" + "+(q.sev?"퇴직금 "+money(q.sev):"퇴직금 없음(1년 미만)")+" + 해고예고수당 "+money(q.notice)+"\n진행할까요?"))toast(staffFire(b.dataset.fire));return draw()}
