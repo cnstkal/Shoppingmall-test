@@ -101,6 +101,8 @@ const EXTRA_QUESTIONS=["혹시 다음 입고는 언제쯤 예정인지 알 수 �
 const recentRv=[];
 const speechMsg=(c,kind)=>{if(kind==="q")return Math.random()<.9?genQuestion(speechOf(c).id):pick([...speechOf(c).q,...EXTRA_QUESTIONS]);const sp=speechOf(c);if(Math.random()<.9)return genReview(sp.id);const all=[...sp.r,...(REVIEWS[sp.id]||[])],fresh=all.filter(x=>!recentRv.includes(x)),m=pick(fresh.length?fresh:all);recentRv.push(m);if(recentRv.length>120)recentRv.shift();return m};
 const PAY = ["가상 카드 결제","카카오페이","네이버페이","토스페이","계좌이체","PAYCO"];
+// 초기화 직후엔 처음 개업한 가게라 손님이 거의 없다. 20일(게임 시간) 정도에 걸쳐 늘고, 평판이 높으면 더 빨리 는다
+const openFactor=()=>{try{const o=JSON.parse(localStorage.getItem("object_open_v1")||"null");if(!o)return 1;const days=Math.max(0,(Date.now()-o.at)/864e5),rep=Math.max(0,Number(localStorage.getItem("shoppingmall_reputation"))||0);return Math.min(1,(.1+.9*(1-Math.exp(-days/20)))*(1+rep/60))}catch{return 1}};
 const customerMultiplier=()=>Math.min(100,Math.max(1,Math.floor(Number(localStorage.getItem("shoppingmall_customer_multiplier"))||1)));
 const state = {running:false,timer:null,nextVisitAt:0,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},weather:{label:"날씨 확인 중",effect:0,code:null,updatedAt:0,location:"인천"},auctions:[],aiCalls:0,logs:[]};
 
@@ -581,7 +583,7 @@ function nextDelay(from=now()){
  const h=new Date(from).getHours();
  // 손님 유입을 확실히 늘리되 한꺼번에 몰리지 않도록 간격을 분산
  const meanMin=h<8?1:h<12?0.6:h<18?0.5:h<23?0.5:1;
- const raw=Math.max(1000,Math.min(3*60*1000,(-Math.log(1-Math.random())*meanMin*60*1000)/customerMultiplier()));return raw; // 현실 시간 기준 방문 간격, 손님 배수만큼 유입 증가
+ const f=openFactor(),raw=Math.max(1000,Math.min(Math.min(30*60*1000,3*60*1000/f),(-Math.log(1-Math.random())*meanMin*60*1000)/(customerMultiplier()*f)));return raw; // 현실 시간 기준 방문 간격, 손님 배수만큼 유입 증가
 }
 // 페이지가 닫혀 있던 동안의 방문을 그 시각 기록으로 채움 (AI 호출 없음)
 let simTime=0;

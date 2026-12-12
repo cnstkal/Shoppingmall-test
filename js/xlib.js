@@ -5,7 +5,7 @@ export const TONES={official:{n:"공식 홍보",base:.2,v:.25},meme:{n:"밈·드
 export const mk=()=>{try{return+JSON.parse(localStorage.getItem("object_perk_v1")).mkt||0}catch{return 0}};
 export const LEVELS={post:{n:"그냥 게시",cost:0,b:0},collab:{n:"인플루언서 협찬",cost:4e5,b:.25},ad:{n:"광고 부스트",cost:5e5,b:.5}};
 const POOL=["로맨스","액션","일상","판타지","스포츠","미스터리"],gk=p=>String(p?.genre||p?.category||"").trim();
-let X;const sync=()=>{try{X={heat:{},lastRoll:Date.now(),posts:[],followers:1200,dm:{},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{X={heat:{},lastRoll:Date.now(),posts:[],followers:1200,dm:{}}}};sync();
+let X;const sync=()=>{try{X={heat:{},lastRoll:Date.now(),posts:[],followers:80,dm:{},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{X={heat:{},lastRoll:Date.now(),posts:[],followers:80,dm:{}}}};sync();
 const save=()=>{try{X.posts=X.posts.slice(0,20);localStorage.setItem(K,JSON.stringify(X))}catch{}};
 export function xSync(ps){sync();const gs=[...new Set((ps||[]).filter(p=>p.type!=="kuji"&&p.type!=="gacha").map(gk).filter(Boolean))].slice(0,8);for(const g of (gs.length?gs:POOL))if(!X.heat[g])X.heat[g]={v:rn(.7,1.3),h:[],d:rn(-.04,.05)};
  let n=0;while(Date.now()-X.lastRoll>=6*H&&n++<6){X.lastRoll+=6*H;for(const o of Object.values(X.heat)){o.h=[...o.h,+o.v.toFixed(2)].slice(-14);if(Math.random()<.12)o.d=rn(-.05,.06);o.v=Math.max(.4,Math.min(2.4,o.v*(1+o.d+rn(-.06,.06))))}}
