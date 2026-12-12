@@ -2,7 +2,7 @@
 // 관리자 화면이 아니면 읽은 결과를 5분간 브라우저에 저장해, 페이지를 옮겨 다녀도 서버를 다시 읽지 않는다.
 import {db} from "./firebase.js";
 import {collection,onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const TTL=["admin","messenger"].includes(document.body.dataset.page)?0:300000,subs={},copy=r=>r.map(x=>({...x}));
+const TTL=["admin","messenger","phone"].includes(document.body.dataset.page)?0:300000,subs={},copy=r=>r.map(x=>({...x}));
 export function watch(name,cb,onErr){
   const s=subs[name]??={cbs:[],rows:null,err:null,started:false};
   s.cbs.push({cb,onErr});
