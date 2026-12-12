@@ -2,6 +2,7 @@ import {bumpWish} from "./wishcount.js";
 import {rivalSync,rivalMult} from "./rival.js";
 import {seasonSync,seasonMult} from "./season.js";
 import {popupMult} from "./ops.js";
+import {adMult} from "./biz.js";
 import { db } from "./firebase.js";
 import { collection, getDocs, getDoc, addDoc, updateDoc, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -278,7 +279,7 @@ function localDecision(customer,product,sit={}){
  if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*(1-TIER_BENEFIT[tierOf(customer)].price)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
  buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)+reviewBoost(product)+repBoost()+feverBoost(product)+trendBoost(customer,product)+seasonBoost(product)));
- buy=Math.max(0.01,Math.min(0.85,buy*rivalMult(product)*seasonMult(product)*habitMult(customer,product)*popupMult()));
+ buy=Math.max(0.01,Math.min(0.85,buy*rivalMult(product)*seasonMult(product)*habitMult(customer,product)*popupMult()*adMult()));
  const vm=viralMult(product);if(vm>1)buy=Math.min(0.85,buy*vm);
  if(flashFor(product))buy=Math.min(0.9,buy+0.25);
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
