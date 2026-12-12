@@ -21,7 +21,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tr{padding:14px 16px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--l)}.tr small{display:block;color:var(--g);font-size:13px}.tr b{display:block;font-size:16px;margin:2px 0}.tr .sp{color:var(--b);font-size:13px;font-weight:700;display:flex;align-items:center;gap:4px}
 .hd{padding:16px;font-size:20px;font-weight:800}.empty{padding:48px 24px;text-align:center;color:var(--g);line-height:1.6}
 .nt{display:flex;gap:12px;padding:16px;border-bottom:1px solid var(--l)}.nt .ni{flex:none;width:32px;display:grid;place-items:start center;color:var(--b)}.nt p{margin:4px 0 0;font-size:15px;line-height:1.45}.nt small{color:var(--g)}
-.pf{padding:20px 16px;border-bottom:1px solid var(--l)}.pf .av{width:68px;height:68px;font-size:28px}.pf h2{margin:12px 0 0;font-size:20px}.pf small{color:var(--g)}.pf p{margin:10px 0 0;font-size:15px}.pf p b{color:var(--t)}.pf p span{color:var(--g);margin-right:14px}
 /* 글쓰기 화면 */
 .cp{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;z-index:5}
 .cp-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}.cp-h button:first-child{font-size:16px}.pbtn{background:var(--b);color:#fff;border-radius:18px;height:36px;padding:0 18px;font-weight:700;font-size:15px}
