@@ -102,7 +102,8 @@ const recentRv=[];
 const speechMsg=(c,kind)=>{if(kind==="q")return Math.random()<.9?genQuestion(speechOf(c).id):pick([...speechOf(c).q,...EXTRA_QUESTIONS]);const sp=speechOf(c);if(Math.random()<.9)return genReview(sp.id);const all=[...sp.r,...(REVIEWS[sp.id]||[])],fresh=all.filter(x=>!recentRv.includes(x)),m=pick(fresh.length?fresh:all);recentRv.push(m);if(recentRv.length>120)recentRv.shift();return m};
 const PAY = ["가상 카드 결제","카카오페이","네이버페이","토스페이","계좌이체","PAYCO"];
 // 초기화 직후엔 처음 개업한 가게라 손님이 거의 없다. 20일(게임 시간) 정도에 걸쳐 늘고, 평판이 높으면 더 빨리 는다
-const openFactor=()=>{try{let o=JSON.parse(localStorage.getItem("object_open_v1")||"null");if(!o){o={at:Date.now()};localStorage.setItem("object_open_v1",JSON.stringify(o))}const days=Math.max(0,(Date.now()-o.at)/864e5),rep=Math.max(0,Number(localStorage.getItem("shoppingmall_reputation"))||0);const ps=state.products||[],sold=ps.reduce((n,x)=>n+Number(x.sold||0),0),size=Math.sqrt(Math.max(1,ps.length/10))*Math.pow(1+sold/300,.4);return (.06+.94*(1-Math.exp(-days/20)))*(1+rep/60)*size}catch{return 1}};
+// 손님 수는 시간·상품 수가 아니라 누적 판매(와 평판)에 비례해 늘어남. 상한 없음
+const openFactor=()=>{try{const rep=Math.max(0,Number(localStorage.getItem("shoppingmall_reputation"))||0),sold=(state.products||[]).reduce((n,x)=>n+Number(x.sold||0),0);return .06*Math.pow(1+sold/12,.8)*(1+rep/60)}catch{return .06}};
 const customerMultiplier=()=>Math.min(100,Math.max(1,Math.floor(Number(localStorage.getItem("shoppingmall_customer_multiplier"))||1)));
 const state = {running:false,timer:null,nextVisitAt:0,products:[],coupons:[],customers:[],clock:Date.now(),dayKey:"",dailyCount:0,stats:{visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0},weather:{label:"날씨 확인 중",effect:0,code:null,updatedAt:0,location:"인천"},auctions:[],aiCalls:0,logs:[]};
 
