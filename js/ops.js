@@ -1,0 +1,141 @@
+// 직원(고객응대·구매담당) + 팝업스토어. 상태는 이 기기(localStorage)에 저장한다. 관리자 화면에서만 돌아간다.
+import {db} from "./firebase.js";
+import {doc,updateDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const KS="object_staff_v1",KP="object_popup_v1",KQ="object_notif_queue",D=864e5,MONTH=30*D;
+const MIN_WAGE=2156880; // 2026 최저임금 10,320원 × 209시간
+const money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
+const load=(k,d)=>{try{return{...d,...JSON.parse(localStorage.getItem(k)||"{}")}}catch{return d}};
+let ST,PO;
+const sync=()=>{ST=load(KS,{staff:[],cands:[],log:[],lastDay:Date.now(),paid:0,jobs:[],unlocked:false});PO=load(KP,{proposal:null,active:null,history:[],last:0,sales:0,store:null,sProposal:null,sLast:0})};
+sync();
+const save=()=>{try{localStorage.setItem(KS,JSON.stringify(ST));localStorage.setItem(KP,JSON.stringify(PO))}catch{}};
+const say=t=>{ST.log=[{at:Date.now(),t},...ST.log].slice(0,30)};
+const notify=(title,text,app="admin",hash="ops")=>{try{const q=JSON.parse(localStorage.getItem(KQ)||"[]");q.push({title,text,app,hash,at:Date.now()});localStorage.setItem(KQ,JSON.stringify(q.slice(-10)))}catch{}};
+const cash=(type,amount,note)=>{try{const K="object_cash_ledger_v1",L=JSON.parse(localStorage.getItem(K)||"null")||{settings:null,entries:{}};L.entries={...L.entries,["e_"+Date.now()+"_"+Math.random().toString(36).slice(2,6)]:{type,amount,note,at:Date.now()}};localStorage.setItem(K,JSON.stringify(L));localStorage.removeItem("object_cash_cache")}catch{}};
+// 4대보험 사업주 부담분(근사): 국민연금 4.5 + 건강 3.545 + 장기요양 0.459 + 고용 1.15 + 산재 0.7
+const INS=[["국민연금",4.5],["건강보험",3.545],["장기요양",.459],["고용보험",1.15],["산재보험",.7]],insRate=INS.reduce((a,x)=>a+x[1],0)/100;
+const monthlyCost=e=>Math.round(e.salary*(1+insRate)+e.salary/12); // 급여 + 4대보험 + 퇴직금 충당
+// ── 채용 ──
+const NAMES=["김하늘","이도윤","박서연","최민준","정유진","한지후","오세린","강태오","윤아름","서진우","문채원","임도현"],ROLES=["고객응대","구매담당","매니저"],BASE={고객응대:MIN_WAGE,구매담당:Math.round(MIN_WAGE*1.1/1e4)*1e4,매니저:Math.round(MIN_WAGE*1.5/1e4)*1e4};
+const UNLOCK_JOBS=3e6,UNLOCK_POPUP=5e6,UNLOCK_STORE=15e6;
+const revenueOf=ctx=>(ctx.orders||[]).reduce((s,o)=>s+(/취소|환불|실패/.test(String(o.status||"")+String(o.paymentStatus||""))?0:Number(o.total||0)),0);
+const impress=c=>{const j=Math.max(0,Math.min(3,(c.skill>=75?0:c.skill>=55?1:c.skill>=35?2:3)+pick([-1,0,0,1])));return["유능해 보여요","무난해요","경험이 부족해 보여요","불안해 보여요"][j]};
+// ── 알바모아(구인구직 앱) ──
+export const jobsInstalled=()=>localStorage.getItem("object_app_jobs")==="1";
+export const jobsBase=BASE;
+function jobsRefresh(){sync();const now=Date.now();let ch=false;
+ ST.jobs=ST.jobs.filter(j=>j.until>now||(ch=true,false));
+ for(const j of ST.jobs){const hrs=Math.min(48,Math.floor((now-j.last)/3600000));if(hrs<1)continue;j.last+=hrs*3600000;ch=true;
+  const ratio=j.wage/BASE[j.role],lam=Math.max(.05,(.5+(j.scale||1)*.4)*Math.max(.3,Math.min(2.2,Math.pow(ratio,2))));
+  for(let h=0;h<hrs;h++)if(ST.cands.filter(c=>c.job===j.id).length<12&&Math.random()<lam/24){const skill=Math.round(Math.max(15,Math.min(98,rnd(15,55)+(ratio-1)*150+rnd(-8,8))));
+   ST.cands.push({id:"c"+now+Math.random().toString(36).slice(2,6),job:j.id,name:pick(NAMES),role:j.role,skill,months:Math.max(0,Math.round(skill/3+rnd(-8,8))),ask:j.wage,at:j.last})}}
+ if(ch)save();return ST}
+export function jobsState(){const s=jobsRefresh();return{jobs:s.jobs,cands:s.cands,staff:s.staff,base:BASE,unlocked:s.unlocked}}
+export function jobsPost(role,wage){jobsRefresh();wage=Math.round(Number(wage)||0);if(wage<BASE[role])return"최저 시급 기준보다 낮은 월급은 올릴 수 없어요 ("+money(BASE[role])+" 이상)";
+ if(ST.jobs.some(j=>j.role===role))return"같은 직무 공고가 이미 올라가 있어요.";
+ ST.jobs.push({id:"j"+Date.now(),role,wage,until:Date.now()+7*D,last:Date.now(),scale:ST.scale||1});save();return""}
+export function jobsHire(id){jobsRefresh();const c=ST.cands.find(x=>x.id===id);if(!c)return"이미 사라진 지원자예요.";if(ST.staff.length>=8)return"직원은 최대 8명까지예요.";
+ ST.staff.push({id:c.id,name:c.name,role:c.role,skill:c.skill,salary:c.ask,hiredAt:Date.now(),paidAt:Date.now(),accrued:0,st:{answered:0,bad:0,orders:0,saved:0,paid:0}});ST.cands=ST.cands.filter(x=>x.id!==id);say(c.name+" 입사 ("+c.role+")");save();return""}
+export function jobsPass(id){jobsRefresh();ST.cands=ST.cands.filter(x=>x.id!==id);save()}
+export const jobsImpress=impress;
+// ── 일과 ──
+async function csWork(e,ctx){
+ const open=(ctx.reviews||[]).filter(r=>r.type!=="offer"&&r.type!=="review"&&r.status!=="답변 완료").sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0)).slice(0,2+Math.floor(e.skill/25));
+ for(const r of open){const good=Math.random()<.1+e.skill/100*.88;
+  const text=good?"안녕하세요! 문의 주셔서 감사합니다. 확인 후 안내드려요. 더 궁금한 점은 언제든 문의해 주세요 😊":pick(["네.","확인해 보겠습니다.","몰라요 ㅠ"]);
+  try{await updateDoc(doc(db,"shoppingmall_reviews",r.id),{status:"답변 완료",reply:text,repliedAt:Date.now(),repliedBy:e.name});r.status="답변 완료";r.reply=text;
+   e.st.answered++;if(!good){e.st.bad++;const k="shoppingmall_reputation";localStorage.setItem(k,String(Number(localStorage.getItem(k)||0)-1));say(e.name+" · 부실 답변으로 평판 하락 ("+(r.productName||"문의")+")")}}catch(x){break}}
+}
+async function buyWork(e,ctx){
+ const out=(ctx.products||[]).filter(p=>Number(p.stock)<=2&&!Object.keys(p.variantStock||{}).length).slice(0,1+Math.floor(e.skill/50));
+ for(const p of out){const r=(ctx.procurementRows||[]).find(x=>String(x.productId)===String(p.id)&&(x.status==="available"||x.status==="limited")&&Number(x.availableQty)>=Number(x.minOrder||1));if(!r)continue;
+  const d=Math.max(-5,Math.min(12,Math.round((e.skill-35)/6+rnd(-2,2)))),cost=Number(r.currentCost||0),price=Math.round(cost*(1-d/100));
+  let qty=Math.min(Number(r.availableQty),Math.max(Number(r.minOrder||1),10));
+  if(Math.random()<(100-e.skill)/400){qty=Math.min(Number(r.availableQty),qty*2);say(e.name+" · 수량을 잘못 잡아 "+p.name+" "+qty+"개를 과발주")}
+  try{const have=Math.max(0,Number(p.stock)||0),old=Number(p.cost)||price;
+   await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:have+qty,cost:Math.round((old*have+price*qty)/(have+qty))});
+   await updateDoc(doc(db,"shoppingmall_procurement",r.id),{availableQty:Math.max(0,Number(r.availableQty)-qty),lastEvent:"직원 발주 · "+e.name});
+   p.stock=have+qty;r.availableQty=Number(r.availableQty)-qty;
+   cash("purchase",-price*qty,p.name+" "+qty+"개 (직원 "+e.name+" 발주, 협상 "+(d>=0?d+"% 인하":(-d)+"% 인상")+")");
+   const o=JSON.parse(localStorage.getItem("object_ops")||"null");if(o){o.purchases=[...(o.purchases||[]),{at:Date.now(),amount:price*qty}];localStorage.setItem("object_ops",JSON.stringify(o))}
+   e.st.orders++;e.st.saved+=Math.round((cost-price)*qty);say(e.name+" · "+p.name+" "+qty+"개 발주 ("+money(price)+"/개, "+(d>=0?d+"% 인하":(-d)+"% 비싸게")+")")}catch(x){break}}
+}
+async function payroll(){const now=Date.now();
+ for(const e of ST.staff){while(now-e.paidAt>=MONTH){e.paidAt+=MONTH;const ins=Math.round(e.salary*insRate);cash("expense",-(e.salary+ins),"급여 · "+e.name+" (월급 "+money(e.salary)+" + 4대보험 사업주분 "+money(ins)+")");e.accrued+=e.salary/12;e.st.paid+=e.salary+ins}}}
+export async function opsStep(ctx){
+ sync();const now=Date.now(),rev=revenueOf(ctx);ST.scale=Math.max(1,Math.min(6,rev/5e6));let changed=false;
+ try{
+  if(!ST.unlocked&&rev>=UNLOCK_JOBS){ST.unlocked=true;notify("알바모아","구인구직 앱 '알바모아'를 설치할 수 있어요","jobs","");say("알바모아 설치 가능 (매출 규모 달성)")}
+  const days=Math.min(3,Math.floor((now-ST.lastDay)/D));
+  if(days>=1){ST.lastDay+=days*D;for(let i=0;i<days;i++){for(const e of ST.staff){if(e.role==="고객응대")await csWork(e,ctx);else if(e.role==="구매담당")await buyWork(e,ctx)}await popupDay(ctx);await storeDay(ctx)}changed=true}
+  await payroll();storeMonth();popupPropose(rev);storePropose(rev);if(PO.active&&now>=PO.active.endsAt)popupEnd();
+ }finally{save()}
+ return changed;
+}
+// ── 팝업스토어 ──
+const ORG=["오브제 기획","별빛 이벤트","모노크롬 팝업","하루 굿즈페어"],VENUE=["홍대 팝업 공간","성수 팝업 스튜디오","코엑스 이벤트홀","더현대 팝업존"];
+function popupPropose(rev){const now=Date.now();if(PO.proposal||PO.active||now-PO.last<14*D||rev<UNLOCK_POPUP||Math.random()>.35)return;
+ const days=ri(3,14),fee=Math.round((250000+days*60000)/10000)*10000;
+ PO.proposal={org:pick(ORG),venue:pick(VENUE),days,fee,at:now};save();notify(PO.proposal.org,"팝업스토어 제안이 도착했어요 · "+PO.proposal.venue)}
+async function sellFromStock(ctx,n,label){const pool=(ctx.products||[]).filter(p=>Number(p.stock)>0&&p.type!=="kuji"&&p.type!=="gacha").sort(()=>Math.random()-.5).slice(0,Math.max(3,Math.ceil(n/6)));let rev=0,units=0,left=n;
+ for(const p of pool){if(left<=0)break;const k=Math.min(Number(p.stock),Math.max(1,Math.ceil(left/2)),ri(2,9)),unit=Number(p.salePrice)>0&&Number(p.salePrice)<Number(p.price)?Number(p.salePrice):Number(p.price);
+  try{await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Number(p.stock)-k,sold:Number(p.sold||0)+k});p.stock=Number(p.stock)-k;p.sold=Number(p.sold||0)+k;rev+=unit*k;units+=k;left-=k}catch{}}
+ if(rev>0)cash("sale",rev,label+" ("+units+"개)");return{rev,units}}
+async function popupDay(ctx){const a=PO.active;if(!a)return;const r=await sellFromStock(ctx,ri(10,30),"팝업스토어 현장 판매 · "+a.venue);a.rev+=r.rev;a.units+=r.units}
+function popupEnd(){const a=PO.active;if(!a)return;const net=a.rev-a.fee;PO.history=[{...a,net,endedAt:Date.now()},...PO.history].slice(0,10);PO.active=null;PO.last=Date.now();
+ if(net>0){const k="shoppingmall_reputation";localStorage.setItem(k,String(Number(localStorage.getItem(k)||0)+3))}
+ say("팝업스토어 종료 · "+a.venue+" 매출 "+money(a.rev)+" − 참가비 "+money(a.fee)+" = "+(net>=0?"+":"")+money(net));save()}
+// ── 오프라인 매장 ──
+const SP={deposit:10e6,interior:8e6,rent:2.5e6,restore:2e6,need:{managers:1,staff:2,stock:150}};
+const VENUES2=["성수동 1층 매장","홍대 로드샵","강남 지하상가 매장","판교 쇼핑몰 입점"];
+const mgr=()=>ST.staff.find(e=>e.role==="매니저"),crew=()=>ST.staff.filter(e=>e.role!=="매니저").length;
+function storePropose(rev){const now=Date.now();if(PO.store||PO.sProposal||now-(PO.sLast||0)<30*D||rev<UNLOCK_STORE||Math.random()>.25)return;
+ PO.sProposal={venue:pick(VENUES2),at:now};save();notify("부동산 중개","오프라인 매장 입점 제안이 도착했어요 · "+PO.sProposal.venue)}
+async function storeDay(ctx){const s=PO.store;if(!s)return;
+ if(!mgr()){s.noMgr=(s.noMgr||0)+1;if(s.noMgr>=7)storeClose(true,"매니저 부재 7일");return}s.noMgr=0;
+ const f=(.6+mgr().skill/250)*(1+.15*Math.min(3,crew()-1)),r=await sellFromStock(ctx,Math.round(ri(15,35)*f),"오프라인 매장 판매 · "+s.venue);s.monthRev+=r.rev;s.totalRev+=r.rev}
+function storeMonth(){const s=PO.store,now=Date.now();if(!s)return;
+ while(now-s.monthStart>=MONTH){s.monthStart+=MONTH;const util=Math.round(rnd(450000,900000)*([6,7,8,12,1,2].includes(new Date().getMonth()+1)?1.3:1)),cost=s.rent+util;
+  cash("expense",-s.rent,"오프라인 매장 월세 · "+s.venue);cash("expense",-util,"오프라인 매장 전기·수도·공과금");
+  const net=s.monthRev-cost;s.log=[{at:now,rev:s.monthRev,cost,net},...(s.log||[])].slice(0,6);say("매장 월 정산 · 매출 "+money(s.monthRev)+" − 고정비 "+money(cost)+" = "+(net>=0?"+":"")+money(net));
+  s.deficit=net<0?(s.deficit||0)+1:0;s.monthRev=0;if(s.deficit>=3){storeClose(true,"3개월 연속 적자");return}}}
+function storeClose(forced,why){const s=PO.store;if(!s)return;const back=forced?Math.round(s.deposit*.5):s.deposit;
+ cash("expense",-SP.restore,"오프라인 매장 철거·원상복구");cash("sale",back,"오프라인 매장 보증금 반환"+(forced?" (50% 차감)":""));
+ PO.history=[{org:"오프라인 매장",venue:s.venue,rev:s.totalRev,fee:SP.interior+SP.restore,net:s.totalRev-SP.interior-SP.restore-(s.deposit-back),endedAt:Date.now(),closed:why}, ...PO.history].slice(0,10);
+ PO.store=null;PO.sLast=Date.now();say((forced?"⚠ 폐업 · ":"매장 철수 · ")+s.venue+" ("+why+")");if(forced)notify("오프라인 매장","매장이 폐업했어요 · "+why)}
+export const popupMult=()=>{try{const o=JSON.parse(localStorage.getItem(KP)||"{}"),n=Date.now();return(o.active&&n<o.active.endsAt?1.3:1)*(o.store?1.15:1)}catch{return 1}};
+// ── 화면 ──
+const ago=t=>new Date(t).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric"});
+export function opsPanel(ctx={}){
+ sync();const tenure=e=>Math.floor((Date.now()-e.hiredAt)/D),p=PO.proposal,a=PO.active,sp=PO.sProposal,s=PO.store;
+ const stockUnits=(ctx.products||[]).reduce((n,x)=>n+Math.max(0,Number(x.stock)||0),0);
+ const staffHtml=ST.staff.map(e=>'<tr><td><b>'+esc(e.name)+'</b><br><small>'+e.role+' · '+tenure(e)+'일차</small></td><td>'+money(e.salary)+'<br><small>월 인건비 '+money(monthlyCost(e))+'</small></td><td><small>'+(e.role==="고객응대"?"답변 "+e.st.answered+"건 · 부실 "+e.st.bad+"건":e.role==="구매담당"?"발주 "+e.st.orders+"건 · 절감 "+money(e.st.saved):"매장 총괄")+'<br>퇴직금 적립 '+money(e.accrued)+'</small></td><td><button class="small-btn" data-ops-fire="'+e.id+'">퇴사 처리</button></td></tr>').join("");
+ const popHtml=a?'<p>🏬 <b>'+esc(a.org)+'</b> · '+esc(a.venue)+' 진행 중 (~'+ago(a.endsAt)+')<br>현장 매출 '+money(a.rev)+' · '+a.units+'개 · 참가비 '+money(a.fee)+'. 진행 중에는 온라인 수요도 1.3배예요.</p>'
+  :p?'<p>📩 <b>'+esc(p.org)+'</b>에서 제안이 왔어요!<br>장소 '+esc(p.venue)+' · '+p.days+'일 · 참가비 '+money(p.fee)+'<br><small>재고에서 매일 소량씩 현장 판매해요. 재고가 없으면 매출도 없어요.</small></p><div style="display:flex;gap:8px"><button class="small-btn" data-ops-po="yes">수락</button><button class="small-btn" data-ops-po="no">거절</button></div>'
+  :'<p class="form-note">제안은 누적 매출 500만원 이상이 되면 기획사에서 먼저 연락 와요.</p>';
+ const need=[["매니저 "+SP.need.managers+"명 이상",ST.staff.filter(e=>e.role==="매니저").length>=SP.need.managers],["직원 "+SP.need.staff+"명 이상 (매니저 제외)",crew()>=SP.need.staff],["재고 "+SP.need.stock+"개 이상 (현재 "+stockUnits+"개)",stockUnits>=SP.need.stock]],ready=need.every(x=>x[1]);
+ const storeHtml=s?'<p>🏪 <b>'+esc(s.venue)+'</b> 운영 중 · 이번 달 매출 '+money(s.monthRev)+' · 누적 '+money(s.totalRev)+'<br>월 고정비: 월세 '+money(s.rent)+' + 공과금 약 70만원 · 적자 '+(s.deficit||0)+'/3개월'+(s.noMgr?'<br><b style="color:#d33">⚠ 매니저 부재 '+s.noMgr+'/7일 — 7일이면 폐업</b>':'')+'</p>'+(s.log||[]).map(l=>'<p style="margin:3px 0;font-size:13px">'+ago(l.at)+' 정산 · 매출 '+money(l.rev)+' − 고정비 '+money(l.cost)+' = <b>'+(l.net>=0?"+":"")+money(l.net)+'</b></p>').join("")+'<button class="small-btn" data-ops-store="close" style="margin-top:8px">매장 철수</button>'
+  :sp?'<p>📩 <b>부동산 중개</b>에서 매장 제안이 왔어요!<br>'+esc(sp.venue)+' · 보증금 '+money(SP.deposit)+' · 인테리어 '+money(SP.interior)+' · 월세 '+money(SP.rent)+' + 전기·수도·공과금<br><small>입점 조건:</small></p>'+need.map(x=>'<p style="margin:2px 0;font-size:13px">'+(x[1]?"✅":"❌")+' '+x[0]+'</p>').join("")+'<div style="display:flex;gap:8px;margin-top:8px"><button class="small-btn" data-ops-store="yes"'+(ready?'':' disabled')+'>입점</button><button class="small-btn" data-ops-store="no">거절</button></div><p class="form-note">3개월 연속 적자거나 매니저가 7일 없으면 폐업해요. 폐업하면 보증금 절반을 잃고 원상복구비 '+money(SP.restore)+'이 나가요.</p>'
+  :'<p class="form-note">오프라인 매장 제안은 누적 매출 1,500만원 이상이 되면 와요. 거절해도 한 달쯤 뒤에 다시 올 수 있어요.</p>';
+ return '<div class="panel"><h3>팝업스토어</h3>'+popHtml+(PO.history.length?'<div style="margin-top:8px">'+PO.history.map(h=>'<p style="margin:3px 0;font-size:13px">'+esc(h.venue)+(h.closed?' ('+esc(h.closed)+')':'')+' · 매출 '+money(h.rev)+' → <b>'+(h.net>=0?"+":"")+money(h.net)+'</b></p>').join("")+'</div>':'')+'</div>'
+ +'<div class="panel"><h3>오프라인 매장</h3>'+storeHtml+'</div>'
+ +'<div class="panel"><h3>직원</h3><p class="form-note">직원은 하루 한 번 일해요. 고객응대는 미답변 문의에 답하고, 구매담당은 재고가 바닥난 상품을 협상해서 발주하고, 매니저는 오프라인 매장을 총괄해요. 실력은 사람마다 달라서 못하는 직원은 부실 답변·과발주를 해요.<br>월 인건비 = 월급 + 4대보험 사업주분(약 '+(insRate*100).toFixed(1)+'%: '+INS.map(x=>x[0]).join("·")+') + 퇴직금 충당(월급÷12). 퇴사 시 1년 이상이면 퇴직금, 즉시 해고는 해고예고수당(1개월분)이 들어가요.</p>'
+ +(ST.staff.length?'<div class="table-wrap"><table><thead><tr><th>직원</th><th>급여</th><th>성과</th><th></th></tr></thead><tbody>'+staffHtml+'</tbody></table></div><p style="margin:8px 0"><b>월 총 인건비 '+money(ST.staff.reduce((x,e)=>x+monthlyCost(e),0))+'</b></p>':'<p class="form-note">아직 직원이 없어요.</p>')
+ +(ST.unlocked?(jobsInstalled()?'<p class="form-note">직원 채용은 폰의 <b>알바모아</b> 앱에서 해요.</p>':'<button class="small-btn" data-ops-install>알바모아 앱 설치하기</button>'):'<p class="form-note">구인구직 앱은 매출이 300만원이 되면 설치할 수 있어요.</p>')+'</div>'
+ +'<div class="panel"><h3>소식</h3>'+(ST.log.length?ST.log.map(l=>'<p style="margin:4px 0;font-size:13px"><small style="color:#888">'+ago(l.at)+'</small> '+esc(l.t)+'</p>').join(""):'<p class="form-note">아직 소식이 없어요.</p>')+'</div>';
+}
+export function opsBind(el,rerender,ctx){
+ el.onclick=e=>{const b=e.target.closest("[data-ops-install],[data-ops-fire],[data-ops-po],[data-ops-store]");if(!b)return;sync();const d=b.dataset;
+  if("opsInstall" in d){localStorage.setItem("object_app_jobs","1")}
+  else if(d.opsFire){const i=ST.staff.findIndex(x=>x.id===d.opsFire);if(i<0)return;const s=ST.staff[i],days=(Date.now()-s.hiredAt)/D,sev=days>=365?Math.round(s.salary*days/365):0,notice=s.salary,part=Math.round(s.salary*(Date.now()-s.paidAt)/MONTH);
+   if(!confirm(s.name+"님 퇴사 처리 시 이번 달 일할 급여 "+money(part)+"에 "+(sev?"퇴직금 "+money(sev)+" + ":"퇴직금 없음(1년 미만) + ")+"해고예고수당 "+money(notice)+"이 나가요. 진행할까요?"))return;
+   cash("expense",-(part+sev+notice),"퇴사 정산 · "+s.name+" (일할급여·"+(sev?"퇴직금·":"")+"해고예고수당)");ST.staff.splice(i,1);say(s.name+" 퇴사 · 정산 "+money(part+sev+notice))}
+  else if(d.opsPo){const p=PO.proposal;if(!p)return;if(d.opsPo==="yes"){cash("expense",-p.fee,"팝업스토어 참가비 · "+p.venue);PO.active={...p,startedAt:Date.now(),endsAt:Date.now()+p.days*D,rev:0,units:0};say("팝업스토어 수락 · "+p.venue+" "+p.days+"일")}else say("팝업스토어 제안 거절 · "+p.org);PO.last=Date.now();PO.proposal=null}
+  else if(d.opsStore){if(d.opsStore==="close"){if(!confirm("매장을 철수할까요? 원상복구비 "+money(SP.restore)+"이 나가고 보증금은 돌려받아요."))return;storeClose(false,"직접 철수")}
+   else{const sp=PO.sProposal;if(!sp)return;if(d.opsStore==="yes"){if(!(mgr()&&crew()>=SP.need.staff))return alert("매니저와 직원이 먼저 필요해요.");
+     if(!confirm("보증금 "+money(SP.deposit)+" + 인테리어 "+money(SP.interior)+"이 바로 나가고, 매달 월세·공과금이 들어요. 입점할까요?"))return;
+     cash("expense",-(SP.deposit+SP.interior),"오프라인 매장 보증금·인테리어 · "+sp.venue);PO.store={venue:sp.venue,openedAt:Date.now(),monthStart:Date.now(),deposit:SP.deposit,rent:SP.rent,monthRev:0,totalRev:0,deficit:0,noMgr:0,log:[]};say("오프라인 매장 오픈 · "+sp.venue)}
+    else say("오프라인 매장 제안 거절 · "+sp.venue);PO.sProposal=null;PO.sLast=Date.now()}}
+  save();rerender()};
+}
