@@ -364,7 +364,7 @@ async function askGemini(customer,product,stage){
    "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,5).map(p=>[String(p.id),p.name,p.category,price(p)]))
   ].join("\n");
   return await callGemini(prompt,{temperature:0.3,maxOutputTokens:80});
- }catch(error){console.warn("AI decision fallback:",error);log("Gemini 오류 · "+(error.message||"응답 실패"));return null;}
+ }catch(error){console.warn("AI decision fallback:",error);if(savedKeys().length)log("Gemini 오류 · "+(error.message||"응답 실패"));return null;}
 }
 
 async function recordActivity(c,action,details={}){
@@ -729,7 +729,7 @@ async function startSimulation(resume){
  if(state.running)return;
  $("#aiStart").disabled=true;
  try{
-  if(!savedKeys().length){log("Gemini API 키를 입력해야 AI 고객 시뮬레이션을 시작할 수 있어.");return;}
+  if(!savedKeys().length)log("Gemini 키 없이 기본 규칙으로 손님이 와요. (키를 넣으면 말투가 더 자연스러워져요)");
   await loadData();await loadViral();await loadFlash();await postShippedReviews();await refreshWeather();
   if(!state.products.some(p=>Number(p.stock)>0)){log("판매 가능한 재고가 없어.");return;}
   ensureRealDay();
