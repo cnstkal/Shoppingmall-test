@@ -53,7 +53,7 @@ function renderRoom(){
  $("#mgMain").hidden=true;const el=$("#mgRoom");el.hidden=false;
  const r=prodRow(),back='<button type="button" class="wc-back" data-back aria-label="뒤로">‹'+(totalUn()?'<i>'+totalUn()+'</i>':"")+'</button>';
  if(!r){
-  el.innerHTML='<header class="wc-h">'+back+'<b>'+esc(curS)+'</b></header><div class="wc-log">'+bubbles([{who:"seller",text:"어서 오세요! 어떤 상품으로 이야기할까요? 상품마다 협상 기회가 3번씩 있어요."}])+'</div><div class="wc-plist">'+x.rs.map(r=>{const n=negoOf(r);return '<button type="button" class="wc-prod" data-pick="'+esc(r.id)+'"><span><b>'+esc(r.productName)+'</b><small>'+money(r.currentCost)+' · '+stkTxt(r)+'</small></span><em>'+(n.pending?'<u>오퍼</u>':lowNew(r)?'<u>재고 부족</u>':"")+'기회 '+"●".repeat(n.left)+"○".repeat(Math.max(0,NEGO_TRIES-n.left))+'</em></button>'}).join("")+'</div>';
+  el.innerHTML='<header class="wc-h">'+back+'<b>'+esc(curS)+'</b></header><div class="wc-log">'+bubbles([{who:"seller",text:"어서 오세요! 어떤 상품으로 이야기할까요? 상품마다 협상 기회가 3번씩 있어요."}])+'</div><div class="wc-plist">'+[...x.rs].sort((a,b)=>stk(a)-stk(b)).map(r=>{const n=negoOf(r);return '<button type="button" class="wc-prod" data-pick="'+esc(r.id)+'"><span><b>'+esc(r.productName)+'</b><small>'+money(r.currentCost)+' · '+stkTxt(r)+'</small></span><em>'+(n.pending?'<u>오퍼</u>':lowNew(r)?'<u>재고 부족</u>':"")+'기회 '+"●".repeat(n.left)+"○".repeat(Math.max(0,NEGO_TRIES-n.left))+'</em></button>'}).join("")+'</div>';
   return;
  }
  const n=negoOf(r),cost=Number(r.currentCost||0),deal=n.deal,offer=n.pending?.type==="offer",
@@ -96,8 +96,8 @@ document.addEventListener("input",e=>{if(sh&&(e.target.id==="mgQty"||e.target.da
  if(e.target.id!=="mgQ"||tab!=="chat")return;q=e.target.value.trim();$("#mgList").innerHTML=chatList()});
 document.addEventListener("submit",e=>{if(e.target.id!=="mgForm")return;e.preventDefault();const i=$("#mgIn"),t=i.value.trim();if(t){i.value="";send(t)}});
 function openBuy(){const r=prodRow(),p=r&&prods[String(r.productId)],d=r&&(activeDeal(r)||((r.status==="available"||r.status==="limited")&&{price:Number(r.currentCost||0),min:1,bonus:0}));if(!d||!p)return toast("지금은 매입할 수 없어요.");
- const bonus=d.bonus||0,min=Math.max(Number(r.minOrder||1),d.min||1),opts=optKeys(p),cap=opts.length?optAvail(r,opts):{},max=Math.max(0,(opts.length?Object.values(cap).reduce((a,b)=>a+b,0):Number(r.availableQty||0))-bonus);
- if(max<min)return toast("지금 살 수 있는 수량이 부족해요.");
+ const min=Math.max(Number(r.minOrder||1),d.min||1),opts=optKeys(p),cap=opts.length?optAvail(r,opts):{},avail=opts.length?Object.values(cap).reduce((a,b)=>a+b,0):Number(r.availableQty||0),bonus=Math.min(d.bonus||0,Math.max(0,avail-min)),max=avail-bonus;
+ if(max<min)return toast("공급처 남은 물량이 "+avail+"개라서 최소 "+min+"개 조건을 못 채워요.");
  sh={id:r.id,min,max,bonus,price:Number(d.price),opts,cap,qty:min,qtys:Object.fromEntries(opts.map(k=>[k,0]))};drawSheet()}
 const shQ=()=>sh.opts.length?Object.values(sh.qtys).reduce((a,b)=>a+b,0):sh.qty;
 function drawSheet(){const el=$("#mgSheet");if(!sh){el.hidden=true;el.innerHTML="";return}const p=prods[String(rows.find(x=>x.id===sh.id)?.productId)]||{};el.hidden=false;
