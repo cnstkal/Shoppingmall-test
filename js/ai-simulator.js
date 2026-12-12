@@ -8,7 +8,7 @@ import {popupMult} from "./ops.js";
 import {evMult} from "./events.js";
 import {adMult} from "./biz.js";
 import { db } from "./firebase.js";
-import { collection, getDocs, getDoc, addDoc, updateDoc, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { query, where, collection, getDocs, getDoc, addDoc, updateDoc, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const $ = (s) => panel.querySelector(s);
 const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
@@ -170,13 +170,17 @@ async function refreshWeather(){
  }catch(error){console.warn("weather lookup failed",error);state.weather={label:"날씨 정보 연결 실패",effect:0,code:null,updatedAt:Date.now(),location:"인천"};render();}
 }
 async function loadData(){
+ // 읽기 절약: 통계용 활동/주문 전체 읽기는 10분에 한 번만 (그 사이엔 저장해 둔 통계 재사용)
+ let cached=null;try{cached=JSON.parse(localStorage.getItem("object_ai_statscache")||"null")}catch{}
+ const reuse=cached&&Date.now()-cached.at<10*60*1000;
+ const empty={docs:[]};
  const [ps,cs,us,clockSnap,activitySnap,orderSnap]=await Promise.all([
   getDocs(collection(db,"shoppingmall_products")),
   getDocs(collection(db,"shoppingmall_coupons")),
   getDocs(collection(db,"shoppingmall_ai_customers")),
   getDoc(doc(db,"shoppingmall_ai_clock","current")),
-  getDocs(collection(db,"shoppingmall_ai_activity")),
-  getDocs(collection(db,"shoppingmall_orders"))
+  reuse?empty:getDocs(collection(db,"shoppingmall_ai_activity")),
+  reuse?empty:getDocs(collection(db,"shoppingmall_orders"))
  ]);
  state.products=ps.docs.map(d=>({id:d.id,...d.data()}));rivalSync(state.products);seasonSync(state.products);
  state.coupons=cs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false);
@@ -185,6 +189,7 @@ async function loadData(){
  const rvSnap=await getDocs(collection(db,"shoppingmall_reviews"));state.reviewCache=rvSnap.docs.map(d=>({id:d.id,...d.data()}));
  const activities=activitySnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
  const aiOrders=orderSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>o.aiCustomer===true||o.simulated===true&&o.aiCustomerId);
+ if(!reuse){
  state.stats={visits:0,orders:0,sales:0,carts:0,abandoned:0,questions:0,reviews:0,failures:0};
  for(const a of activities){
   if(a.action==="visit")state.stats.visits++;
@@ -196,7 +201,10 @@ async function loadData(){
   else if(a.action==="payment_failed")state.stats.failures++;
  }
  state.stats.sales=aiOrders.filter(o=>o.status!=="결제 실패"&&o.paymentStatus!=="가상 결제 실패").reduce((sum,o)=>sum+Number(o.total||0),0);
- state.logs=activities.slice(-35).reverse().map(a=>({at:Number(a.createdAt)||Date.now(),message:activityMessage(a)})); window.shoppingmallAiLogs=state.logs;
+ state.logs=activities.slice(-35).reverse().map(a=>({at:Number(a.createdAt)||Date.now(),message:activityMessage(a)}));
+ try{localStorage.setItem("object_ai_statscache",JSON.stringify({at:Date.now(),stats:state.stats,logs:state.logs}))}catch{}
+ }else{state.stats=cached.stats;state.logs=cached.logs||[]}
+ window.shoppingmallAiLogs=state.logs;
  {const am=document.querySelector("#aiActivityLog");if(am)am.innerHTML=state.logs.length?state.logs.slice(0,35).map(x=>'<div style="padding:9px 2px;border-bottom:1px solid #f0f0f0;font-size:13px;line-height:1.55;color:#555">'+new Date(x.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+String(x.message||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")+"</div>").join(""):'<div style="padding:12px 2px;color:#999;font-size:13px">아직 활동 기록이 없어.</div>';}
  const logEl=$("#aiLog");if(!logEl)return;logEl.innerHTML="";
  for(const entry of state.logs){const el=document.createElement("div");el.textContent=new Date(entry.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" · "+entry.message;el.style.cssText="padding:4px 0;border-bottom:1px solid #333";logEl.append(el);}
@@ -419,7 +427,7 @@ async function createOrder(c,p,decision){
  const shipping=subtotal-discount>=30000?0:3000,total=subtotal-discount+shipping;
  const failed=decision.action==="payment_failed"||chance(.025);
  const cancelRequested=!failed&&chance(.035);
- const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:fl?Number(fl.price):price(p),qty,optionText:vk||"기본",variantKey:vk,image:p.image||"",kind:"goods"},...extras.map(x=>({id:x.p.id,name:x.p.name,cost:x.p.cost!=null&&x.p.cost!==""?Number(x.p.cost):null,price:x.price,qty:x.qty,optionText:x.vk||"기본",variantKey:x.vk,image:x.p.image||"",kind:"goods"}))],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*TIER_BENEFIT[tierOf(c)].point),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":cancelRequested?"결제 완료":"배송 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date(now()).toLocaleString("ko-KR"),createdAt:now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,customerTier:tierOf(c),cancelRequested};
+ const order={userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:fl?Number(fl.price):price(p),qty,optionText:vk||"기본",variantKey:vk,image:p.image||"",kind:"goods"},...extras.map(x=>({id:x.p.id,name:x.p.name,cost:x.p.cost!=null&&x.p.cost!==""?Number(x.p.cost):null,price:x.price,qty:x.qty,optionText:x.vk||"기본",variantKey:x.vk,image:x.p.image||"",kind:"goods"}))],subtotal,discount,shippingFee:shipping,pointUsed:0,pointsEarned:failed?0:Math.floor(total*TIER_BENEFIT[tierOf(c)].point),total:failed?0:total,requestedTotal:total,coupon:coupon?.code||"",status:failed?"결제 실패":cancelRequested?"결제 완료":"배송 완료",paymentStatus:failed?"가상 결제 실패":"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+Date.now(),paymentMode:"simulation",date:new Date(now()).toLocaleString("ko-KR"),createdAt:now(),customer:{name:c.name,phone:"SIM-"+c.id.slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 가상 고객 주문"},simulated:true,aiCustomer:true,aiPending:true,aiCustomerId:c.id,customerType:c.type,customerTier:tierOf(c),cancelRequested};
  const ref=await addDoc(collection(db,"shoppingmall_orders"),order);
  if(!failed)for(const x of extras){const np={stock:Math.max(0,Number(x.p.stock)-x.qty),sold:Number(x.p.sold||0)+x.qty,...(x.vk?{variantStock:{...x.p.variantStock,[x.vk]:Math.max(0,Number(x.p.variantStock[x.vk])-x.qty)}}:{})};await updateDoc(doc(db,"shoppingmall_products",String(x.p.id)),np);Object.assign(x.p,np)}
  if(!failed){state.contagion={cat:p.category,until:now()+3*3600000};await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,Number(p.stock)-qty),sold:Number(p.sold||0)+qty,...(vk?{variantStock:{...p.variantStock,[vk]:Math.max(0,Number(p.variantStock[vk])-qty)}}:{})});p.stock=Math.max(0,Number(p.stock)-qty);p.sold=Number(p.sold||0)+qty;state.stats.orders++;state.stats.sales+=total;c.orders=(c.orders||0)+1;c.totalSpent=(c.totalSpent||0)+total;
@@ -470,14 +478,14 @@ async function postShippedReviews(){
  if(reviewJobBusy)return;
  reviewJobBusy=true;
  try{
-  const snap=await getDocs(collection(db,"shoppingmall_orders"));
+  const snap=await getDocs(query(collection(db,"shoppingmall_orders"),where("aiPending","==",true))); // 읽기 절약: 후기 확인 전 주문만
   const order=snap.docs
    .map(d=>({id:d.id,...d.data()}))
    .filter(o=>(o.aiCustomer===true||o.simulated===true&&o.aiCustomerId)&&o.status==="배송 완료"&&!o.aiReviewChecked)
    .sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0))[0];
   if(!order)return;
   // 확률 판정 결과와 무관하게 한 번만 확인해 중복 후기와 반복 호출을 방지
-  await updateDoc(doc(db,"shoppingmall_orders",order.id),{aiReviewChecked:true,aiReviewCheckedAt:Date.now()});
+  await updateDoc(doc(db,"shoppingmall_orders",order.id),{aiReviewChecked:true,aiPending:false,aiReviewCheckedAt:Date.now()});
   if(!chance(.1))return;
   const customer=state.customers.find(x=>String(x.id)===String(order.aiCustomerId));
   const item=order.items?.[0];
@@ -510,6 +518,7 @@ async function joinWaitlist(c){
 }
 
 async function fulfillRestocks(){
+  const FK="object_rst_chk",fn=Date.now();if(fn-Number(localStorage.getItem(FK)||0)<5*60*1000)return;localStorage.setItem(FK,String(fn)); // 읽기 절약
   const snap=await getDocs(collection(db,"shoppingmall_restock"));
   for(const d of snap.docs){
     const r=d.data();
@@ -668,7 +677,7 @@ async function advanceShipping(){
  if(nowMs-last<5*1000)return;
  localStorage.setItem(CHECK_KEY,String(nowMs));
  try{
-  const snap=await getDocs(collection(db,"shoppingmall_orders"));
+  const snap=await getDocs(query(collection(db,"shoppingmall_orders"),where("status","in",["결제 완료","상품 준비 중","배송 중"])));
   for(const orderDoc of snap.docs){
    const order=orderDoc.data();
    if(order.simulated!==true||order.status==="배송 완료")continue;
@@ -687,6 +696,7 @@ async function advanceShipping(){
  }
 }
 async function reputationTick(){
+ const RK="object_rep_chk",nw=Date.now();if(nw-Number(localStorage.getItem(RK)||0)<10*60*1000)return;localStorage.setItem(RK,String(nw)); // 읽기 절약: 10분에 한 번
  const snap=await getDocs(collection(db,"shoppingmall_reviews"));let rep=Number(localStorage.getItem("shoppingmall_reputation")||0);const now=Date.now();
  for(const d of snap.docs){const r=d.data();if(!r.aiCustomerId||r.repCounted)continue;
   if(r.status==="답변 완료"){
@@ -718,6 +728,7 @@ async function tickBody(){
  try{await postShippedReviews();}catch(e){console.warn("후기 처리 실패",e);}
  try{await reputationTick();}catch(e){console.warn("평판 처리 실패",e);}
  try{await persistClock();}catch(e){console.error("시뮬레이터 시계 저장 실패",e);}
+ try{const c=JSON.parse(localStorage.getItem("object_ai_statscache")||"null");if(c)localStorage.setItem("object_ai_statscache",JSON.stringify({at:c.at,stats:state.stats,logs:state.logs.slice(0,35)}))}catch{}
  render();
 }
 let tickBusy=false,tickStartedAt=0;
