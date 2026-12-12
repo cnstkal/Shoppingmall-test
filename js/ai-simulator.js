@@ -332,6 +332,7 @@ const POP_KEY="shoppingmall_ai_popularity";
 async function refreshPopularity(){
  let saved={};try{saved=JSON.parse(localStorage.getItem(POP_KEY))||{}}catch{}
  state.popularity=saved.scores||{};
+ return; // AI는 내가 쓴 글 평가에만 사용 (인기 분석 호출 중단)
  if(Date.now()-Number(saved.at||0)<12*3600000)return;
  const list=state.products.filter(p=>Number(p.stock)>0).sort((a,b)=>Number(b.sold||0)-Number(a.sold||0)).slice(0,40).map(p=>[String(p.id),String(p.name||"").slice(0,30),p.category||p.type||"",price(p),Number(p.sold||0)]);
  if(!list.length)return;
@@ -364,7 +365,7 @@ async function askGemini(customer,product,stage){
    "selected product: "+JSON.stringify(product?{id:String(product.id),name:product.name,category:product.category,price:price(product),description:product.desc,stock:product.stock}:null),
    "available products: "+JSON.stringify(state.products.filter(p=>Number(p.stock)>0).slice(0,5).map(p=>[String(p.id),p.name,p.category,price(p)]))
   ].join("\n");
-  return await callGemini(prompt,{temperature:0.3,maxOutputTokens:80});
+  return null; // AI는 내가 쓴 글 평가에만 사용 → 구매 결정은 규칙 기반
  }catch(error){console.warn("AI decision fallback:",error);if(savedKeys().length)log("Gemini 오류 · "+(error.message||"응답 실패"));return null;}
 }
 
