@@ -7,12 +7,18 @@ export const LEVELS={post:{n:"그냥 게시",cost:0,b:0},collab:{n:"인플루언
 const POOL=["로맨스","액션","일상","판타지","스포츠","미스터리"],gk=p=>String(p?.genre||p?.category||"").trim();
 let X;const sync=()=>{try{X={heat:{},lastRoll:Date.now(),posts:[],followers:80,dm:{},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{X={heat:{},lastRoll:Date.now(),posts:[],followers:80,dm:{}}}};sync();
 const save=()=>{try{X.posts=X.posts.slice(0,20);localStorage.setItem(K,JSON.stringify(X))}catch{}};
+// 요즘 인기 장르: 가끔(3일에 한 번, 실제 시간) Gemini에게 물어 장르별 수요(heat)를 맞춤. 키 없거나 실패하면 기존 랜덤 흐름 유지
+async function aiTrend(){const real=()=>(window.realNow?window.realNow():Date.now());try{if(real()-(X.aiAt||0)<3*864e5)return;let ks=[];try{ks=JSON.parse(localStorage.getItem("shoppingmall_gemini_api_keys"))||[]}catch{}const gs=Object.keys(X.heat);if(!ks.length||!gs.length)return;X.aiAt=real();save();
+ const prompt='지금 한국에서 굿즈·애니·캐릭터 시장에서 인기 있는 장르/카테고리 흐름을 판단해. 다음 장르 각각의 현재 인기도를 0~10 정수로 매겨 JSON 객체로만 반환: 키는 장르 이름 그대로. 장르: '+JSON.stringify(gs);
+ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":ks[0]},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.4,maxOutputTokens:300}})});
+ if(!r.ok)return;const o=JSON.parse((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text||"{}");
+ for(const g of gs){const v=Number(o[g]);if(Number.isFinite(v)){X.heat[g].v=Math.max(.5,Math.min(2.2,.5+Math.max(0,Math.min(10,v))*.17));X.heat[g].d=0}}X.aiNote=Date.now();save()}catch(e){console.warn("장르 트렌드 확인 실패",e)}}
 export function xSync(ps){sync();const gs=[...new Set((ps||[]).filter(p=>p.type!=="kuji"&&p.type!=="gacha").map(gk).filter(Boolean))].slice(0,8);for(const g of (gs.length?gs:POOL))if(!X.heat[g])X.heat[g]={v:rn(.7,1.3),h:[],d:rn(-.04,.05)};
  let n=0;while(Date.now()-X.lastRoll>=6*H&&n++<6){X.lastRoll+=6*H;for(const o of Object.values(X.heat)){o.h=[...o.h,+o.v.toFixed(2)].slice(-14);if(Math.random()<.12)o.d=rn(-.05,.06);o.v=Math.max(.4,Math.min(2.4,o.v*(1+o.d+rn(-.06,.06))))}}
- xTick(ps);save()}
+ xTick(ps);save();aiTrend()}
 const promoOf=p=>{const n=Date.now();return X.posts.filter(x=>x.res&&x.pid===String(p.id)&&n<x.until).reduce((m,x)=>m*x.mult,1)};
 export const xHot=()=>{const n=Date.now();return X.posts.filter(x=>x.res&&n<x.until).reduce((m,x)=>Math.max(m,x.mult||1),1)}; // 홍보 잘된 글이 살아있는 동안 가게 전체 방문 추가용
-export function xMult(p){const g=X.heat[gk(p)];return (g?Math.max(.85,Math.min(1.45,1+(g.v-1)*.4)):1)*promoOf(p)}
+export function xMult(p){const g=X.heat[gk(p)];return (g?Math.max(.7,Math.min(1.8,1+(g.v-1)*.6)):1)*promoOf(p)}
 export const xTrends=()=>Object.entries(X.heat).map(([g,o])=>{const h=[...o.h,o.v],rise=h.length>2&&h.slice(-3).every((v,i,a)=>!i||v>=a[i-1]*.995);return{g,v:o.v,h,rise,steady:h.length>=4&&h.slice(-4).every(v=>v>1.05)}}).sort((a,b)=>b.v-a.v);
 export const xState=()=>{sync();return X};
 export function xPost({pid,tone,level,text},ps){sync();const p=(ps||[]).find(x=>String(x.id)===String(pid)),L=LEVELS[level],T=TONES[tone];if(!p||!L||!T)return"홍보할 상품을 골라 주세요";if(!(text||"").trim())return"글 내용을 써 주세요";
