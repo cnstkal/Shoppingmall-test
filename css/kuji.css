@@ -238,10 +238,10 @@
 
 /* 추첨 결과 이미지 영역 확대 */
 .kj-modal.kj-result{width:min(520px,94vw);min-height:420px;padding:34px 22px 28px;}
-.kj-result img,.kj-result .kj-ph{width:min(250px,68vw);height:220px;object-fit:contain;margin:10px auto 16px;background:#f7f7f7;border-radius:8px;}
+.kj-result img,.kj-result .kj-ph{width:min(250px,68vw);aspect-ratio:1/1;height:auto;object-fit:contain;margin:10px auto 16px;background:#f7f7f7;border-radius:8px;}
 .kj-result b{font-size:18px;}
 .kj-result small{font-size:14px;}
-@media(max-width:560px){.kj-modal.kj-result{min-height:400px;padding:30px 16px 24px}.kj-result img,.kj-result .kj-ph{width:min(230px,70vw);height:205px;}}
+@media(max-width:560px){.kj-modal.kj-result{min-height:400px;padding:30px 16px 24px}.kj-result img,.kj-result .kj-ph{width:min(230px,70vw);}}
 /* 모바일 티켓 판: 줄 사이 간격을 띄우고 각 티켓 비율을 고정 (붙어 보이거나 세로로 늘어나는 문제 방지) */
 @media(max-width:560px){.kuji-ticket-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important;align-content:start;grid-auto-rows:auto}.kuji-ticket{aspect-ratio:1.5;overflow:visible;margin:0!important;box-shadow:0 3px 6px #0005}}
 
