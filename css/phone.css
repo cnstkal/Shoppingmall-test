@@ -53,3 +53,6 @@ body:not([data-app]) .homebar i{background:#fff}
 .icons button .ic{transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
 .icons button:active .ic{transition:transform .08s}
 @media (prefers-reduced-motion:reduce){.home.back{animation:none}}
+#phApp.out{animation:appOut .19s ease-in forwards}
+@keyframes appOut{to{transform:scale(.92);opacity:0;border-radius:40px}}
+@media (prefers-reduced-motion:reduce){#phApp.out{animation:none}}
