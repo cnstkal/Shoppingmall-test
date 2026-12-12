@@ -583,6 +583,7 @@ async function resetHistory(){
   for(let i=0;i<products.length;i+=450){const b=writeBatch(db);products.slice(i,i+450).forEach(p=>b.update(doc(db,COL.products,String(p.id)),{sold:0}));await b.commit()}
   localStorage.removeItem("shoppingmall_ai_simulator_enabled");
   for(const k of ["object_cash_ledger_v1","object_cash_cache","object_staff_v1","object_biz_v1","object_season_v1","object_rival_v1","object_tax_v1","object_wh_v1","object_cs_v1","object_used_v1","object_x_v1","object_x_seen","object_bank_v1","object_surprise_v1","object_notif_queue","object_app_jobs","object_app_tax","shoppingmall_reputation","object_popup_v1","object_materials","object_intl_market","object_exposure_boost","shoppingmall_customer_multiplier","shoppingmall_ai_weather_cache","shoppingmall_ai_popularity","shoppingmall_ai_shipping_checked_at","object_admin_seen_reviews","object_wc_zero_notified","object_wc_seen","object_gacha_log"])localStorage.removeItem(k);
+  window.__gc?.reset();
   for(const k of Object.keys(localStorage))if(/^object_(tier_|popup_seen_)/.test(k))localStorage.removeItem(k);
   ops={...ops,purchases:[],defectLoss:0,accidentLoss:0,lastDay:""};saveOps();
   toast("초기화 완료. 상품·재고만 그대로예요. 현금 -300만원(대출 200만원 포함)부터 다시 시작해요.");
