@@ -37,21 +37,18 @@ const art=prize.image?'<img src="'+esc(prize.image)+'" alt="">':'<div class="kj-
 const close='<button type="button" class="kj-x" id="kjX" aria-label="건너뛰기">×</button>';
 const cols=["#e63946","#1d4ed8","#facc15","#06b6d4"];
 const conf=Array.from({length:26},()=>'<span style="left:'+(Math.random()*100)+'%;background:'+cols[Math.random()*4|0]+';animation-delay:-'+(Math.random()*2)+'s"></span>').join("");
-stage.innerHTML='<div class="kj-modal" id="kjModal">'+close+'<div class="kj-step"><div class="kj-rip"><div class="kj-under">'+art+'<b>'+esc(tier)+'</b><small>'+esc(prize.name)+'</small></div><div class="kj-cover"><b>一番くじ</b></div><i class="kj-edge"></i></div><p>왼쪽에서 오른쪽으로 쭉 뜯어주세요</p></div></div>';
-const modal=$("#kjModal"),rip=modal.querySelector(".kj-rip"),cover=modal.querySelector(".kj-cover"),edge=modal.querySelector(".kj-edge");
-let state=0,p=0,drag=false,lastSnd=0;
-// 찢는 선은 살짝 울퉁불퉁하게 (매번 다른 모양)
-const jag=Array.from({length:12},()=>Math.random()*4-2);
-const setP=v=>{p=v;cover.style.clipPath="polygon("+jag.map((j,i)=>Math.min(100,Math.max(0,p+j)).toFixed(2)+"% "+(i/11*100).toFixed(1)+"%").join(",")+",100% 100%,100% 0)";edge.style.left=p+"%"};
-setP(0);
-const xOf=e=>{const r=rip.getBoundingClientRect();return (e.clientX-r.left)/r.width*100};
-const complete=()=>{state=1;drag=false;setP(100);edge.hidden=true;cover.classList.add("kj-fall");later(reveal,700)};
-const reveal=()=>{modal.classList.add("kj-result");modal.innerHTML=close+'<div class="kj-conf">'+conf+'</div>'+art+'<b>'+esc(tier)+'</b><small>'+esc(prize.name)+'</small><p class="kj-next">클릭해서 다음으로</p>';$("#kjX").onclick=e=>{e.stopPropagation();finish()};state=2};
+stage.innerHTML='<div class="kj-modal" id="kjModal">'+close+'<div class="kj-step"><div class="kj-ticket"><i></i><b>一番くじ</b></div><p>클릭해서 열기</p></div></div>';
+const modal=$("#kjModal");let state=0;
 $("#kjX").onclick=e=>{e.stopPropagation();finish()};
-rip.onpointerdown=e=>{if(state!==0)return;drag=true;rip.setPointerCapture(e.pointerId)};
-rip.onpointermove=e=>{if(!drag||state!==0)return;const v=Math.min(100,Math.max(p,xOf(e)));if(v<=p)return;setP(v);if(v-lastSnd>=5){sfx.tear();lastSnd=v}if(v>=98)complete()};
-rip.onpointerup=rip.onpointercancel=()=>{drag=false};
-modal.onclick=()=>{if(state===2){if(index<reveals.length-1){index++;show()}else finish()}};
+modal.onclick=()=>{
+if(state===1)return;
+if(state===2){if(index<reveals.length-1){index++;show()}else finish();return}
+state=1;
+modal.innerHTML='<div class="kj-spin"></div>';
+later(()=>{modal.innerHTML='<div class="kj-fx"><i class="kj-shape s1"></i><i class="kj-shape s2"></i><i class="kj-shape s3"></i><i class="kj-shape s4"></i><div class="kj-ticket tear"><i></i><b>一番くじ</b></div></div>'},350);
+later(()=>{modal.innerHTML='<div class="kj-fill"></div>'},1250);
+later(()=>{modal.classList.add("kj-result");modal.innerHTML=close+'<div class="kj-conf">'+conf+'</div>'+art+'<b>'+esc(tier)+'</b><small>'+esc(prize.name)+'</small><p class="kj-next">클릭해서 다음으로</p>';$("#kjX").onclick=e=>{e.stopPropagation();finish()};state=2},1650);
+};
 };
 stage.hidden=false;
 show();

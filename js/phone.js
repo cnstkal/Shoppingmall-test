@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),home=$("#phHome"),frame=$("#phApp");
 const APPS={shop:"index.html",messenger:"messenger.html",admin:"admin.html"};
 const pad=n=>String(n).padStart(2,"0");
-function tick(){const d=new Date();$("#phTime").textContent=d.getHours()+":"+pad(d.getMinutes());$("#phClock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());$("#phDate").textContent=d.toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"long"})}
+function tick(){const d=new Date();$("#phClock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());$("#phDate").textContent=d.toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"long"})}
 tick();setInterval(tick,20000);
 function openApp(name,extra={}){let url=APPS[name];if(!url)return;
  if(name==="messenger"&&extra.room)url+="?room="+encodeURIComponent(extra.room);
