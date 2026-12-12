@@ -44,7 +44,7 @@ const badge=l=>{const [t,c]=stat(l);return'<i class="uj-b '+c+'">'+t+'</i>'};
 const active=()=>S.list.filter(x=>["open","deal","won"].includes(x.status)).sort((a,b)=>b.born-a.born);
 let shown=[],shownAt=0,shownKey="";
 const gridHtml=()=>{const f=x=>(cat==="전체"||x.cat===cat)&&(!q||x.title.includes(q)),key=cat+"|"+q;
- if(key!==shownKey||!shown.length||performance.now()-shownAt>=6e4){shownKey=key;shownAt=performance.now();shown=active().filter(f).sort(()=>Math.random()-.5).slice(0,20).map(x=>x.id)}
+ if(key!==shownKey||!shown.length||performance.now()-shownAt>=15e5){shownKey=key;shownAt=performance.now();shown=active().filter(f).filter(x=>x.status==="open").sort(()=>Math.random()-.5).slice(0,20).map(x=>x.id)}
  const l=shown.map(find).filter(x=>x&&f(x)&&["open","deal","won"].includes(x.status));return l.map(x=>'<div class="uj-c" data-it="'+x.id+'">'+tile(x)+badge(x)+'<b>'+esc(x.title)+'</b><strong>'+money(x.ask)+(x.kind==="auction"?" <small>현재가</small>":"")+'</strong><small>'+ago(x.born)+(x.status==="open"?" · "+left(x.exp)+" 남음":"")+'</small></div>').join("")||'<p class="uj-e">아직 올라온 매물이 없어요</p>'||'<p class="uj-e">조건에 맞는 매물이 없어요</p>'};
 function home(){return'<div class="uj-h"><span class="uj-logo">'+ic("basket",24)+' 줍줍마켓</span></div><div class="uj-s"><input id="ujQ" placeholder="어떤 상품을 찾으세요?" value="'+esc(q)+'" autocomplete="off"></div><div class="uj-cats">'+CATS.map(([c,e])=>'<button data-cat="'+c+'" class="'+(cat===c?"on":"")+'"><i>'+ic(e,22)+'</i>'+c+'</button>').join("")+'</div>'
  +'<div class="uj-ban"><div><b>취향 가득한 중고거래</b><small>마음에 드는 희귀템을 발견해 보세요!</small></div><span>'+ic("bag",46)+'</span></div><h3 class="uj-t3">지금 인기 있는 상품</h3><div class="uj-g" id="ujGrid">'+gridHtml()+'</div>'}
@@ -76,4 +76,4 @@ document.addEventListener("click",async e=>{const t=e.target,l=sel&&find(sel);le
 document.addEventListener("input",e=>{if(e.target.id==="ujQ"){q=e.target.value.trim();$("#ujGrid").innerHTML=gridHtml()}});
 document.addEventListener("submit",e=>{e.preventDefault();const l=sel&&find(sel),p=Math.round(Number($("#usP").value));if(!l||!(p>0))return toast("금액을 입력해 주세요");toast(offer(l,p));save();typing=false;draw()});
 document.addEventListener("focusin",e=>{if(e.target.matches("input"))typing=true});document.addEventListener("focusout",()=>{typing=false;});
-tick();draw();setInterval(()=>{tick();if(view!=="home"||performance.now()-shownAt>=6e4)draw()},5000);
+tick();draw();setInterval(()=>{tick();if(view!=="home"||performance.now()-shownAt>=15e5)draw()},5000);
