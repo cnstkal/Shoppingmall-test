@@ -83,6 +83,8 @@ function caseTick(){const n=Date.now();for(const c of ST.cases){
    if(n>=c.deadline){const pay=Math.round(c.amount*1.5),fine=Math.round(c.amount*.3);cash("expense",-(pay+fine),"노동청 진정 미대응 · 지급 "+money(pay)+" + 과태료 "+money(fine));c.status="closed";const k="shoppingmall_reputation";localStorage.setItem(k,String(Number(localStorage.getItem(k)||0)-3));say("진정 방치 · "+c.name+" 건에서 "+money(pay+fine)+" 지급 (평판 하락)");notify("노동청","대응 기한이 지나 "+money(pay+fine)+"이 부과됐어요","jobs","")}}
   else if(c.status==="pending"&&n>=c.resolveAt){const win=Math.random()<.55;if(win){say("노무사 대응 성공 · "+c.name+" 진정 기각");notify("노동청",c.name+" 진정이 기각됐어요 (비용 없음)","jobs","")}else{const pay=Math.round(c.amount*1.2);cash("expense",-pay,"노동청 진정 인용 · "+c.name+" ("+c.reason+")");say("진정 인용 · "+c.name+" "+money(pay)+" 지급");notify("노동청",c.name+" 진정이 일부 인용돼 "+money(pay)+"을 지급했어요","jobs","")}c.status="closed"}}
  ST.cases=ST.cases.filter(c=>c.status!=="closed"||n-(c.deadline||0)<30*D).slice(-20)}
+// 근태: 사기가 낮을수록 결근이 잦다. 결근한 날은 일을 안 한다
+function absent(e){const m=e.morale??70;if(Math.random()<(m<40?.12:m<60?.04:.01)){e.st.abs=(e.st.abs||0)+1;e.absRun=(e.absRun||0)+1;e.morale=Math.max(0,m-(e.absRun>=2?4:1));say(e.name+" 결근 ("+e.role+")");if(e.absRun===3)notify("알바모아",e.name+"님이 3일째 결근 중이에요","jobs","");return true}e.absRun=0;return false}
 // 사기: 월급이 시세보다 낮거나 일이 넘치면 떨어지고, 바닥이면 스스로 퇴사한다
 function moraleStep(e){const fair=BASE[e.role]*1.15;e.morale=Math.max(0,Math.min(100,(e.morale??70)+(e.salary>=fair?1:-1)-Math.max(0,(e.load||0)-1)*5));
  if(e.morale<15){const i=ST.staff.indexOf(e);if(i<0)return;const days=(Date.now()-e.hiredAt)/D,sev=days>=365?Math.round(e.salary*days/365):0,part=Math.round(e.salary*(Date.now()-e.paidAt)/MONTH);
@@ -103,7 +105,7 @@ export async function opsStep(ctx){
  try{
   if(!ST.unlocked&&rev>=UNLOCK_JOBS){ST.unlocked=true;notify("알바모아","구인구직 앱 '알바모아'를 설치할 수 있어요","jobs","");say("알바모아 설치 가능 (매출 규모 달성)")}
   const days=Math.min(3,Math.floor((now-ST.lastDay)/D));
-  if(days>=1){ST.lastDay+=days*D;for(let i=0;i<days;i++){for(const e of [...ST.staff]){if(e.role==="고객응대")await csWork(e,ctx);else if(e.role==="구매담당")await buyWork(e,ctx);else e.load=0;moraleStep(e);laborRisk(e)}await popupDay(ctx);await storeDay(ctx)}changed=true}
+  if(days>=1){ST.lastDay+=days*D;for(let i=0;i<days;i++){for(const e of [...ST.staff]){if(absent(e)){e.load=0;moraleStep(e);continue}if(e.role==="고객응대")await csWork(e,ctx);else if(e.role==="구매담당")await buyWork(e,ctx);else e.load=0;moraleStep(e);laborRisk(e)}await popupDay(ctx);await storeDay(ctx)}changed=true}
   caseTick();await payroll();storeMonth();popupPropose(rev);storePropose(rev);if(PO.active&&now>=PO.active.endsAt)popupEnd();
  }finally{save()}
  return changed;
