@@ -1,4 +1,5 @@
 import {bumpWish} from "./wishcount.js";
+import {rivalSync,rivalMult} from "./rival.js";
 import { db } from "./firebase.js";
 import { collection, getDocs, getDoc, addDoc, updateDoc, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -157,7 +158,7 @@ async function loadData(){
   getDocs(collection(db,"shoppingmall_ai_activity")),
   getDocs(collection(db,"shoppingmall_orders"))
  ]);
- state.products=ps.docs.map(d=>({id:d.id,...d.data()}));
+ state.products=ps.docs.map(d=>({id:d.id,...d.data()}));rivalSync(state.products);
  state.coupons=cs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false);
  state.customers=us.docs.map(d=>({id:d.id,...d.data()}));
  const aucSnap=await getDocs(collection(db,"shoppingmall_auctions"));state.auctions=aucSnap.docs.map(d=>({id:d.id,...d.data()}));
@@ -226,7 +227,7 @@ function rankProduct(c,p){
  if(state.fever&&state.fever.id===String(p.id)&&now()<state.fever.until)score+=6;
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  const cat=catOfProduct(p);score+=Math.min(4,affinityOf(c,cat)*0.4);if(p.genre)score+=Math.min(3,affinityOf(c,"g:"+p.genre)*0.5);if(c.lastCategory===cat)score+=0.5;
- if(score>0)score*=viralMult(p)*boostOf(p)*pickBoostOf(p);
+ if(score>0)score*=viralMult(p)*boostOf(p)*pickBoostOf(p)*rivalMult(p);
  if(flashFor(p))score*=2;
  return score;
 }
@@ -266,6 +267,7 @@ function localDecision(customer,product,sit={}){
  if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*(1-TIER_BENEFIT[tierOf(customer)].price)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
  buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)+reviewBoost(product)+repBoost()+feverBoost(product)+trendBoost(customer,product)+seasonBoost(product)));
+ buy=Math.max(0.01,Math.min(0.85,buy*rivalMult(product)));
  const vm=viralMult(product);if(vm>1)buy=Math.min(0.85,buy*vm);
  if(flashFor(product))buy=Math.min(0.9,buy+0.25);
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
