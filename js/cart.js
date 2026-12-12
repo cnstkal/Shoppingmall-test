@@ -1,7 +1,7 @@
 import { ask } from "./dlg.js";
 import { db, auth } from "./firebase.js";
 import { cachedTier, shipFee, prizeVal, loadSpent } from "./tier.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged } from "./localauth.js";
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const root=document.querySelector("#cartPage");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

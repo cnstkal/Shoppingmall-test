@@ -1,5 +1,5 @@
 import{auth,db}from"./firebase.js";
-import{onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import{onAuthStateChanged}from "./localauth.js";
 import{collection,getDocs,query,where}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),won=n=>Number(n||0).toLocaleString("ko-KR")+"원";
 const rd=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};

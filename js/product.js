@@ -8,7 +8,7 @@ function directBuy(p){
  localSet("object_cart",cart);location.href="checkout.html";
 }
 import { db } from "./firebase.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { onAuthStateChanged } from "./localauth.js";
 import { collection, doc, getDoc, getDocs, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 // 옵션별 재고를 상품 전체 재고에 자동으로 맞춤 (합계가 전체 재고를 넘지 않도록 앞 옵션부터 배분)
 function allocStock(p,vsk){
