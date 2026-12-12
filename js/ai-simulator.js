@@ -1,5 +1,6 @@
 import {bumpWish} from "./wishcount.js";
 import {rivalSync,rivalMult} from "./rival.js";
+import {seasonSync,seasonMult} from "./season.js";
 import { db } from "./firebase.js";
 import { collection, getDocs, getDoc, addDoc, updateDoc, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -158,7 +159,7 @@ async function loadData(){
   getDocs(collection(db,"shoppingmall_ai_activity")),
   getDocs(collection(db,"shoppingmall_orders"))
  ]);
- state.products=ps.docs.map(d=>({id:d.id,...d.data()}));rivalSync(state.products);
+ state.products=ps.docs.map(d=>({id:d.id,...d.data()}));rivalSync(state.products);seasonSync(state.products);
  state.coupons=cs.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false);
  state.customers=us.docs.map(d=>({id:d.id,...d.data()}));
  const aucSnap=await getDocs(collection(db,"shoppingmall_auctions"));state.auctions=aucSnap.docs.map(d=>({id:d.id,...d.data()}));
@@ -200,7 +201,7 @@ function activityMessage(a){
 }
 function createPersona(){
  const p=pick(personas),name=pick(surnames)+pick(given);
- return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,speech:pick(SPEECH).id,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:now(),lastVisit:0,waitlist:!!p.waitlist,alt:p.alt||[],collector:!!p.collector,series:"",drifted:false,simulated:true};
+ return {name,age:rand(19,39),job:p.job,type:p.type,budget:p.budget,patience:p.patience,impulse:p.impulse,priceSensitivity:p.price,interests:p.interests,speech:pick(SPEECH).id,visits:0,orders:0,totalSpent:0,favoriteProductIds:[],memory:[],createdAt:now(),lastVisit:0,waitlist:!!p.waitlist,alt:p.alt||[],collector:!!p.collector,series:"",drifted:false,simulated:true,...habits()};
 }
 async function maybeDrift(c){
   if(!c.alt?.length||c.drifted||(c.visits||0)<3||!chance(0.3))return;
@@ -215,6 +216,15 @@ async function getCustomer(){
  const referrers=state.customers.filter(x=>(x.orders||0)>=1),rf=referrers.length&&chance(0.08)?pick(referrers):null;const c=createPersona();if(rf){c.referredBy=rf.id;c.interests=[...rf.interests];c.type="추천받은 "+c.type;log("🤝 "+rf.name+"님 추천으로 신규 고객 유입");}const ref=await addDoc(collection(db,"shoppingmall_ai_customers"),c);c.id=ref.id;state.customers.push(c);return c;
 }
 const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
+// 고객별 구매 습관: 특정 작품만 / 신상품 즉시 / 세일 대기 / 쿠폰 단골 (재입고 대기는 waitlist 고객이 따로 있음)
+function habits(){const h={},gs=[...new Set(state.products.map(p=>p.genre).filter(Boolean))];
+ if(gs.length&&chance(.12)){h.seriesOnly=true;h.series=pick(gs)}
+ if(chance(.15))h.newBuyer=true;if(chance(.15))h.waitSale=true;if(chance(.15))h.couponUser=true;return h}
+function habitMult(c,p){let m=1;
+ if(c.seriesOnly)m*=p.genre===c.series?1.8:.3;
+ if(c.newBuyer)m*=p.createdAt&&now()-Number(p.createdAt)<86400000?2:.85;
+ if(c.waitSale)m*=Number(p.salePrice||0)>0&&Number(p.salePrice)<Number(p.price)?1.8:.6;
+ return m}
 function rankProduct(c,p){
  let score=1;
  if(c.interests?.includes(p.category)||c.interests?.includes(p.type))score+=3;
@@ -227,7 +237,7 @@ function rankProduct(c,p){
  if(state.fever&&state.fever.id===String(p.id)&&now()<state.fever.until)score+=6;
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  const cat=catOfProduct(p);score+=Math.min(4,affinityOf(c,cat)*0.4);if(p.genre)score+=Math.min(3,affinityOf(c,"g:"+p.genre)*0.5);if(c.lastCategory===cat)score+=0.5;
- if(score>0)score*=viralMult(p)*boostOf(p)*pickBoostOf(p)*rivalMult(p);
+ if(score>0)score*=viralMult(p)*boostOf(p)*pickBoostOf(p)*rivalMult(p)*seasonMult(p)*habitMult(c,p);
  if(flashFor(p))score*=2;
  return score;
 }
@@ -267,7 +277,7 @@ function localDecision(customer,product,sit={}){
  if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*(1-TIER_BENEFIT[tierOf(customer)].price)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
  buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)+reviewBoost(product)+repBoost()+feverBoost(product)+trendBoost(customer,product)+seasonBoost(product)));
- buy=Math.max(0.01,Math.min(0.85,buy*rivalMult(product)));
+ buy=Math.max(0.01,Math.min(0.85,buy*rivalMult(product)*seasonMult(product)*habitMult(customer,product)));
  const vm=viralMult(product);if(vm>1)buy=Math.min(0.85,buy*vm);
  if(flashFor(product))buy=Math.min(0.9,buy+0.25);
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
@@ -382,7 +392,7 @@ async function createOrder(c,p,decision){
  const vk=pickOption(p),vstock=vk?Number(p.variantStock[vk]):Infinity;
  const extras=extraLinesFor(p);
  const fl=flashFor(p),qty=Math.max(1,Math.min(3,Number(decision.quantity)||1,Number(p.stock)||1,vstock,fl?Number(fl.remaining):99));
- const today=new Date(now()).toISOString().slice(0,10),generalCoupons=state.coupons.filter(x=>!x.memberUid&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),subtotal=(fl?Number(fl.price):price(p))*qty+extras.reduce((a,x)=>a+x.price*x.qty,0),mine=state.coupons.find(x=>String(x.memberUid)===String(c.id)&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),coupon=mine||(generalCoupons.length&&chance(.18)?pick(generalCoupons):null);
+ const today=new Date(now()).toISOString().slice(0,10),generalCoupons=state.coupons.filter(x=>!x.memberUid&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),subtotal=(fl?Number(fl.price):price(p))*qty+extras.reduce((a,x)=>a+x.price*x.qty,0),mine=state.coupons.find(x=>String(x.memberUid)===String(c.id)&&x.active!==false&&(!x.expiresAt||x.expiresAt>=today)),coupon=mine||(generalCoupons.length&&chance(c.couponUser?1:.18)?pick(generalCoupons):null);
  let discount=0;
  if(coupon){const val=Number(coupon.value||coupon.amount||0);discount=coupon.kind==="percent"?Math.floor(subtotal*val/100):Math.min(subtotal,val);if(coupon.minimumOrder&&subtotal<Number(coupon.minimumOrder))discount=0;if(coupon.maxDiscount)discount=Math.min(discount,Number(coupon.maxDiscount));}
  const shipping=subtotal-discount>=30000?0:3000,total=subtotal-discount+shipping;
