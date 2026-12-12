@@ -152,9 +152,9 @@ if (sel && form) {
       let data;
       if (t === "gacha") data = { prizes, price, updatedAt: Date.now() };
       else { const l = await read(last, t, 0, progress); data = { title: $("#pName").value.trim(), description: $("#pDesc").value.trim(), ticketPrice: price, totalTickets: total, remainingTickets: left, prizes, lastOne: { name: l.name, description: l.description, image: l.image, cost: l.cost, quantity: l.quantity, remaining: l.remaining }, updatedAt: Date.now() }; }
-      await setDoc(doc(db, CFG[t][0], String($("#editId").value)), data, { merge: true });
+      await Promise.race([setDoc(doc(db, CFG[t][0], String($("#editId").value)), data, { merge: true }),new Promise((_,j)=>setTimeout(()=>j(Object.assign(new Error("서버 응답이 없어요. 파이어베이스 한도 초과(429)일 수 있어요. 잠시 뒤 다시 등록해 주세요."),{code:"timeout"})),12000))]);
       ok = true; form.requestSubmit(btn || undefined);
-    } catch (err) { alert("저장 실패: " + err.message); }
+    } catch (err) { alert("저장 실패 (" + (err.code || "E") + ")\n" + err.message); }
     finally { if (btn) { btn.disabled = false; btn.textContent = label; } }
   }, true);
 }
