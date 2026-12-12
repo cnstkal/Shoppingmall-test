@@ -32,9 +32,9 @@ $("#useAllPoints").onclick=()=>{const available=Number((get("object_points",{}))
 document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{const el=$("#"+b.dataset.toggle);el.hidden=!el.hidden;b.textContent=el.hidden?"›":"⌄"});
 $("#paymentNotice").onclick=()=>alert("테스트 결제 화면입니다. 실제 결제 및 카드·간편결제 승인은 진행되지 않습니다.");
 load().then(()=>{syncAddressDisplay();applyNoShip();$("#checkoutItems").hidden=false}).catch(e=>{console.error(e);alert("주문 정보를 불러오지 못했습니다.")});
-function applyNoShip(){const on=cart.length>0&&cart.every(x=>x.type==="kuji"||x.kind==="gachaPrize");
+function applyNoShip(){const isKuji=x=>x.kind==="gachaPrize"||x.type==="kuji"||String(x.category||"").includes("쿠지");const on=cart.length>0&&cart.every(isKuji);
   ["customerName","phone","postcode","address","addressDetail"].forEach(n=>{const el=form.elements[n];if(!el)return;el.required=!on;const l=el.closest("label");if(l)l.style.display=on?"none":""});
-  ["addressChange","addressRecipient","addressText","addressPhone"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?"none":""});}
+  ["deliverySection","memoSection"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=on});}
 
 // 휴대폰에서는 배송지 입력칸이 접혀 있어, 빈 필수칸이 있으면 버튼이 아무 반응 없는 것처럼 보임
 let warned=false;
