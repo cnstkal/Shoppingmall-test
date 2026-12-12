@@ -193,24 +193,24 @@
 
 
 /* 새 결제형 쿠지 시작 카드 */
-.ks{position:relative;overflow:hidden;margin-top:38px;padding:28px 22px 24px;border-radius:24px;background:radial-gradient(120% 90% at 100% 0,#3b4bff55,transparent 55%),#12131a;color:#fff}
-.ks:after{content:"A賞";position:absolute;right:-12px;top:34px;padding:14px 24px;background:#fff;color:#12131a;font-weight:900;border-radius:6px;transform:rotate(14deg);box-shadow:0 8px 22px #0006}
-.ks-live{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.16em;color:#9fb0ff}
+.ks{position:relative;overflow:hidden;margin-top:38px;padding:28px 22px 24px;border:1px solid var(--line);border-radius:var(--r-l);background:#fff;color:var(--ink);box-shadow:0 8px 28px #17182b0f}
+.ks:after{content:"A賞";position:absolute;right:18px;top:22px;padding:7px 13px;border-radius:var(--r-s);background:var(--soft);color:var(--ink);font-size:13px;font-weight:900;letter-spacing:.06em;transform:rotate(8deg)}
+.ks-live{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--blue)}
 .ks-live i{width:8px;height:8px;border-radius:50%;background:#ff4d6d;animation:ksPulse 1.2s infinite}
 @keyframes ksPulse{50%{opacity:.25;transform:scale(1.5)}}
-.ks h3{margin:16px 0 10px;font-size:30px;line-height:1.18;letter-spacing:-.04em}
-.ks-d{margin:0 0 22px;color:#b8bccc;font-size:14px;line-height:1.6;max-width:78%}
+.ks h3{margin:16px 0 10px;font-size:28px;line-height:1.2;letter-spacing:-.04em}
+.ks-d{margin:0 0 22px;color:var(--muted);font-size:14px;line-height:1.6;max-width:78%}
 .ks-qty{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}
-.ks-qty button{height:48px;border:1px solid #ffffff30;border-radius:12px;background:#ffffff0d;color:#fff;font-size:15px;font-weight:700}
-.ks-qty button.on{background:#fff;color:#12131a;border-color:#fff}.ks-qty button:disabled{opacity:.3}
-.ks-sum{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid #ffffff22;font-size:14px;color:#b8bccc}
-.ks-sum b{color:#fff;font-size:16px}.ks-sum.big{margin-bottom:12px;font-size:15px;color:#fff}.ks-sum.big b{font-size:26px;letter-spacing:-.03em}
-.ks-go{width:100%;height:58px;border:0;border-radius:14px;background:linear-gradient(135deg,#4a5bff,#2339d0);color:#fff;font-size:17px;font-weight:800;box-shadow:0 10px 24px #2339d066}
-.ks-go:disabled{opacity:.5}.ks-go.loading{opacity:.7}
-.ks .kuji-message{margin:12px 0 0;text-align:center;color:#8d93aa}
+.ks-qty button{height:48px;border:1px solid var(--line-strong);border-radius:var(--r-m);background:#fff;color:var(--ink);font-size:15px;font-weight:700}
+.ks-qty button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.ks-qty button:disabled{opacity:.3}
+.ks-sum{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.ks-sum b{color:var(--ink);font-size:16px}.ks-sum.big{margin-bottom:12px;font-size:15px;color:var(--ink)}.ks-sum.big b{font-size:26px;letter-spacing:-.03em}
+.ks-go{width:100%;height:56px;border:0;border-radius:var(--r-m);background:var(--ink);color:#fff;font-size:17px;font-weight:800}
+.ks-go:disabled{opacity:.4}.ks-go.loading{opacity:.7}
+.ks .kuji-message{margin:12px 0 0;text-align:center;color:var(--muted)}
 .ks-steps{display:flex;gap:8px;margin:20px 0 0;padding:0;list-style:none;counter-reset:s}
-.ks-steps li{flex:1;text-align:center;font-size:12px;color:#9aa0b4;counter-increment:s}
-.ks-steps li:before{content:counter(s);display:block;width:24px;height:24px;margin:0 auto 6px;border-radius:50%;background:#ffffff1c;color:#fff;font-size:12px;line-height:24px;font-weight:700}
+.ks-steps li{flex:1;text-align:center;font-size:12px;color:var(--muted);counter-increment:s}
+.ks-steps li:before{content:counter(s);display:block;width:24px;height:24px;margin:0 auto 6px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:12px;line-height:24px;font-weight:700}
 .kp-wrap{position:fixed;inset:0;z-index:125;background:#0007;display:flex;align-items:flex-end;justify-content:center}.kp-wrap[hidden]{display:none}
 .kp-sheet{position:relative;max-height:92vh;overflow-y:auto;width:min(520px,100%);padding:14px 22px 34px;border-radius:22px 22px 0 0;background:#fff;color:#111;animation:kpUp .28s ease-out}
 @keyframes kpUp{from{transform:translateY(100%)}to{transform:none}}

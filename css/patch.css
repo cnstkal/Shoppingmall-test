@@ -20,3 +20,5 @@
 @media(min-width:1024px){
 .sp{max-width:1160px;padding-left:20px;padding-right:20px;box-sizing:border-box}
 }
+/* 갤러리가 없을 땐 정보 칸이 아래 줄까지 차지하지 않게 (탭 위 빈 여백 제거) */
+@media(min-width:821px){#productDetail:not(:has(.product-image-gallery img)) .product-detail-info{grid-row:1}}

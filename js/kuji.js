@@ -53,7 +53,6 @@ rip.onpointermove=e=>{if(!drag||state!==0)return;const v=Math.min(100,Math.max(p
 rip.onpointerup=rip.onpointercancel=()=>{drag=false};
 modal.onclick=()=>{if(state===2){if(index<reveals.length-1){index++;show()}else finish()}};
 };
-};
 stage.hidden=false;
 show();
 }function showResult(wins,last,id){const modal=$("#kujiResult");modal.hidden=false;modal.innerHTML='<div class="kuji-result-card"><p class="kuji-eyebrow">YOUR PRIZE</p><h2>추첨 결과</h2><div class="kuji-result-grid">'+wins.map(p=>'<article class="kuji-result-item">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'<div class="kuji-prize-placeholder">'+esc(p.tier)+'</div>')+'<b>'+esc(p.tier)+' · '+esc(p.name)+'</b><small>당첨 경품</small></article>').join("")+(last?'<article class="kuji-result-item">'+(last.image?'<img src="'+esc(last.image)+'" alt="">':'<div class="kuji-prize-placeholder">LAST</div>')+'<b>LAST ONE · '+esc(last.name)+'</b><small>마지막 티켓 추가 경품</small></article>':"")+'</div><button class="dark-button full" id="kujiClose">확인</button></div>';$("#kujiClose").onclick=()=>modal.hidden=true}
