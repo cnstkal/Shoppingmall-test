@@ -96,11 +96,21 @@ export function staffRaise(id,salary){sync();const s=ST.staff.find(x=>x.id===id)
  const up=salary>s.salary;s.morale=Math.max(0,Math.min(100,(s.morale??70)+(up?15:-20)));s.salary=salary;save();return s.name+"님 월급 "+money(salary)+"으로 "+(up?"인상":"조정")}
 export function staffPromote(id){sync();const e=ST.staff.find(x=>x.id===id);if(!e)return"직원을 찾을 수 없어요.";const r=e.rank||0;if(r>=2)return"이미 최고 직급이에요.";
  e.rank=r+1;e.salary=Math.ceil(e.salary*1.15/1e4)*1e4;e.skill=Math.min(98,e.skill+8);e.morale=Math.min(100,(e.morale??70)+15);say(e.name+" "+RANKS[e.rank]+" 승진 (월급 "+money(e.salary)+", 능력치 +8)");save();return e.name+"님이 승진했어요 ("+RANKS[e.rank]+")! 월급 "+money(e.salary)}
+// 면담: 화면은 talk.js, 결과 반영만 여기서 한다
+export function staffTalkInfo(id){sync();const e=ST.staff.find(x=>x.id===id);if(!e)return null;const ld=e.st.days?e.st.loadSum/e.st.days:0,left=3*D-(Date.now()-(e.talkAt||0));
+ return{name:e.name,role:e.role,morale:Math.round(e.morale??70),cause:e.salary<BASE[e.role]*1.15?"pay":ld>1?"load":"low",wait:left>0?Math.ceil(left/D):0}}
+export function staffTalkApply(id,{m=0,cost=0,raise=0,quit=false}){sync();const i=ST.staff.findIndex(x=>x.id===id);if(i<0)return;const e=ST.staff[i];e.talkAt=Date.now();
+ if(cost)cash("expense",-cost,"면담 · "+e.name);if(raise)e.salary=Math.ceil(e.salary*(1+raise)/1e4)*1e4;e.morale=Math.max(0,Math.min(100,(e.morale??70)+m));
+ if(quit){const days=(Date.now()-e.hiredAt)/D,sev=days>=365?Math.round(e.salary*days/365):0,part=Math.round(e.salary*(Date.now()-e.paidAt)/MONTH);cash("expense",-(part+sev),"퇴사 정산 · "+e.name+" (면담 후 퇴사)");ST.staff.splice(i,1);say(e.name+" 면담 후 퇴사 · 정산 "+money(part+sev))}
+ else say(e.name+" 면담 (사기 "+(m>=0?"+":"")+m+")");save()}
 export const staffView=()=>{sync();return ST.staff.map(e=>({...e,rankName:RANKS[e.rank||0],cost:monthlyCost(e),cap:capOf(e),avgLoad:e.st.days?e.st.loadSum/e.st.days:0,market:Math.round(BASE[e.role]*1.15),tasks:(e.st.answered||0)+(e.st.orders||0)}))};
 async function payroll(){const now=Date.now();
  for(const e of ST.staff){while(now-e.paidAt>=MONTH){e.paidAt+=MONTH;const ins=Math.round(e.salary*insRate);cash("expense",-(e.salary+ins),"급여 · "+e.name+" (월급 "+money(e.salary)+" + 4대보험 사업주분 "+money(ins)+")");e.accrued+=e.salary/12;e.st.paid+=e.salary+ins}}}
+// 가게 등급: 누적 매출이 쌓이면 오른다 (올라가기만 함). 폰 홈 화면 문구와 랜덤 이벤트 종류가 달라진다
+const SHOPT=[["동네 가게",0,"오늘도 문 열었어요"],["인기 가게",3e7,"단골이 늘고 있어요"],["유명 쇼핑몰",1e8,"이제 모르는 사람이 없어요"]];
+function shopTier(rev){try{const K="object_shoptier_v1",old=Number(JSON.parse(localStorage.getItem(K)||"{}").i||0),i=SHOPT.reduce((n,t,k)=>rev>=t[1]?k:n,0);if(i>old){localStorage.setItem(K,JSON.stringify({i,name:SHOPT[i][0],line:SHOPT[i][2]}));const k2="shoppingmall_reputation";localStorage.setItem(k2,String(Number(localStorage.getItem(k2)||0)+3));say("가게 등급 상승 · "+SHOPT[i][0]);notify("가게 등급 상승","오브제가 "+SHOPT[i][0]+"가 됐어요! 새 이벤트가 찾아와요","admin","")}}catch{}}
 export async function opsStep(ctx){
- sync();const now=Date.now(),rev=revenueOf(ctx);ST.scale=Math.max(1,Math.min(6,rev/5e6));let changed=false;
+ sync();const now=Date.now(),rev=revenueOf(ctx);shopTier(rev);ST.scale=Math.max(1,Math.min(6,rev/5e6));let changed=false;
  try{
   if(!ST.unlocked&&rev>=UNLOCK_JOBS){ST.unlocked=true;notify("알바모아","구인구직 앱 '알바모아'를 설치할 수 있어요","jobs","");say("알바모아 설치 가능 (매출 규모 달성)")}
   const days=Math.min(3,Math.floor((now-ST.lastDay)/D));
