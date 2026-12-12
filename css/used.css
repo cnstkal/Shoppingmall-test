@@ -24,3 +24,4 @@
 .uj-li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f0f1f3;cursor:pointer}.uj-li>span:nth-child(2){flex:1;min-width:0}.uj-li small{display:block;color:#8a9199;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uj-li .uj-t{width:46px;aspect-ratio:1;font-size:22px;border-radius:8px;flex:none}
 .mg-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222c;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:9}
 .ic-v{display:block}.uj-lk{color:#555}.uj-rb{display:grid;place-items:center;padding:0}.uj-ct button,.uj-in button{display:grid;place-items:center}.uj-logo{display:flex;align-items:center;gap:6px}.uj-av{color:#c9893a}.uj-ban span{color:var(--g)}.uj-ok{display:flex;align-items:center;gap:4px}
+.uj-t{position:relative;overflow:hidden}.uj-t>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
