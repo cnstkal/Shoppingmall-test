@@ -38,7 +38,7 @@ async function settle(l,price,sell){try{cash("purchase",-price,"중고거래 매
 let view="home",sel=null,cat="전체",q="",typing=false;const liked={};
 const TONE={"애니굿즈":["linear-gradient(135deg,#ffe3d6,#ffc2a8)","#d8643a"],"인형":["linear-gradient(135deg,#fff0c9,#ffd98a)","#b9841a"],"피규어":["linear-gradient(135deg,#d9ecff,#a9d0ff)","#2f6fc0"],"종이·카드":["linear-gradient(135deg,#e6e2ff,#c6bdff)","#6a55c8"],"기타":["linear-gradient(135deg,#e7eaee,#c9cfd8)","#68707c"]},CATS=[["전체","grid"],["애니굿즈","star"],["인형","doll"],["피규어","robot"],["종이·카드","cards"],["기타","more"]],CATIC={"애니굿즈":"star","인형":"doll","피규어":"robot","종이·카드":"cards","기타":"gacha"};
 const hash=t=>[...t].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7),ago=t=>{const m=Math.floor((Date.now()-t)/MIN);return m<1?"방금 전":m<60?m+"분 전":Math.floor(m/60)+"시간 전"};
-const tile=(l,big)=>{const t=TONE[l.cat]||TONE["기타"],n=/^[a-z]+$/.test(l.emo||"")?l.emo:(CATIC[l.cat]||"gacha");return'<div class="uj-t'+(big?" big":"")+'" style="background:'+t[0]+';color:'+t[1]+'"><span>'+ic(n,big?96:48)+'</span></div>'};
+const tile=(l,big)=>{const t=TONE[l.cat]||TONE["기타"],n=/^[a-z]+$/.test(l.emo||"")?l.emo:(CATIC[l.cat]||"gacha");return'<div class="uj-t'+(big?" big":"")+'" style="background:'+t[0]+';color:'+t[1]+'"><span>'+ic(n,big?96:48)+'</span><img src="assets/used/'+n+'.jpg" alt="" loading="lazy" onerror="this.remove()"></div>'};
 const stat=l=>l.status==="open"?(l.kind==="auction"?["경매중","a"]:l.kind==="deal"?["특가","c"]:Date.now()-l.born<36e5?["NEW","c"]:["판매중","g"]):["deal","won","bought"].includes(l.status)?["거래중","o"]:["마감","x"];
 const badge=l=>{const [t,c]=stat(l);return'<i class="uj-b '+c+'">'+t+'</i>'};
 const active=()=>S.list.filter(x=>["open","deal","won"].includes(x.status)).sort((a,b)=>b.born-a.born);
