@@ -23,7 +23,7 @@ export function negoStep(r,text){
    rel=Math.min(100,rel+3);pending=null;say(pick(["좋아요, 거래 확정이에요!","그럼 그렇게 해요. 주문 넣어 주세요."]));
   }else if(pending&&short&&NO.test(t)){pending=null;say(pick(["알겠어요. 없던 얘기로 해요.","그럼 다음 기회에요."]))}
   else{
-   const offer=parseOffer(t),wantsStock=/재고|더 주|얹|덤|추가로|더 줘/.test(t),wantsExcl=/독점|전속|단독/.test(t);
+   const offer=parseOffer(t)||(/깎|할인|싸게|인하|네고|저렴|비싸/.test(t)?{pct:5}:null),wantsStock=/재고|더 주|얹|덤|추가로|더 줘/.test(t),wantsExcl=/독점|전속|단독/.test(t);
    if(!offer&&!wantsStock&&!wantsExcl){say(pick(SMALLTALK))}
    else{
     if(n.cool)return{err:"협상 기회를 모두 썼어요. 잠시 후 다시 얘기해 주세요."};
