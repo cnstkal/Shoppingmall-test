@@ -414,7 +414,7 @@ async function negoSend(r,text){
 function negoOpen(id){
  const r=procurementRows.find(x=>x.id===id);if(!r)return;
  let d=$("#negoDialog");if(!d){d=document.createElement("dialog");d.id="negoDialog";document.body.append(d)}
- d.style.cssText="width:min(96vw,640px);height:min(88vh,760px);border:0;border-radius:16px;padding:0;box-shadow:0 12px 50px #0005;display:flex;flex-direction:column;overflow:hidden;background:#fff";
+ d.style.cssText="position:fixed;inset:0;margin:auto;width:min(96vw,640px);height:min(88vh,760px);border:0;border-radius:16px;padding:0;box-shadow:0 12px 50px #0005;display:flex;flex-direction:column;overflow:hidden;background:#fff";
  const n=negoOf(r),cost=Number(r.currentCost||0),scene=sceneOf(r),deal=n.deal;
  const log=n.log.length?n.log:[{who:"seller",text:scene[2]}];
  const bubble=m=>m.who==="sys"?'<p style="text-align:center;font-size:12px;color:#666;margin:10px 0">'+esc(m.text)+'</p>':'<div style="display:flex;justify-content:'+(m.who==="me"?"flex-end":"flex-start")+';margin:8px 0"><span style="max-width:75%;padding:10px 13px;border-radius:14px;line-height:1.5;white-space:pre-wrap;background:'+(m.who==="me"?"#fee500":"#fff")+'">'+esc(m.text)+'</span></div>';
