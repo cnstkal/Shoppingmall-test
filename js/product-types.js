@@ -2,7 +2,7 @@ import { db } from "./firebase.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CFG = { gacha: ["shoppingmall_gacha_config", "가챠"], kuji: ["shoppingmall_kuji_config", "쿠지"] };
 const COLORS = ["#f5b7cf", "#f7c3d1", "#eac5dc", "#d8c8f1", "#f4c3b8", "#f5e4a8", "#c9dfbd"];
 const SHAPES = ["rabbit", "strawberry", "bear", "cat", "cherry", "duck", "clover"];
