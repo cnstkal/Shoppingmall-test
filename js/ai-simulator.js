@@ -286,6 +286,7 @@ function localDecision(customer,product,sit={}){
  if(sit.review&&r<buy+0.3){const x=pick(sit.review);return typeof x==="string"?{action:"review",message:x,rating:pick(sit.rating||[3])}:{action:"review",message:x.t,rating:x.r}}
  if(sit.q&&r<buy+0.20)return {action:"question",message:sit.ask||speechMsg(customer,"q")};
  if(vm>1.5&&chance(0.25))return {action:"question",message:speechMsg(customer,"q")};
+ if(r<buy+0.06)return {action:"wish"}; // 찜은 장바구니보다 훨씬 자주 쓴다
  if(r<buy+0.10)return {action:"cart"};
  if(r<buy+0.13)return {action:"question",message:speechMsg(customer,"q")};
  return {action:"leave"};
@@ -539,7 +540,7 @@ async function visit(){
  const recent=[...(c.recentProductIds||[]),String(p.id)].slice(-12);await saveProfile(c,{recentProductIds:recent});
  const sit=pickSituation();
  const d=!simTime&&state.dailyCount%50===0?await askGemini(c,p,"shopping"):localDecision(c,p,sit);
- if(!d||!["purchase","cart","leave","browse","question","review","payment_failed"].includes(d.action)){
+ if(!d||!["purchase","wish","cart","leave","browse","question","review","payment_failed"].includes(d.action)){
   log("⚠️ "+c.name+" · AI 응답이 유효하지 않아 이번 행동은 실행하지 않았어.");
   await recordActivity(c,"ai_unavailable",{productId:String(p.id),reason:"invalid_ai_response"});
   return;
@@ -548,6 +549,7 @@ async function visit(){
  await recordActivity(c,"view_product",{productId:String(p.id),productName:p.name});
  if(action==="question"||action==="review"){await writeReview(c,p,action==="question",d);return;}
  if(action==="leave"||action==="browse"){state.stats.abandoned++;await recordActivity(c,"leave",{productId:String(p.id)});log(c.name+" · "+p.name+" 구경 후 이탈");return;}
+ if(action==="wish"){state.stats.wishes=(state.stats.wishes||0)+1;if(!simTime)bumpWish(p.id,1);await recordActivity(c,"wishlist",{productId:String(p.id),productName:p.name});log("💗 "+c.name+" · "+p.name+" 찜");await saveProfile(c,{favoriteProductIds:[...new Set([...(c.favoriteProductIds||[]),String(p.id)])].slice(-30),memory:[...(c.memory||[]),p.name+" 찜"].slice(-20)});return;}
  if(action==="cart"){state.stats.carts++;await recordActivity(c,"add_to_cart",{productId:String(p.id),productName:p.name});log("🛒 "+c.name+" · "+p.name+" 장바구니 담고 이탈");await saveProfile(c,{memory:[...(c.memory||[]),p.name+" 장바구니 보관"].slice(-20)});return;}
  if(action==="purchase"||action==="payment_failed"){await createOrder(c,p,{...d,action});return;}
 }
