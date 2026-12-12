@@ -259,3 +259,20 @@
 
 .kuji-ticket.sold,.kuji-ticket.sold.selected{background:#cfcfcf!important;border:1px solid #b5b5b5!important;opacity:.5;filter:grayscale(1);animation:none!important;pointer-events:none;box-shadow:none!important}
 .kuji-result-grid{margin-bottom:22px!important;padding-bottom:4px}.kuji-result-grid+button{margin-top:6px}
+
+/* A상·B상·라스트원 당첨 연출 */
+.kj-big{overflow:hidden;animation:kjPop .6s cubic-bezier(.2,1.4,.3,1)}
+.kj-big b{font-size:30px!important;letter-spacing:.04em;background:linear-gradient(90deg,#ff9f1c,#ffd54a,#ff5d8f,#ffd54a,#ff9f1c);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kjShine 1.2s linear infinite}
+.kj-big.kj-b b{background-image:linear-gradient(90deg,#3b82f6,#7ad7ff,#a78bfa,#7ad7ff,#3b82f6)}
+.kj-big img,.kj-big .kj-ph{width:150px;height:140px;filter:drop-shadow(0 0 18px #ffd54acc);animation:kjFloat 1.6s ease-in-out infinite}
+.kj-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:kjFlash .7s ease-out}
+.kj-rays{position:absolute;left:50%;top:38%;width:560px;height:560px;margin:-280px 0 0 -280px;pointer-events:none;background:repeating-conic-gradient(from 0deg,#ffe58a55 0 8deg,transparent 8deg 20deg);border-radius:50%;animation:kjSpin 9s linear infinite;-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
+.kj-big.kj-b .kj-rays{background:repeating-conic-gradient(from 0deg,#9ad7ff55 0 8deg,transparent 8deg 20deg)}
+.kj-shake{animation:kjShake .55s}
+@keyframes kjFlash{0%{opacity:.95}100%{opacity:0}}
+@keyframes kjSpin{to{transform:rotate(360deg)}}
+@keyframes kjShine{to{background-position:200% 0}}
+@keyframes kjPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes kjFloat{50%{transform:translateY(-6px) scale(1.04)}}
+@keyframes kjShake{10%,50%,90%{transform:translateX(-6px)}30%,70%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){.kj-big,.kj-big img,.kj-big b,.kj-rays,.kj-shake{animation:none}}
