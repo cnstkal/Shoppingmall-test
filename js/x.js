@@ -2,7 +2,7 @@
 import {watch} from "./live.js";
 import {DAY,GENRE,feed} from "./tweets.js";
 import {ic} from "./icons.js";
-import {xSync,xTick,xTrends,xState,xPost,TONES,LEVELS,dmRoster,dmThread,dmSend,dmFree,dmDecline} from "./xlib.js";
+import {mk,xSync,xTick,xTrends,xState,xPost,TONES,LEVELS,dmRoster,dmThread,dmSend,dmFree,dmDecline} from "./xlib.js";
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),$=s=>document.querySelector(s),money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2600)},gk=p=>String(p.genre||p.category||"").trim();
 const XL='<svg width="26" height="26" viewBox="0 0 24 24" fill="#0f1419"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.3 4.7H5.5z"/></svg>';
@@ -16,7 +16,7 @@ const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?m+"
 const num=n=>n>=1e4?(n/1e4).toFixed(1)+"만":n?String(n):"";
 const acts=(c,l,r,on,v)=>'<div class="tw-a"><span>'+ic("chat",18)+num(c)+'</span><span class="rt">'+ic("repeat",18)+num(r)+'</span><span class="'+(on?"on":"")+'">'+ic("heart",18,on)+num(l)+'</span><span>'+ic("bars",18)+num(v??l*14)+'</span><span>'+SH+'</span></div>';
 const tag=t=>esc(t).replace(/#[^\s#]+/g,m=>"<em>"+m+"</em>");
-function mine(X){return X.posts.map(x=>{const now=Date.now(),el=Math.max(0,(now-x.revealAt)/6e4),pg=x.res?1-Math.exp(-el/25):0,tgt=x.res?X.followers*.04*x.mult*(1+(x.bonus??LEVELS[x.level].b)):0,likes=Math.round(tgt*pg),pre=Math.min(1,Math.max(0,(now-(x.at||now))/Math.max(1,x.revealAt-(x.at||now)))),views=Math.round(x.res?(tgt*20+X.followers*.3)*pg:X.followers*.05*pre),hot=x.res?Math.round(x.mult*100):0;
+function mine(X){return X.posts.map(x=>{const now=Date.now(),el=Math.max(0,(now-x.revealAt)/6e4),pg=x.res?1-Math.exp(-el/25):0,tgt=x.res?X.followers*.04*x.mult*(1+(x.bonus??LEVELS[x.level].b)+mk()*.25):0,likes=Math.round(tgt*pg),pre=Math.min(1,Math.max(0,(now-(x.at||now))/Math.max(1,x.revealAt-(x.at||now)))),views=Math.round(x.res?(tgt*20+X.followers*.3)*pg:X.followers*.05*pre),hot=x.res?Math.round(x.mult*100):0;
  return'<div class="tw">'+av("O","#0f1419")+'<div class="tw-b"><div class="tw-n"><b>OBJECT</b>'+CK+'<span>@object_shop · '+ago(x.at||x.revealAt-36e5)+'</span></div><p class="tw-x">'+tag(x.text)+'</p><span class="cd">'+esc(x.pname)+' · '+TONES[x.tone].n+' · '+LEVELS[x.level].n+'</span>'+(x.res?'<div class="res"><b>'+esc(x.msg)+'</b><br>수요 ×'+x.mult+' · '+(Date.now()<x.until?Math.ceil((x.until-Date.now())/36e5)+"시간 남음":"종료")+' · 홍보비 '+money(x.cost)+'</div>':'<div class="res">반응 집계 중… '+Math.max(1,Math.ceil((x.revealAt-Date.now())/6e4))+'분 · 홍보비 '+money(x.cost)+'</div>')+acts(Math.round(likes/12),likes,Math.round(likes/4),x.res&&hot>100,views)+'</div></div>'}).join("")}
 function fake(tr){const b=Math.floor(Date.now()/36e5),g=feed(b,tr.length+2,GENRE),d=feed(b+7,tr.length+8,DAY,400),mk=(u,j,m,text,lk)=>[m,'<div class="tw">'+av(u[0],COL[(j+b)%COL.length])+'<div class="tw-b"><div class="tw-n"><b>'+esc(u[0])+'</b><span>@'+u[1]+' · '+m+'분</span></div><p class="tw-x">'+tag(text)+'</p>'+acts(Math.round(lk/14),lk,Math.round(lk/5),false)+'</div></div>'];
  return [...tr.map((t,i)=>mk(USERS[(i*2+b)%USERS.length],i,(i*13+b)%58+2,g[i].replace("#G","#"+t.g),Math.round(t.v*620*(1+((i*7+b)%5)/4)))),...d.map((x,j)=>mk(USERS[(j*3+b+1)%USERS.length],j+3,(j*7+b)%55+3,x,(j*131+b*17)%380+3))]}
