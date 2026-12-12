@@ -1,6 +1,6 @@
 // 게임 시계: Date를 가상 시간으로 바꿔친다. 처음과 초기화 때는 올해 1월 1일 00:00(밤 12시)에서 시작, 현실과 동기화 안 함.
 // 배속(sp)만큼 빨리 흐르고, 창을 닫으면 멈췄다가 다음 접속 때 마지막 시간부터 이어간다(2초마다 자동 저장).
-(function(){var RD=Date,K="object_gameclock_v1",HB="object_gameclock_hb",rn=function(){return RD.now()};
+(function(){var RD=Date,K="object_gameclock_v2",HB="object_gameclock_hb2",rn=function(){return RD.now()};
  var ls=function(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},put=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
  var a=ls(K),hb=ls(HB),t=rn();
  if(!a||typeof a.vt!=="number"){a={vt:new RD(new RD(t).getFullYear(),0,1).getTime(),rt:t,sp:1};put(K,a)}
