@@ -37,7 +37,7 @@ import {doc,getDoc,setDoc,getDocs,collection,query,where} from "https://www.gsta
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 /* 교환 포인트: 등급별 지급량 */
-const GP={N:500,R:1000,SR:2000,SSR:5000},KP={A:5000,B:3000,C:2000,D:1000,E:500,"LAST ONE":8000};
+const GP={N:500,R:1000,SR:2000,SSR:5000},KP={S:20000,A:15000,B:10000,C:7000,D:3000,E:2000,F:1000,"LAST ONE":30000};
 const gname={p1:["핑크 토끼 캡슐","SSR","#f5b7cf"],p2:["딸기 우유 키링","SR","#f7c3d1"],p3:["하트 곰돌이","SR","#eac5dc"],p4:["별빛 고양이","R","#d8c8f1"],p5:["체리 마카롱","R","#f4c3b8"],p6:["구름 오리","N","#f5e4a8"],p7:["행운 네잎클로버","N","#c9dfbd"]};
 let U=null,units=[],inventory={},kujiDone={},sel=new Set(),tab="all";
 const ptKey=()=>"object_member_points_"+U.uid,doneKey=()=>"object_kuji_done_"+U.uid,pts=()=>Number(localStorage.getItem(ptKey())||0),setPts=n=>localStorage.setItem(ptKey(),String(Math.max(0,n)));
