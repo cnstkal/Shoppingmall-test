@@ -7,7 +7,8 @@ const CFG = { gacha: ["shoppingmall_gacha_config", "가챠"], kuji: ["shoppingma
 const COLORS = ["#f5b7cf", "#f7c3d1", "#eac5dc", "#d8c8f1", "#f4c3b8", "#f5e4a8", "#c9dfbd"];
 const SHAPES = ["rabbit", "strawberry", "bear", "cat", "cherry", "duck", "clover"];
 
-const TIERS = { "S상": "최고급 경품, 대형 피규어 등", "A상": "큰 인형, 대형 아크릴 스탠드", "B상": "중형 인형, 아크릴 블록", "C상": "아크릴 스탠드, 쿠션", "D상": "키링, 스트랩, 미니 굿즈", "E상": "캔뱃지, 클리어파일", "F상": "엽서, 포토카드, 작은 소품" };
+const TIERS = { "S상": "최고급 경품, 대형 피규어 등", "A상": "고급 대형 피규어", "B상": "일반 피규어", "C상": "피규어 / 경품 한정 피규어", "D상": "소형 피규어 / 인형", "E상": "대형 아크릴 스탠드 / 아크릴 보드", "F상": "일반 아크릴 스탠드, 미니 캔버스", "G상": "러버 키링, 아크릴 참, 뱃지", "H상": "캔뱃지, 클리어파일, 스티커" };
+const DEF = [["A상","고급 대형 피규어",2],["B상","일반 피규어",2],["C상","피규어 / 경품 한정 피규어",2],["D상","소형 피규어 / 인형",2],["E상","대형 아크릴 스탠드 / 아크릴 보드",10],["F상","일반 아크릴 스탠드 / 미니 캔버스",14],["G상","러버 키링 / 아크릴 참 / 뱃지",22],["H상","캔뱃지 / 클리어파일 / 스티커",26]];
 async function upload(file) {
   const f = new FormData(); f.append("file", file); f.append("upload_preset", "Everything");
   const r = await fetch("https://api.cloudinary.com/v1_1/dbljkloal/image/upload", { method: "POST", body: f }), j = await r.json();
@@ -73,11 +74,11 @@ if (sel && form) {
 
   function frame(t, data) {
     const last = data.lastOne || {};
-    box.innerHTML = '<h3>' + CFG[t][1] + ' 라인업 등록</h3><p class="pm-hint">' + (t === "gacha" ? "위쪽 가격은 1회 뽑기 가격이에요. 종류마다 이름과 사진, 수량을 꼭 넣어주세요. 가중치가 클수록 잘 나와요." : "위쪽 가격은 티켓 1장 가격이에요. S~F상 등급별 경품과 라스트원상(마지막 한 장을 뽑은 사람에게 주는 특별 경품)까지 수량과 사진을 모두 넣어주세요.") + '</p>' +
+    box.innerHTML = '<h3>' + CFG[t][1] + ' 라인업 등록</h3><p class="pm-hint">' + (t === "gacha" ? "위쪽 가격은 1회 뽑기 가격이에요. 종류마다 이름과 사진, 수량을 꼭 넣어주세요. 가중치가 클수록 잘 나와요." : "위쪽 가격은 티켓 1장 가격이에요. A~H상 등급별 경품과 라스트원상(마지막 한 장을 뽑은 사람에게 주는 특별 경품)까지 수량과 사진을 모두 넣어주세요.") + '</p>' +
       (t === "kuji" ? '<div class="pm-sub">라스트원상</div><article class="pl-row" id="plLast" data-rem="' + (last.remaining ?? "") + '" data-q0="' + (last.quantity ?? "") + '"><label>경품명<input data-f="name" value="' + esc(last.name) + '"></label><label>수량(개)<input data-f="quantity" type="number" inputmode="numeric" min="1" value="' + (last.quantity ?? 1) + '"></label>' + photo(last.image) + '<div class="pm-two"><label>품목당 원가 (원)<input data-f="cost" type="number" inputmode="numeric" min="0" value="' + (last.cost ?? "") + '" placeholder="매입가 입력"></label><label>설명<input data-f="description" value="' + esc(last.description) + '"></label></div></article><div class="pm-sub">등급별 경품</div>' : "") +
       '<div id="plRows"></div><button type="button" id="plAdd" class="pl-add">＋ ' + (t === "gacha" ? "종류" : "경품") + ' 추가</button><p class="pm-hint" id="plSum"></p>';
     const rows = $("#plRows");
-    (data.prizes?.length ? data.prizes : t === "kuji" ? Object.keys(TIERS).map(k => ({ tier: k, quantity: 1 })) : [{}]).forEach(p => rows.insertAdjacentHTML("beforeend", t === "gacha" ? gRow(p) : kRow(p)));
+    (data.prizes?.length ? data.prizes : t === "kuji" ? DEF.map(([k, n, q]) => ({ tier: k, name: n, quantity: q })) : [{}]).forEach(p => rows.insertAdjacentHTML("beforeend", t === "gacha" ? gRow(p) : kRow(p)));
     $("#plAdd").onclick = () => { rows.insertAdjacentHTML("beforeend", t === "gacha" ? gRow({}) : kRow({})); sum(); };
     box.oninput = e => { if (e.target.dataset.f === "file") { const f = e.target.files[0], pv = e.target.closest("label").querySelector(".pl-pv"); pv.innerHTML = f ? '<img src="' + URL.createObjectURL(f) + '" alt="">' : ""; } sum(); };
     box.onclick = e => { if (e.target.classList.contains("pl-del")) { e.target.closest(".pl-row").remove(); sum(); } };
