@@ -94,8 +94,7 @@ export function staffFire(id){sync();const i=ST.staff.findIndex(x=>x.id===id);if
 export const fireQuote=id=>{sync();const s=ST.staff.find(x=>x.id===id);if(!s)return null;const days=(Date.now()-s.hiredAt)/D;return{name:s.name,part:Math.round(s.salary*(Date.now()-s.paidAt)/MONTH),sev:days>=365?Math.round(s.salary*days/365):0,notice:s.salary}};
 export function staffRaise(id,salary){sync();const s=ST.staff.find(x=>x.id===id);salary=Math.round(Number(salary)||0);if(!s)return"직원을 찾을 수 없어요.";if(salary<BASE[s.role])return"최저 "+money(BASE[s.role])+" 이상이어야 해요.";
  const up=salary>s.salary;s.morale=Math.max(0,Math.min(100,(s.morale??70)+(up?15:-20)));s.salary=salary;save();return s.name+"님 월급 "+money(salary)+"으로 "+(up?"인상":"조정")}
-const PROMO=[30,90];
-export function staffPromote(id){sync();const e=ST.staff.find(x=>x.id===id);if(!e)return"직원을 찾을 수 없어요.";const r=e.rank||0;if(r>=2)return"이미 최고 직급이에요.";const days=Math.floor((Date.now()-e.hiredAt)/D);if(days<PROMO[r])return RANKS[r]+"→"+RANKS[r+1]+" 승진은 입사 "+PROMO[r]+"일 뒤부터 가능해요 (지금 "+days+"일차)";if((e.morale??70)<50)return"사기가 낮아서 승진시킬 수 없어요 (50 이상)";
+export function staffPromote(id){sync();const e=ST.staff.find(x=>x.id===id);if(!e)return"직원을 찾을 수 없어요.";const r=e.rank||0;if(r>=2)return"이미 최고 직급이에요.";
  e.rank=r+1;e.salary=Math.ceil(e.salary*1.15/1e4)*1e4;e.skill=Math.min(98,e.skill+8);e.morale=Math.min(100,(e.morale??70)+15);say(e.name+" "+RANKS[e.rank]+" 승진 (월급 "+money(e.salary)+", 능력치 +8)");save();return e.name+"님이 승진했어요 ("+RANKS[e.rank]+")! 월급 "+money(e.salary)}
 export const staffView=()=>{sync();return ST.staff.map(e=>({...e,rankName:RANKS[e.rank||0],cost:monthlyCost(e),cap:capOf(e),avgLoad:e.st.days?e.st.loadSum/e.st.days:0,market:Math.round(BASE[e.role]*1.15),tasks:(e.st.answered||0)+(e.st.orders||0)}))};
 async function payroll(){const now=Date.now();
