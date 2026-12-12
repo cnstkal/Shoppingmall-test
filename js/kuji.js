@@ -27,7 +27,7 @@ function openTicketPicker(){if(!config||busy)return;const count=Number($("#kujiD
 function updatePicker(){const count=Number($("#kujiDrawCount").value||1);$("#kujiSelectedCount").textContent=selectedTickets.length;$("#kujiOpenSelected").disabled=selectedTickets.length!==count;$("#kujiPickerHint").textContent=selectedTickets.length===count?"선택이 완료되었습니다.":count+"장 중 "+selectedTickets.length+"장 선택"}
 async function drawSelected(){if(busy||!config)return;const count=selectedTickets.length;if(count!==Number($("#kujiDrawCount").value||1))return;busy=true;$("#kujiOpenSelected").disabled=true;$("#kujiMessage").textContent="티켓을 준비하고 있습니다.";try{const user=auth.currentUser;const result=drawLocal(count);config.soldTickets=[...(config.soldTickets||[]),...selectedTickets];saveState();const record={kujiId,titleId:kujiId,userId:user?.uid||null,customerEmail:user?.email||"",title:result.title,count,amount:result.ticketPrice*count,wins:result.wins.map(p=>({id:p.id,tier:p.tier,name:p.name,image:p.image||""})),lastOne:result.lastOne||null,createdAt:Date.now(),paymentMode:"simulation"};histAdd(record);try{const q=JSON.parse(localStorage.getItem("object_kuji_draws")||"[]");q.unshift({...record,id:"l"+record.createdAt});localStorage.setItem("object_kuji_draws",JSON.stringify(q))}catch{}drawRecordId="local";render();revealedWins=result.wins;revealedLast=result.lastOne;$("#kujiTicketPicker").hidden=true;startTearReveal()}catch(e){console.error(e);$("#kujiMessage").textContent=e.message||"추첨에 실패했습니다.";$("#kujiTicketPicker").hidden=true}finally{busy=false;render()}}
 function startTearReveal(){
-let index=0,timers=[];
+let index=0,timers=[],bulk=false;const SP=t=>t==="A상"||t==="B상"||t==="LAST ONE";
 const stage=$("#kujiScratchStage");
 const reveals=[...revealedWins.map(prize=>({prize,tier:prize.tier})),...(revealedLast?[{prize:revealedLast,tier:"LAST ONE"}]:[])];
 const finish=()=>{timers.forEach(clearTimeout);timers=[];stage.hidden=true;stage.innerHTML="";showResult(revealedWins,revealedLast,drawRecordId);$("#kujiMessage").textContent="모든 티켓의 경품을 확인했습니다.";loadHistory()};
@@ -35,13 +35,15 @@ const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
 const show=()=>{
 timers.forEach(clearTimeout);timers=[];
 const {prize,tier}=reveals[index];
+if(bulk&&!SP(tier)){if(index<reveals.length-1){index++;return show()}return finish()}
 const art=prize.image?'<img src="'+esc(prize.image)+'" alt="">':'<div class="kj-ph">'+esc(tier)+'</div>';
 const close='<button type="button" class="kj-x" id="kjX" aria-label="건너뛰기">×</button>';
 const cols=["#e63946","#1d4ed8","#facc15","#06b6d4"];
 const conf=Array.from({length:26},()=>'<span style="left:'+(Math.random()*100)+'%;background:'+cols[Math.random()*4|0]+';animation-delay:-'+(Math.random()*2)+'s"></span>').join("");
-stage.innerHTML='<div class="kj-modal" id="kjModal">'+close+'<div class="kj-step"><div class="kj-ticket"><i></i><b>一番くじ</b></div><p>클릭해서 열기</p></div></div>';
+stage.innerHTML='<div class="kj-modal" id="kjModal">'+close+'<div class="kj-step"><div class="kj-ticket"><i></i><b>一番くじ</b></div><p>클릭해서 열기</p>'+(reveals.length>1&&!bulk?'<button type="button" class="kj-bulk" id="kjBulk">일괄 열기 ('+reveals.length+'장)</button>':"")+'</div></div>';
 const modal=$("#kjModal");let state=0;
 $("#kjX").onclick=e=>{e.stopPropagation();finish()};
+{const bb=$("#kjBulk");if(bb)bb.onclick=e=>{e.stopPropagation();bulk=true;const n=reveals.findIndex((r,i)=>i>=index&&SP(r.tier));if(n<0)return finish();index=n;show()}}
 modal.onclick=()=>{
 if(state===1)return;
 if(state===2){if(index<reveals.length-1){index++;show()}else finish();return}
