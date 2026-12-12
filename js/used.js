@@ -3,7 +3,7 @@ import {db} from "./firebase.js";
 import {doc,setDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import {cash} from "./ops.js";
 import {ic} from "./icons.js";
-import {ITEMS} from "./used-items.js?v=3";
+import {ITEMS} from "./used-items.js?v=4";
 const IMG=Object.fromEntries(ITEMS.filter(x=>x[4]).map(x=>[x[0],x[4]]));
 const K="object_used_v2",MIN=6e4,H=36e5,$=s=>document.querySelector(s),pick=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),rn=(a,b)=>a+Math.random()*(b-a);
 const money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),r1=n=>Math.round(n/1000)*1000;
