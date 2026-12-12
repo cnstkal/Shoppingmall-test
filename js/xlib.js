@@ -16,9 +16,15 @@ export const xTrends=()=>Object.entries(X.heat).map(([g,o])=>{const h=[...o.h,o.
 export const xState=()=>{sync();return X};
 export function xPost({pid,tone,level,text},ps){sync();const p=(ps||[]).find(x=>String(x.id)===String(pid)),L=LEVELS[level],T=TONES[tone];if(!p||!L||!T)return"홍보할 상품을 골라 주세요";if(!(text||"").trim())return"글 내용을 써 주세요";
  if(X.posts.some(x=>!x.res&&x.pid===String(pid)))return"이 상품 홍보 결과를 기다리는 중이에요";
- if(L.cost)cash("expense",-L.cost,"X 홍보비 · "+p.name+" ("+L.n+")");X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone,level,cost:L.cost,text:text.trim().slice(0,140),revealAt:Date.now()+rn(1,4)*6e4,res:null});save();return"게시했어요! 반응은 곧 나와요"+(L.cost?" · "+money(L.cost)+" 사용":"")}
+ if(L.cost)cash("expense",-L.cost,"X 홍보비 · "+p.name+" ("+L.n+")");X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone,level,cost:L.cost,text:text.trim().slice(0,140),revealAt:Date.now()+rn(1,4)*6e4,res:null});save();gradePost(X.posts[0].id,p,T);return"게시했어요! 반응은 곧 나와요"+(L.cost?" · "+money(L.cost)+" 사용":"")}
+// 내가 쓴 홍보글을 Gemini가 평가 → 점수(q)가 반응에 반영. 키가 없거나 실패하면 글 길이만 반영(기존 방식)
+async function gradePost(id,p,T){try{let ks=[];try{ks=JSON.parse(localStorage.getItem("shoppingmall_gemini_api_keys"))||[]}catch{}if(!ks.length)return;const x=X.posts.find(v=>v.id===id);if(!x)return;
+ const prompt='너는 SNS 마케팅 평가자야. 굿즈샵 운영자가 X(트위터)에 쓴 홍보글을 평가해. 상품: '+p.name+' / 톤: '+T.n+'\n글: '+x.text+'\n상품 매력 전달, 톤 일치, 흥미 유발, 오타·성의 없음, 과장·낚시 여부를 보고 JSON만 반환: {"score":-3~3 정수,"reason":"한 문장 40자 이내"}';
+ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":ks[0]},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2,maxOutputTokens:80}})});
+ if(!r.ok)return;const o=JSON.parse((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text||"{}"),sc=Math.max(-3,Math.min(3,Math.round(Number(o.score)||0)));
+ x.q=sc*.12;x.why=String(o.reason||"").slice(0,60);save()}catch(e){console.warn("홍보글 평가 실패",e)}}
 export function xTick(ps){let ch=false;const now=Date.now();for(const x of X.posts){if(x.res||now<x.revealAt)continue;ch=true;const p=(ps||[]).find(q=>String(q.id)===x.pid)||{stock:99,genre:""},T=TONES[x.tone],L=LEVELS[x.level],g=X.heat[gk(p)];
-  let s=T.base+(x.bonus??L.b)+mk()*.25+(g&&g.v>1.2?.2:g&&g.v<.8?-.15:0)+rn(-T.v,T.v)+Math.min(.2,x.text.length/400);if(Number(p.stock)<8)s-=.35;
+  let s=T.base+(x.bonus??L.b)+mk()*.25+(g&&g.v>1.2?.2:g&&g.v<.8?-.15:0)+rn(-T.v,T.v)+Math.min(.2,x.text.length/400)+(x.q||0);if(Number(p.stock)<8)s-=.35;
   const r=s<0?["flop","역풍! 논란이 번졌어요",.7,72]:s<.4?["quiet","아무도 안 봤어요… 묻혔어요",1,24]:s<.75?["ok","나쁘지 않은 반응이에요",1.3,36]:s<1.05?["hit","인기글 등극!",2,48]:["viral","대박 떡상!!",3.5,48];
   x.res=r[0];x.msg=r[1];x.mult=r[2];x.until=now+r[3]*H;X.followers+=r[0]==="viral"?ri(4000,9000):r[0]==="hit"?ri(800,2000):r[0]==="flop"?-ri(300,800):ri(20,200);if(r[0]==="flop")localStorage.setItem("shoppingmall_reputation",String(Number(localStorage.getItem("shoppingmall_reputation")||0)-2));
   notify("X","홍보글 결과: "+x.pname+" — "+r[1],"x","")}
