@@ -2,9 +2,9 @@
 import {cash,notify} from "./ops.js";
 const K="object_x_v1",H=36e5,rn=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원";
 export const TONES={official:{n:"공식 홍보",base:.2,v:.25},meme:{n:"밈·드립",base:.1,v:.8},event:{n:"이벤트(리트윗 증정)",base:.35,v:.4},emo:{n:"감성 글",base:.25,v:.35}};
-export const LEVELS={post:{n:"그냥 게시",cost:8e4,b:0},collab:{n:"인플루언서 협찬",cost:4e5,b:.25},ad:{n:"광고 부스트",cost:15e5,b:.5}};
+export const LEVELS={post:{n:"그냥 게시",cost:0,b:0},collab:{n:"인플루언서 협찬",cost:4e5,b:.25},ad:{n:"광고 부스트",cost:15e5,b:.5}};
 const POOL=["로맨스","액션","일상","판타지","스포츠","미스터리"],gk=p=>String(p?.genre||p?.category||"").trim();
-let X;const sync=()=>{try{X={heat:{},lastRoll:Date.now(),posts:[],followers:1200,...JSON.parse(localStorage.getItem(K)||"{}")}}catch{X={heat:{},lastRoll:Date.now(),posts:[],followers:1200}}};sync();
+let X;const sync=()=>{try{X={heat:{},lastRoll:Date.now(),posts:[],followers:1200,dm:{},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{X={heat:{},lastRoll:Date.now(),posts:[],followers:1200,dm:{}}}};sync();
 const save=()=>{try{X.posts=X.posts.slice(0,20);localStorage.setItem(K,JSON.stringify(X))}catch{}};
 export function xSync(ps){sync();const gs=[...new Set((ps||[]).filter(p=>p.type!=="kuji"&&p.type!=="gacha").map(gk).filter(Boolean))].slice(0,8);for(const g of (gs.length?gs:POOL))if(!X.heat[g])X.heat[g]={v:rn(.7,1.3),h:[],d:rn(-.04,.05)};
  let n=0;while(Date.now()-X.lastRoll>=6*H&&n++<6){X.lastRoll+=6*H;for(const o of Object.values(X.heat)){o.h=[...o.h,+o.v.toFixed(2)].slice(-14);if(Math.random()<.12)o.d=rn(-.05,.06);o.v=Math.max(.4,Math.min(2.4,o.v*(1+o.d+rn(-.06,.06))))}}
@@ -15,11 +15,38 @@ export const xTrends=()=>Object.entries(X.heat).map(([g,o])=>{const h=[...o.h,o.
 export const xState=()=>{sync();return X};
 export function xPost({pid,tone,level,text},ps){sync();const p=(ps||[]).find(x=>String(x.id)===String(pid)),L=LEVELS[level],T=TONES[tone];if(!p||!L||!T)return"홍보할 상품을 골라 주세요";if(!(text||"").trim())return"글 내용을 써 주세요";
  if(X.posts.some(x=>!x.res&&x.pid===String(pid)))return"이 상품 홍보 결과를 기다리는 중이에요";
- cash("expense",-L.cost,"X 홍보비 · "+p.name+" ("+L.n+")");X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone,level,cost:L.cost,text:text.trim().slice(0,140),revealAt:Date.now()+rn(.5,1.5)*H,res:null});save();return"게시했어요! 반응은 곧 나와요 "+money(L.cost)+" 사용"}
+ if(L.cost)cash("expense",-L.cost,"X 홍보비 · "+p.name+" ("+L.n+")");X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone,level,cost:L.cost,text:text.trim().slice(0,140),revealAt:Date.now()+rn(.5,1.5)*H,res:null});save();return"게시했어요! 반응은 곧 나와요"+(L.cost?" · "+money(L.cost)+" 사용":"")}
 export function xTick(ps){let ch=false;const now=Date.now();for(const x of X.posts){if(x.res||now<x.revealAt)continue;ch=true;const p=(ps||[]).find(q=>String(q.id)===x.pid)||{stock:99,genre:""},T=TONES[x.tone],L=LEVELS[x.level],g=X.heat[gk(p)];
-  let s=T.base+L.b+(g&&g.v>1.2?.2:g&&g.v<.8?-.15:0)+rn(-T.v,T.v)+Math.min(.2,x.text.length/400);if(Number(p.stock)<8)s-=.35;
+  let s=T.base+(x.bonus??L.b)+(g&&g.v>1.2?.2:g&&g.v<.8?-.15:0)+rn(-T.v,T.v)+Math.min(.2,x.text.length/400);if(Number(p.stock)<8)s-=.35;
   const r=s<0?["flop","역풍! 논란이 번졌어요",.7,72]:s<.4?["quiet","아무도 안 봤어요… 묻혔어요",1,24]:s<.75?["ok","나쁘지 않은 반응이에요",1.3,36]:s<1.05?["hit","인기글 등극!",2,48]:["viral","대박 떡상!!",3.5,48];
   x.res=r[0];x.msg=r[1];x.mult=r[2];x.until=now+r[3]*H;X.followers+=r[0]==="viral"?ri(4000,9000):r[0]==="hit"?ri(800,2000):r[0]==="flop"?-ri(300,800):ri(20,200);if(r[0]==="flop")localStorage.setItem("shoppingmall_reputation",String(Number(localStorage.getItem("shoppingmall_reputation")||0)-2));
   notify("X","홍보글 결과: "+x.pname+" — "+r[1],"x","")}
  if(ch)save();return ch}
 const ri=(a,b)=>Math.floor(rn(a,b+1));
+
+// 인플루언서 DM: 광고비를 제안해 3번 안에 합의. 너무 낮으면 거절·차단(24시간).
+export const INFL=[["i1","하루기록","haru_log",8e3],["i2","오늘의덕질","today_duk",12e3],["i3","덕질러 민트","mint_duk",48e3],["i4","굿즈줍줍","goods_jup",75e3],["i5","굿즈왕 도토","dotto_goods",13e4],["i6","리뷰하는 곰","bear_review",26e4],["i7","포토카드집사","pc_butler",34e4],["i8","애니툰 소라","sora_toon",52e4],["i9","피규어수집가 H","fig_h",7e5],["i10","국민오타쿠 K","k_otaku",11e5],["i11","갓생러 유나","yuna_life",15e5],["i12","밈의 제왕","meme_king",23e5]].map(([id,n,h,f])=>({id,n,h,f}));
+// 인플루언서는 6시간마다 바뀐다: 0명일 수도, 많을 수도. 단가는 팔로워 기준, 일부는 광고비 대신 공짜 협찬을 요구한다.
+export function dmRoster(){let a=Math.floor(Date.now()/(6*H))*2654435761>>>0;const r=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296},pool=[...INFL].sort(()=>r()-.5),n=r()<.15?0:1+Math.floor(r()*7);
+ return pool.slice(0,n).map(i=>({...i,min:Math.max(5e4,Math.round(1e5*Math.pow(i.f/1e4,.75)*(.85+r()*.3)/1e4)*1e4),free:r()<.28})).sort((x,y)=>x.f-y.f)}
+const bonusOf=f=>+(.15+Math.sqrt(f/1.1e6)*.55).toFixed(2),AD=["{p} 써봤는데 진짜 좋아요 추천!","요즘 이거 안 사면 손해예요 #{p}","여러분 {p} 입고됐대요 서두르세요","오브제에서 {p} 발견! 퀄리티 미쳤어요"];
+export function dmThread(inf){sync();const id=inf.id,t=X.dm[id];if(t&&t.status==="refused"&&Date.now()>t.until){delete X.dm[id];save()}return X.dm[id]||{free:inf.free,msgs:[["i",inf.free?"안녕하세요~! 광고비는 따로 안 받을게요 ㅎㅎ 대신 제품 하나만 공짜로 협찬해 주시면 열심히 홍보해 드릴게요!":"안녕하세요! 광고 문의 주시는 건가요? 상품이랑 금액 제안해 주세요."]],tries:3,status:"open"}}
+const th=inf=>{const t=dmThread(inf);X.dm[inf.id]=t;return t};
+export function dmSend(id,pid,fee,ps){sync();const inf=dmRoster().find(i=>i.id===id),p=(ps||[]).find(x=>String(x.id)===String(pid));fee=Math.round(Number(fee)||0);
+ if(!inf)return"상대를 찾을 수 없어요";if(!p)return"홍보할 상품을 골라 주세요";if(fee<1e4)return"광고비를 10,000원 이상으로 제안해 주세요";
+ if(X.posts.some(x=>!x.res&&x.pid===String(pid)))return"이 상품 홍보 결과를 기다리는 중이에요";
+ const t=th(inf);if(t.status!=="open")return"이미 끝난 대화예요";if(t.free)return"이 분은 공짜 협찬을 원해요";
+ t.tries--;t.msgs.push(["m",p.name+" 광고 부탁드려요. 광고비 "+money(fee)+" 제안합니다."]);const r=fee/inf.min;let out="";
+ if(r>=1){t.status="deal";t.msgs.push(["i","좋아요! 그 금액이면 바로 올려드릴게요."]);cash("expense",-fee,"X 협찬 광고비 · @"+inf.h+" · "+p.name);
+  X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone:"official",level:"collab",bonus:+(bonusOf(inf.f)*Math.min(1.3,.85+r*.15)).toFixed(2),cost:fee,by:inf.n,text:"[협찬 @"+inf.h+"] "+pick(AD).replace(/\{p\}/g,p.name).slice(0,120),revealAt:Date.now()+rn(.5,1.5)*H,res:null});out="계약 성사! "+inf.n+"님이 홍보글을 올려요"}
+ else if(r<.4&&Math.random()<.5){t.status="refused";t.until=Date.now()+24*H;t.msgs.push(["i","죄송하지만 이 건은 안 할게요."]);out="거절당했어요 (24시간 뒤 다시 가능)"}
+ else if(t.tries<=0){t.status="refused";t.until=Date.now()+24*H;t.msgs.push(["i","계속 이러시면 곤란해요. 이번엔 패스할게요."]);out="기회를 다 썼어요 (24시간 뒤 다시 가능)"}
+ else if(r>=.75){const a=Math.round(inf.min*rn(.92,1)/1e4)*1e4;t.msgs.push(["i","음… "+money(a)+"이면 해드릴게요."]);out="역제안이 왔어요"}
+ else{t.msgs.push(["i","그 금액은 좀 어려워요. 조금 더 올려주세요."]);out="금액이 낮대요"}
+ save();return out}
+export function dmFree(id,pid,ps){sync();const inf=dmRoster().find(i=>i.id===id),p=(ps||[]).find(x=>String(x.id)===String(pid));if(!inf)return"상대를 찾을 수 없어요";if(!p)return"협찬할 상품을 골라 주세요";
+ if(X.posts.some(x=>!x.res&&x.pid===String(pid)))return"이 상품 홍보 결과를 기다리는 중이에요";const t=th(inf);if(t.status!=="open"||!t.free)return"이미 끝난 대화예요";
+ t.msgs.push(["m",p.name+" 하나 보내드릴게요!"]);const cost=Math.round(Number(p.cost)||Number(p.price)*.5||0);if(cost)cash("expense",-cost,"X 무료 협찬 상품 · @"+inf.h+" · "+p.name);
+ if(Math.random()<.3){t.status="refused";t.until=Date.now()+48*H;t.msgs.push(["i","감사합니다~ (읽음)"]);save();return"먹튀당했어요… 답장이 없어요"}
+ t.status="deal";t.msgs.push(["i","감사해요! 곧 올릴게요 :)"]);X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone:"official",level:"collab",bonus:+(bonusOf(inf.f)*.5).toFixed(2),cost,by:inf.n,text:"[협찬 @"+inf.h+"] "+pick(AD).replace(/\{p\}/g,p.name).slice(0,120),revealAt:Date.now()+rn(.5,1.5)*H,res:null});save();return"협찬 완료! 홍보글이 곧 올라와요"}
+export function dmDecline(id){sync();const inf=dmRoster().find(i=>i.id===id);if(!inf)return;const t=th(inf);t.msgs.push(["m","죄송하지만 이번엔 어려울 것 같아요."],["i","네, 알겠어요 ㅠㅠ"]);t.status="refused";t.until=Date.now()+12*H;save()}
