@@ -8,7 +8,7 @@ const COLORS = ["#f5b7cf", "#f7c3d1", "#eac5dc", "#d8c8f1", "#f4c3b8", "#f5e4a8"
 const SHAPES = ["rabbit", "strawberry", "bear", "cat", "cherry", "duck", "clover"];
 
 const TIERS = { "S상": "최고급 경품, 대형 피규어 등", "A상": "고급 대형 피규어", "B상": "일반 피규어", "C상": "피규어 / 경품 한정 피규어", "D상": "소형 피규어 / 인형", "E상": "대형 아크릴 스탠드 / 아크릴 보드", "F상": "일반 아크릴 스탠드, 미니 캔버스", "G상": "러버 키링, 아크릴 참, 뱃지", "H상": "캔뱃지, 클리어파일, 스티커" };
-const DEF = [["A상","고급 대형 피규어",2],["B상","일반 피규어",2],["C상","피규어 / 경품 한정 피규어",2],["D상","소형 피규어 / 인형",2],["E상","대형 아크릴 스탠드 / 아크릴 보드",10],["F상","일반 아크릴 스탠드 / 미니 캔버스",14],["G상","러버 키링 / 아크릴 참 / 뱃지",22],["H상","캔뱃지 / 클리어파일 / 스티커",26]];
+const DEF = [["A상","고급 대형 피규어",1],["B상","일반 피규어",1],["C상","피규어 / 경품 한정 피규어",2],["D상","소형 피규어 / 인형",2],["E상","대형 아크릴 스탠드 / 아크릴 보드",10],["F상","일반 아크릴 스탠드 / 미니 캔버스",14],["G상","러버 키링 / 아크릴 참 / 뱃지",22],["H상","캔뱃지 / 클리어파일 / 스티커",26]];
 async function upload(file) {
   const f = new FormData(); f.append("file", file); f.append("upload_preset", "Everything");
   const r = await fetch("https://api.cloudinary.com/v1_1/dbljkloal/image/upload", { method: "POST", body: f }), j = await r.json();
