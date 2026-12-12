@@ -7,7 +7,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#e9ebf3}
 body:not([data-app]) .screen{background:url(../assets/wallpaper.jpg) center/cover no-repeat,#0b3d91}
 body:not([data-app]) .status,body:not([data-app]) .homebar{background:transparent}
 body:not([data-app]) .homebar i{background:#fff}
-.status{display:none;align-items:center;justify-content:space-between;height:48px;padding:8px 30px 0;font-size:16px;font-weight:600;color:#17182b;background:#fff;flex:none}
+.status{display:none;align-items:center;justify-content:space-between;height:48px;padding:8px 30px 0;font-size:16px;font-weight:500;color:#17182b;background:#fff;flex:none}
 .status-r{display:flex;align-items:center;gap:6px}.status svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .batt{position:relative;width:26px;height:13px;border:1.5px solid #17182b88;border-radius:4.5px}.batt u{position:absolute;inset:1.5px;width:72%;background:#17182b;border-radius:2.5px}
 .viewport{position:relative;flex:1;min-height:0}
@@ -17,14 +17,16 @@ body:not([data-app]) .homebar i{background:#fff}
 .home{position:absolute;inset:0;padding:22px 22px 22px}
 /* 리퀴드 글래스 */
 .glass{background:linear-gradient(135deg,#ffffff55,#ffffff1f);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border:1px solid #ffffff88;box-shadow:inset 0 1.5px 1px #ffffffcc,inset 0 -2px 6px #ffffff33,0 12px 32px #4a3f8a26}
-.widget{display:flex;flex-direction:column;align-items:center;margin:0 4px 38px;padding:18px 0 16px;border-radius:30px;color:#17182b}.widget small{font-size:15px;font-weight:600;opacity:.65}.widget strong{font-size:60px;font-weight:300;line-height:1.1}
+.widget{display:flex;flex-direction:column;align-items:center;margin:6px 0 34px;color:#fff}.widget small{font-size:16px;font-weight:600;color:#ffffffe6;text-shadow:0 1px 6px #0003}
+.widget strong{font-size:88px;font-weight:700;line-height:1.05;background:linear-gradient(180deg,#ffffffd0,#ffffff55 60%,#ffffff8a);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.2px #ffffff99;filter:drop-shadow(0 4px 14px #0a2a6a40)}
 .icons{display:grid;grid-template-columns:repeat(4,1fr);gap:24px 8px}
-.icons button{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;color:#17182b;font-size:12px;font-weight:600;text-shadow:0 1px 6px #ffffff99}
+.icons button{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;color:#fff;font-size:12px;font-weight:600;text-shadow:0 1px 5px #0006}
 .ic{position:relative;display:grid;place-items:center;width:62px;height:62px;border-radius:19px;overflow:hidden;box-shadow:0 10px 22px #2a206033,0 2px 4px #2a206022,inset 0 0 0 1px #ffffff77,inset 0 2px 5px #ffffffcc,inset 0 -7px 12px #00000026;transition:transform .15s}
 .icons button:active .ic{transform:scale(.9)}
 .ic:before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,var(--a),var(--b))}
 .ic:after{content:"";position:absolute;left:6%;right:6%;top:3%;height:48%;border-radius:50% 50% 60% 60%/70% 70% 40% 40%;background:linear-gradient(180deg,#ffffffb3,#ffffff00)}
 .ic svg{position:relative;z-index:1;width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #0004)}
+.ic-img{background:#fff}.ic-img:before,.ic-img:after{display:none}.ic-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.1)}
 .ic-shop{--a:#6f8bff;--b:#2740c9}.ic-msg{--a:#ffe777;--b:#ffb81f}.ic-msg svg{stroke:#17182b;filter:drop-shadow(0 1px 1px #fff8)}.ic-admin{--a:#5a5d78;--b:#17182b}
 .ic em{position:absolute;z-index:2;right:-5px;top:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e63946;color:#fff;font-size:12px;font-style:normal;line-height:20px;text-align:center}
 .homebar{flex:none;display:grid;place-items:center;height:calc(24px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border:0;background:#fff}
