@@ -943,3 +943,6 @@ html,body{min-height:100%;overscroll-behavior-y:auto}
 
 /* 전 화면 공통: 프리텐다드 + 자간 -20(-0.02em) 고정 */
 *,*::before,*::after{font-family:'Pretendard Variable',Pretendard,-apple-system,'Noto Sans KR',sans-serif!important;letter-spacing:-.02em!important}
+
+/* 폰 안(iframe)에서는 스크롤바 숨김 */
+.in-phone,.in-phone *{scrollbar-width:none}.in-phone ::-webkit-scrollbar{display:none}
