@@ -64,7 +64,7 @@ export function negoStep(r,text){
     if(left<=0&&!(resetAt>now)){resetAt=now+NEGO_REST;say(sup("rest",r))}
    }
   }
-  const nego={left:Math.max(0,left),resetAt,rel,deals:n.deals,deal,pending,log:[...n.log,...add].slice(-LOG_MAX)};
+  const nego={left:Math.max(0,left),resetAt:resetAt>now?resetAt:0,rel,deals:n.deals,deal,pending,log:[...n.log,...add].slice(-LOG_MAX)};
   return{nego,rowPatch};
  }
 }
