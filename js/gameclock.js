@@ -10,5 +10,5 @@
  VD.prototype=RD.prototype;VD.now=vn;VD.parse=RD.parse;VD.UTC=RD.UTC;window.Date=VD;
  var beat=function(){put(HB,{rt:rn(),vt:vn()})};beat();setInterval(beat,2000);addEventListener("pagehide",beat);
  addEventListener("storage",function(e){if(e.key===K){var n=ls(K);if(n)a=n}});
- window.__gc={now:vn,speed:function(){return a.sp},set:function(vt,sp){a={vt:vt==null?vn():vt,rt:rn(),sp:sp==null?a.sp:sp};put(K,a);beat()},
+ window.realNow=function(){return Math.round(performance.timeOrigin+performance.now())};window.__gc={now:vn,speed:function(){return a.sp},set:function(vt,sp){a={vt:vt==null?vn():vt,rt:rn(),sp:sp==null?a.sp:sp};put(K,a);beat()},
   reset:function(){this.set(new RD(new RD(rn()).getFullYear(),0,1).getTime(),1)}}})();
