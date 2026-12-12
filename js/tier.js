@@ -27,6 +27,8 @@ export function vipLocked(p,tier=cachedTier()){
  return !!p?.vipEarly&&Date.now()<Number(p.createdAt||0)+EARLY_HOURS*3600000&&rank(tier)<3;
 }
 export const LOCK_MSG="VIP 선공개 상품이에요. 등록 후 "+EARLY_HOURS+"시간 동안은 VIP·VVIP만 구매할 수 있어요.";
-export const shipFee=(sum,tier=cachedTier())=>sum>0&&(tier.free===0?false:sum<tier.free)?3000:0;
+// 쿠지 경품은 한 판 15,000원으로 쳐서 무료배송 기준(3만원)을 계산: 1개면 배송비 3,000원, 2개부터 무료
+export const prizeVal=items=>items.reduce((s,x)=>s+(String(x.id).startsWith("kuji_")?15000*Number(x.qty||1):0),0);
+export const shipFee=(sum,tier=cachedTier(),v=0)=>sum+v>0&&(tier.free===0?false:sum+v<tier.free)?3000:0;
 export const tierCoupon=t=>t.pct?{id:"tier",code:t.name+" 등급 전용",kind:"percent",value:t.pct,maxDiscount:20000,minimumOrder:0}:null;
 export function progress(spent){const t=tierOf(spent),n=TIERS[rank(t)+1];return{tier:t,next:n,left:n?n.min-spent:0}}
