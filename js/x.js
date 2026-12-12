@@ -28,7 +28,7 @@ function head(){if(tab==="dm"){const i=dmRoster().find(x=>x.id===openDm);return'
 function body(tr,X){X0=X;const mk=ps.filter(p=>p.type!=="kuji"&&p.type!=="gacha");
  if(tab==="home"){const f=fake(tr);return mine(X)+(sub==="추천"?f:f.sort((a,b)=>a[0]-b[0])).map(x=>x[1]).join("")}
  if(tab==="search")return tr.map((t,i)=>{const n=mk.filter(p=>gk(p)===t.g).length;return'<div class="tr"><div><small>'+(i+1)+' · 대한민국에서 트렌드 중</small><b>#'+esc(t.g)+'</b><small>게시물 '+Math.round(t.v*3200).toLocaleString("ko-KR")+'개 · 우리 상품 '+n+'개</small></div><span class="sp">'+(t.steady?ic("trend",16)+" 꾸준히":t.rise?ic("up",16)+" 상승":"")+'</span></div>'}).join("")||'<div class="empty">트렌드를 모으는 중이에요</div>';
- if(tab==="bell"){const r=X.posts.filter(x=>x.res);return'<div class="hd">알림</div>'+(r.map(x=>'<div class="nt"><span class="ni">'+ic(x.mult>=1?"heart":"warn",24,x.mult>=1)+'</span><div><b>'+esc(x.pname)+'</b> 홍보 결과<p>'+esc(x.msg)+' · 수요 ×'+x.mult+'</p><small>'+ago(x.revealAt)+' 전</small></div></div>').join("")||'<div class="empty">홍보글 반응이 모이면 여기에 알려드려요.</div>')}
+ if(tab==="bell"){const r=X.posts.filter(x=>x.res);return'<div class="hd">알림</div>'+(r.map(x=>'<div class="nt"><span class="ni">'+ic(x.mult>=1?"heart":"warn",24,x.mult>=1)+'</span><div><b>'+esc(x.pname)+'</b> 홍보 결과<p>'+esc(x.msg)+' · 수요 ×'+x.mult+'</p>'+(x.why?'<p style="color:#536471">AI 평가 '+(x.q>0?'+':'')+Math.round((x.q||0)/.12)+' · '+esc(x.why)+'</p>':'')+'<small>'+ago(x.revealAt)+' 전</small></div></div>').join("")||'<div class="empty">홍보글 반응이 모이면 여기에 알려드려요.</div>')}
  return dmBody(X)}
 
 const pname=id=>(ps.find(p=>String(p.id)===String(id))||{}).name;
