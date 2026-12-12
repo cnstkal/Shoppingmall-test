@@ -33,5 +33,5 @@ export function csTick(){sync();const now=Date.now();let ch=false,fresh=0,fol=0;
 
 // 게시판 문의/판매 제안이 새로 오면 알림 (처음 한 번은 기존 것을 기록만 해서 알림이 쏟아지지 않게)
 export function csInbox(rows){try{const K2="object_cs_seen",un=(rows||[]).filter(r=>r.type==="offer"?(!r.status||["미답변","미확인"].includes(r.status)):r.type!=="review"&&r.status!=="답변 완료"),seen=JSON.parse(localStorage.getItem(K2)||"null"),ids=un.map(r=>String(r.id));
- if(seen){const q=un.filter(r=>!seen.includes(String(r.id))),o=q.filter(r=>r.type==="offer").length,n=q.length-o;if(n)notify("CS","새 문의 "+n+"건이 도착했어요","cs","");if(o)notify("CS","새 판매 제안 "+o+"건이 도착했어요","cs","")}
+ if(seen){const q=un.filter(r=>!seen.includes(String(r.id))),o=q.filter(r=>r.type==="offer").length,n=q.length-o;if(o||n)localStorage.setItem("object_cs_tab",n?"inq":"off");if(n)notify("CS","새 문의 "+n+"건이 도착했어요","cs","");if(o)notify("CS","새 판매 제안 "+o+"건이 도착했어요","cs","")}
  localStorage.setItem(K2,JSON.stringify(ids.slice(-300)))}catch{}}
