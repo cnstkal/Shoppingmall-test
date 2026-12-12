@@ -320,7 +320,7 @@ async function doBuyMulti(r,p,lines,price,bonus,d,unit){
   const changes={stock:have+good,cost:Math.round((old*have+price*qty)/Math.max(1,have+add)),variantStock:vs};
   await updateDoc(doc(db,COL.products,String(p.id)),changes);
   const entry={at:Date.now(),event:"매입 "+qty+"개 (옵션별)"+(bonus?" (+덤 "+bonus+")":"")+" · "+money(unit*qty),currentCost:price};
-  const prevNego=r.nego||{};const patch={nego:{...prevNego,deal:null,rel:Math.min(100,Number(prevNego.rel||0)+5),deals:Number(prevNego.deals||0)+1},availableQty:Object.values(nextCap).reduce((a,b)=>a+b,0),optionAvail:nextCap,lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
+  const prevNego=r.nego||{};const patch={nego:{...prevNego,log:[],pending:null,deal:null,rel:Math.min(100,Number(prevNego.rel||0)+5),deals:Number(prevNego.deals||0)+1},availableQty:Object.values(nextCap).reduce((a,b)=>a+b,0),optionAvail:nextCap,lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
   await updateDoc(doc(db,PROC_COL,r.id),patch);Object.assign(r,patch);
   d.close();
   window.cashRecord?.({type:"purchase",amount:-price*qty,note:p.name+" "+qty+"개 (옵션별)"+(bonus?" (+덤 "+bonus+")":"")});
@@ -339,7 +339,7 @@ async function doBuy(r,p,qty,variant,price,bonus,d){
   if(variant)changes.variantStock={...p.variantStock,[variant]:Number(p.variantStock[variant]||0)+good};
   await updateDoc(doc(db,COL.products,String(p.id)),changes);
   const entry={at:Date.now(),event:"매입 "+qty+"개"+(bonus?" (+덤 "+bonus+")":"")+" · "+money(price*qty),currentCost:price};
-  const prevNego=r.nego||{};const patch={nego:{...prevNego,deal:null,rel:Math.min(100,Number(prevNego.rel||0)+5),deals:Number(prevNego.deals||0)+1},availableQty:Math.max(0,max-qty-bonus),lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
+  const prevNego=r.nego||{};const patch={nego:{...prevNego,log:[],pending:null,deal:null,rel:Math.min(100,Number(prevNego.rel||0)+5),deals:Number(prevNego.deals||0)+1},availableQty:Math.max(0,max-qty-bonus),lastEvent:entry.event,history:[entry,...(r.history||[])].slice(0,20)};
   await updateDoc(doc(db,PROC_COL,r.id),patch);Object.assign(r,patch);
   d.close();
   window.cashRecord?.({type:"purchase",amount:-price*qty,note:p.name+" "+qty+"개"+(bonus?" (+덤 "+bonus+")":"")});
@@ -583,6 +583,8 @@ async function resetHistory(){
   refs.push(doc(db,"shoppingmall_ai_clock","current"));
   for(let i=0;i<refs.length;i+=450){const b=writeBatch(db);refs.slice(i,i+450).forEach(r=>b.delete(r));await b.commit()}
   for(let i=0;i<products.length;i+=450){const b=writeBatch(db);products.slice(i,i+450).forEach(p=>b.update(doc(db,COL.products,String(p.id)),{sold:0}));await b.commit()}
+  {const ps=await getDocs(collection(db,"shoppingmall_procurement")).catch(()=>null);if(ps)for(let i=0;i<ps.docs.length;i+=450){const b=writeBatch(db);ps.docs.slice(i,i+450).forEach(d=>b.update(d.ref,{nego:null}));await b.commit()}}
+  localStorage.removeItem("object_wc_seen");
   localStorage.removeItem("shoppingmall_ai_simulator_enabled");
   for(const k of ["object_cash_ledger_v1","object_cash_cache","object_staff_v1","object_perk_v1","object_ev_v1","object_yearend_v1","object_shoptier_v1","object_biz_v1","object_season_v1","object_rival_v1","object_tax_v1","object_wh_v1","object_cs_v1","object_used_v1","object_used_v2","object_x_v1","object_x_seen","object_bank_v1","object_surprise_v1","object_notif_queue","object_app_jobs","object_app_tax","shoppingmall_reputation","object_popup_v1","object_materials","object_intl_market","object_exposure_boost","shoppingmall_customer_multiplier","shoppingmall_ai_weather_cache","shoppingmall_ai_popularity","shoppingmall_ai_shipping_checked_at","object_admin_seen_reviews","object_wc_zero_notified","object_wc_seen","object_gacha_log"])localStorage.removeItem(k);
   window.__gc?.reset();localStorage.setItem("object_open_v1",JSON.stringify({at:Date.now()}));
