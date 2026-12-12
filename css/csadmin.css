@@ -1,0 +1,4 @@
+html,body{height:auto;background:var(--soft,#f5f6f8)}.jb-card{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:12px;box-shadow:none;padding:20px;margin-bottom:16px}.jb-card h3{color:inherit}
+.jb-btn,.pp-tabs button.on,.cs-in button{background:#2740c9!important;color:#fff}.jb-btn.gray{background:#8a8f9c!important}
+.pp-tabs button{background:#eef1fb;color:#2740c9}.cs-top{color:#667}.cs-li{border:1px solid var(--line,#e5e7eb);box-shadow:none;border-radius:12px}.cs-li em,.cs-chip{background:#eef1fb;color:#2740c9}
+.cs-b.me{background:#2740c9}.cs-chips button{border-color:#2740c9;color:#2740c9}.cs-rh button{color:#2740c9}.cs-room{height:calc(100vh - 150px)}
