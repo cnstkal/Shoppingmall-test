@@ -41,17 +41,17 @@ const close='<button type="button" class="kj-x" id="kjX" aria-label="건너뛰�
 const cols=["#e63946","#1d4ed8","#facc15","#06b6d4"];
 const conf=Array.from({length:26},()=>'<span style="left:'+(Math.random()*100)+'%;background:'+cols[Math.random()*4|0]+';animation-delay:-'+(Math.random()*2)+'s"></span>').join("");
 stage.innerHTML='<div class="kj-modal" id="kjModal">'+close+'<div class="kj-step"><div class="kj-ticket"><i></i><b>一番くじ</b></div><p>클릭해서 열기</p>'+(reveals.length>1&&!bulk?'<button type="button" class="kj-bulk" id="kjBulk">일괄 열기 ('+reveals.length+'장)</button>':"")+'</div></div>';
-const modal=$("#kjModal");let state=0;
+const modal=$("#kjModal");let state=0,skip=null;
 $("#kjX").onclick=e=>{e.stopPropagation();finish()};
 {const bb=$("#kjBulk");if(bb)bb.onclick=e=>{e.stopPropagation();bulk=true;const n=reveals.findIndex((r,i)=>i>=index&&SP(r.tier));if(n<0)return finish();index=n;show()}}
 modal.onclick=()=>{
-if(state===1)return;
+if(state===1){if(skip){timers.forEach(clearTimeout);timers=[];const f=skip;skip=null;try{sfx.stop()}catch{}f()}return}
 if(state===2){if(index<reveals.length-1){index++;show()}else finish();return}
 state=1;const hy=SP(tier);if(hy){stage.dataset.tr=tier==="B상"?"b":"a";stage.classList.add("kj-hype");try{sfx.beat(2400)}catch{}}
 modal.innerHTML='<div class="kj-spin"></div>';
 later(()=>{modal.innerHTML=(hy?'<div class="kj-aura"></div>':"")+'<div class="kj-fx"><i class="kj-shape s1"></i><i class="kj-shape s2"></i><i class="kj-shape s3"></i><i class="kj-shape s4"></i><div class="kj-ticket tear"><i></i><b>一番くじ</b></div></div>'},350);
 later(()=>{modal.innerHTML='<div class="kj-fill"></div>'},hy?2800:1250);
-later(()=>{stage.classList.remove("kj-hype");const big=tier==="A상"||tier==="B상"||tier==="LAST ONE";modal.classList.add("kj-result");if(big){modal.classList.add("kj-big",tier==="B상"?"kj-b":"kj-a");try{sfx.fan()}catch{}stage.classList.add("kj-shake");setTimeout(()=>stage.classList.remove("kj-shake"),900)}const gold=big?Array.from({length:90},(_,i)=>'<span style="left:'+(Math.random()*100)+'%;width:'+(6+Math.random()*8)+'px;height:'+(6+Math.random()*10)+'px;background:'+["#ffd54a","#fff3b0","#ff8ab0","#7ad7ff","#ffffff"][i%5]+';animation-duration:'+(1.4+Math.random()*1.6)+'s;animation-delay:-'+(Math.random()*2)+'s"></span>').join(""):"";modal.innerHTML=close+(big?'<div class="kj-flash"></div><div class="kj-rays"></div>':"")+'<div class="kj-conf">'+conf+gold+'</div>'+art+'<b>'+esc(tier)+'</b><small>'+esc(prize.name)+'</small><p class="kj-next">클릭해서 다음으로</p>';$("#kjX").onclick=e=>{e.stopPropagation();finish()};state=2},hy?3300:1650);
+const showRes=()=>{skip=null;stage.classList.remove("kj-hype");const big=tier==="A상"||tier==="B상"||tier==="LAST ONE";modal.classList.add("kj-result");if(big){modal.classList.add("kj-big",tier==="B상"?"kj-b":"kj-a");try{sfx.fan()}catch{}stage.classList.add("kj-shake");setTimeout(()=>stage.classList.remove("kj-shake"),900)}const gold=big?Array.from({length:90},(_,i)=>'<span style="left:'+(Math.random()*100)+'%;width:'+(6+Math.random()*8)+'px;height:'+(6+Math.random()*10)+'px;background:'+["#ffd54a","#fff3b0","#ff8ab0","#7ad7ff","#ffffff"][i%5]+';animation-duration:'+(1.4+Math.random()*1.6)+'s;animation-delay:-'+(Math.random()*2)+'s"></span>').join(""):"";modal.innerHTML=close+(big?'<div class="kj-flash"></div><div class="kj-rays"></div>':"")+'<div class="kj-conf">'+conf+gold+'</div>'+art+'<b>'+esc(tier)+'</b><small>'+esc(prize.name)+'</small><p class="kj-next">클릭해서 다음으로</p>';$("#kjX").onclick=e=>{e.stopPropagation();finish()};state=2};skip=showRes;later(showRes,hy?3300:1650);
 };
 };
 stage.hidden=false;
