@@ -1,3 +1,4 @@
+import { ask } from "./dlg.js";
 // 직원(고객응대·구매담당) + 팝업스토어. 상태는 이 기기(localStorage)에 저장한다. 관리자 화면에서만 돌아간다.
 import {db} from "./firebase.js";
 import {doc,updateDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -166,16 +167,16 @@ export function opsPanel(ctx={}){
  +(ST.unlocked?(jobsInstalled()?'<p class="form-note">채용·급여·해고 등 직원 관리는 폰의 <b>알바모아</b> 앱에서 해요.</p>':'<button class="small-btn" data-ops-install>알바모아 앱 설치하기</button>'):'<p class="form-note">구인구직 앱은 매출이 300만원이 되면 설치할 수 있어요.</p>')+'</div>' +'<div class="panel"><h3>소식</h3>'+(ST.log.length?ST.log.map(l=>'<p style="margin:4px 0;font-size:13px"><small style="color:#888">'+ago(l.at)+'</small> '+esc(l.t)+'</p>').join(""):'<p class="form-note">아직 소식이 없어요.</p>')+'</div>';
 }
 export function opsBind(el,rerender,ctx){
- el.onclick=e=>{const b=e.target.closest("[data-ops-install],[data-ops-fire],[data-ops-po],[data-ops-store]");if(!b)return;sync();const d=b.dataset;
+ el.onclick=async e=>{const b=e.target.closest("[data-ops-install],[data-ops-fire],[data-ops-po],[data-ops-store]");if(!b)return;sync();const d=b.dataset;
   if("opsInstall" in d){localStorage.setItem("object_app_jobs","1")}
   else if(d.opsFire){const i=ST.staff.findIndex(x=>x.id===d.opsFire);if(i<0)return;const s=ST.staff[i],days=(Date.now()-s.hiredAt)/D,sev=days>=365?Math.round(s.salary*days/365):0,notice=s.salary,part=Math.round(s.salary*(Date.now()-s.paidAt)/MONTH);
-   if(!confirm(s.name+"님 퇴사 처리 시 이번 달 일할 급여 "+money(part)+"에 "+(sev?"퇴직금 "+money(sev)+" + ":"퇴직금 없음(1년 미만) + ")+"해고예고수당 "+money(notice)+"이 나가요. 진행할까요?"))return;
+   if(!await ask(s.name+"님 퇴사 처리 시 이번 달 일할 급여 "+money(part)+"에 "+(sev?"퇴직금 "+money(sev)+" + ":"퇴직금 없음(1년 미만) + ")+"해고예고수당 "+money(notice)+"이 나가요. 진행할까요?"))return;
    cash("expense",-(part+sev+notice),"퇴사 정산 · "+s.name+" (일할급여·"+(sev?"퇴직금·":"")+"해고예고수당)");ST.staff.splice(i,1);say(s.name+" 퇴사 · 정산 "+money(part+sev+notice))}
   else if(d.opsPo==="deco"){const a=PO.active;if(!a||(a.deco||0)>=3)return;cash("expense",-3e5,"팝업스토어 진열 꾸미기 · "+a.venue);a.deco=(a.deco||0)+1}
   else if(d.opsPo){const p=PO.proposal;if(!p)return;if(d.opsPo==="yes"){cash("expense",-p.fee,"팝업스토어 참가비 · "+p.venue);PO.active={...p,startedAt:Date.now(),endsAt:Date.now()+p.days*D,rev:0,units:0};say("팝업스토어 수락 · "+p.venue+" "+p.days+"일")}else say("팝업스토어 제안 거절 · "+p.org);PO.last=Date.now();PO.proposal=null}
-  else if(d.opsStore){if(d.opsStore==="close"){if(!confirm("매장을 철수할까요? 원상복구비 "+money(SP.restore)+"이 나가고 보증금은 돌려받아요."))return;storeClose(false,"직접 철수")}
+  else if(d.opsStore){if(d.opsStore==="close"){if(!await ask("매장을 철수할까요? 원상복구비 "+money(SP.restore)+"이 나가고 보증금은 돌려받아요."))return;storeClose(false,"직접 철수")}
    else{const sp=PO.sProposal;if(!sp)return;if(d.opsStore==="yes"){if(!(mgr()&&crew()>=SP.need.staff))return alert("매니저와 직원이 먼저 필요해요.");
-     if(!confirm("보증금 "+money(SP.deposit)+" + 인테리어 "+money(SP.interior)+"이 바로 나가고, 매달 월세·공과금이 들어요. 입점할까요?"))return;
+     if(!await ask("보증금 "+money(SP.deposit)+" + 인테리어 "+money(SP.interior)+"이 바로 나가고, 매달 월세·공과금이 들어요. 입점할까요?"))return;
      cash("expense",-(SP.deposit+SP.interior),"오프라인 매장 보증금·인테리어 · "+sp.venue);PO.store={venue:sp.venue,openedAt:Date.now(),monthStart:Date.now(),deposit:SP.deposit,rent:SP.rent,monthRev:0,totalRev:0,deficit:0,noMgr:0,log:[]};say("오프라인 매장 오픈 · "+sp.venue)}
     else say("오프라인 매장 제안 거절 · "+sp.venue);PO.sProposal=null;PO.sLast=Date.now()}}
   save();rerender()};

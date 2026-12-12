@@ -1,3 +1,4 @@
+import { ask } from "./dlg.js";
 // 럭키백: 기존 상품 재고를 옮겨 담아 새 상품으로 판매한다. 삭제하면 안 팔린 몫만큼 원래 재고로 돌아간다.
 import {db} from "./firebase.js";
 import {doc,setDoc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -17,11 +18,11 @@ export function luckyBind(el,rerender,ctx){
  el.onclick=async e=>{const m=e.target.closest("[data-lk-make],[data-lk-del]");if(!m)return;
   if("lkMake" in m.dataset){const {rows,n,cost,pr}=calc(),name=el.querySelector("#lkName").value.trim();if(!name||!rows.length||n<1||pr<1)return alert("이름·판매가·개수와 구성품을 입력해 주세요.");
    const bad=rows.find(x=>x.q*n>Number(x.p.stock));if(bad)return alert(bad.p.name+" 재고가 부족해요. (필요 "+bad.q*n+"개 / 재고 "+bad.p.stock+"개)");
-   if(!confirm(name+" "+n+"팩을 만들까요? 구성품 재고가 그만큼 줄어요."))return;
+   if(!await ask(name+" "+n+"팩을 만들까요? 구성품 재고가 그만큼 줄어요."))return;
    try{for(const x of rows)await updateDoc(doc(db,"shoppingmall_products",String(x.p.id)),{stock:Number(x.p.stock)-x.q*n});rows.forEach(x=>{x.p.stock=Number(x.p.stock)-x.q*n});
     const id=Date.now(),bag={id,name,category:"럭키백",genre:"",price:pr,salePrice:0,cost:cost,stock:n,sold:0,desc:"무엇이 들어있을지 모르는 럭키백! 구성: "+rows.map(x=>x.p.name+" ×"+x.q).join(", "),image:rows[0].p.image||"",images:[],tone:"#fff1f6",options:[],type:"normal",tag:"LUCKY",luckyItems:rows.map(x=>({pid:String(x.p.id),name:x.p.name,qty:x.q})),wishCount:0,createdAt:Date.now(),updatedAt:Date.now()};
     await setDoc(doc(db,"shoppingmall_products",String(id)),bag);(ctx.products||[]).push(bag)}catch(x){return alert("실패: "+(x.code||x.message))}}
-  else{const b=(ctx.products||[]).find(x=>String(x.id)===m.dataset.lkDel);if(!b)return;if(!confirm(b.name+" 삭제: 남은 "+b.stock+"팩의 구성품이 원래 재고로 돌아가요. 진행할까요?"))return;
+  else{const b=(ctx.products||[]).find(x=>String(x.id)===m.dataset.lkDel);if(!b)return;if(!await ask(b.name+" 삭제: 남은 "+b.stock+"팩의 구성품이 원래 재고로 돌아가요. 진행할까요?"))return;
    try{for(const i of b.luckyItems){const s=(ctx.products||[]).find(x=>String(x.id)===i.pid);if(s){const add=i.qty*Number(b.stock);await updateDoc(doc(db,"shoppingmall_products",i.pid),{stock:Number(s.stock)+add});s.stock=Number(s.stock)+add}}
     await deleteDoc(doc(db,"shoppingmall_products",String(b.id)));ctx.products.splice(ctx.products.indexOf(b),1)}catch(x){return alert("실패: "+(x.code||x.message))}}
   rerender()}}
