@@ -1,0 +1,77 @@
+{
+  "title": "Lovelive! Sunshine!! 쿠지",
+  "description": "",
+  "ticketPrice": 0,
+  "totalTickets": 65,
+  "remainingTickets": 65,
+  "prizes": [
+    {
+      "id": "S",
+      "tier": "S상",
+      "name": "사쿠라우치 리코 Special 7ver. 1/7 피규어",
+      "description": "",
+      "image": "",
+      "quantity": 1,
+      "remaining": 1
+    },
+    {
+      "id": "A",
+      "tier": "A상",
+      "name": "타카미 치카 Birthday Figure Project 1/8 피규어",
+      "description": "",
+      "image": "",
+      "quantity": 1,
+      "remaining": 1
+    },
+    {
+      "id": "B",
+      "tier": "B상",
+      "name": "쿠리판 시리즈 마츠우라 카난·쿠로사와 다이아·오하라 마리 인형 1종",
+      "description": "",
+      "image": "",
+      "quantity": 3,
+      "remaining": 3
+    },
+    {
+      "id": "C",
+      "tier": "C상",
+      "name": "애니멀 의상 B2 태피스트리 1종",
+      "description": "",
+      "image": "",
+      "quantity": 5,
+      "remaining": 5
+    },
+    {
+      "id": "D",
+      "tier": "D상",
+      "name": "토이즈웍스 컬렉션 니텐고 트레이딩 피규어 1종",
+      "description": "",
+      "image": "",
+      "quantity": 10,
+      "remaining": 10
+    },
+    {
+      "id": "E",
+      "tier": "E상",
+      "name": "치어걸 Ver. 스퀘어 캔뱃지 1종",
+      "description": "",
+      "image": "",
+      "quantity": 20,
+      "remaining": 20
+    },
+    {
+      "id": "F",
+      "tier": "F상",
+      "name": "SUN! SUN! Sunshine Cafe 러버 마스코트 컬렉션 2탄 2종",
+      "description": "",
+      "image": "",
+      "quantity": 25,
+      "remaining": 25
+    }
+  ],
+  "lastOne": {
+    "name": "ALL STARS 와타나베 요우 Miracle voyage 1/7 피규어",
+    "description": "마지막 티켓 구매자에게 증정",
+    "image": ""
+  }
+}
