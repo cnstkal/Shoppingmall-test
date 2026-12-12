@@ -4,8 +4,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#e9ebf3}
 .device{width:100%;height:100%}
 .screen{position:relative;display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;background:#fff}
 /* 홈 화면: 배경이 상태바·홈바 뒤까지 이어지게 */
-body:not([data-app]) .screen{background:radial-gradient(70% 38% at 18% 10%,#ff9fc6,transparent 70%),radial-gradient(60% 40% at 92% 28%,#82a8ff,transparent 70%),radial-gradient(70% 45% at 25% 95%,#8fe3ff,transparent 70%),radial-gradient(50% 35% at 85% 85%,#c7a7ff,transparent 70%),#f1ecfb}
+body:not([data-app]) .screen{background:url(../assets/wallpaper.jpg) center/cover no-repeat,#0b3d91}
 body:not([data-app]) .status,body:not([data-app]) .homebar{background:transparent}
+body:not([data-app]) .homebar i{background:#fff}
 .status{display:none;align-items:center;justify-content:space-between;height:48px;padding:8px 30px 0;font-size:16px;font-weight:600;color:#17182b;background:#fff;flex:none}
 .status-r{display:flex;align-items:center;gap:6px}.status svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .batt{position:relative;width:26px;height:13px;border:1.5px solid #17182b88;border-radius:4.5px}.batt u{position:absolute;inset:1.5px;width:72%;background:#17182b;border-radius:2.5px}

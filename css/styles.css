@@ -946,3 +946,6 @@ html,body{min-height:100%;overscroll-behavior-y:auto}
 
 /* 폰 안(iframe)에서는 스크롤바 숨김 */
 .in-phone,.in-phone *{scrollbar-width:none}.in-phone ::-webkit-scrollbar{display:none}
+
+/* 모바일: 통계 카드는 한 줄에 2개 */
+@media(max-width:600px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-grid .stat-card{margin-bottom:0;padding:14px}.stat-grid .stat-card strong{font-size:18px}}
