@@ -44,8 +44,9 @@ function fill(cell, E, ic, label, val) {
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function load(uid) {
-  const addr = JSON.parse(localStorage.getItem("object_addresses_" + uid) || "[]").at(-1);
-  const book = JSON.parse(localStorage.getItem("object_points") || "{}");
+  const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+  const addrs = rd("object_addresses_" + uid, []), addr = Array.isArray(addrs) ? addrs.at(-1) : null;
+  const book = rd("object_points", {});
   const point = Number(book[String(addr?.phone || "").trim()] || 0);
 
   let list = (await getDocs(collection(db, "shoppingmall_coupons"))).docs

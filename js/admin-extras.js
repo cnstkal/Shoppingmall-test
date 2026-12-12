@@ -5,7 +5,7 @@ if(ta&&vs){
 const box=document.createElement("div");box.className="oe";
 ta.closest("label").hidden=true;vs.closest("label").hidden=true;ta.closest("details").append(box);
 let g=[];
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nm=x=>x.n.trim()||"옵션"+(g.indexOf(x)||"");
 function save(){const t=g.filter(x=>x.v.length);
 ta.value=t.map(x=>nm(x)+":"+x.v.map(y=>y.v).join(",")).join("\n");
