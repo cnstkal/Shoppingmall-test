@@ -10,7 +10,7 @@ const money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>Str
 const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2400)},left=t=>{const m=Math.max(0,Math.ceil((t-Date.now())/MIN));return m>=60?Math.floor(m/60)+"시간 "+m%60+"분":m+"분"};
 const MAXO=100;
 const SELLERS=[["고집불통 김씨",2],["보통 박씨",3],["느긋한 이씨",5],["급처분 최씨",5],["까칠한 정씨",2]];
-let S;const sync=()=>{try{S={list:[],log:[],lastGen:0,seq:0,...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={list:[],log:[],lastGen:0,seq:0}}};sync();const save=()=>{try{S.list=[...S.list.filter(l=>l.status!=="gone"&&l.status!=="lost"||l.id===sel),...S.list.filter(l=>(l.status==="gone"||l.status==="lost")&&l.id!==sel).slice(-30)].sort((a,b)=>a.born-b.born);localStorage.setItem(K,JSON.stringify(S))}catch{}};
+var held=null;let S;const sync=()=>{try{S={list:[],log:[],lastGen:0,seq:0,...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={list:[],log:[],lastGen:0,seq:0}}try{if(sel&&held&&held.id===sel&&!S.list.some(l=>l.id===sel))S.list.push(held)}catch{}};sync();const save=()=>{try{S.list=[...S.list.filter(l=>l.status!=="gone"&&l.status!=="lost"||l.id===sel),...S.list.filter(l=>(l.status==="gone"||l.status==="lost")&&l.id!==sel).slice(-30)].sort((a,b)=>a.born-b.born);localStorage.setItem(K,JSON.stringify(S))}catch{}};
 function gen(){const o=new Set(S.list.filter(l=>l.status==="open").map(l=>l.title)),pool=ITEMS.filter(x=>!o.has(x[0]));if(!pool.length)return;const [title,base,cat,emo]=pick(pool),market=r1(base*rn(.9,1.35)),[seller,pat]=pick(SELLERS),r=Math.random(),now=Date.now(),kind=r<.14?"deal":r<.34?"auction":"normal";
  const l={id:"u"+now+(S.seq++),title,cat,emo,views:ri(20,300),likes:ri(2,40),market,est:[r1(market*rn(.75,.95)),r1(market*rn(1.05,1.3))],seller,pat,kind,born:now,msgs:[],status:"open",mine:false,tickAt:now};
  if(kind==="deal"){l.ask=r1(market*rn(.35,.55));l.floor=l.ask;l.exp=now+2*H}
@@ -61,18 +61,20 @@ function chat(l){const open=l.status==="open",won=l.status==="won",win=l.status=
   :open?'<div class="uj-qc">'+(l.kind==="auction"?'<button data-bid="'+r1(l.cur*1.05)+'">+5% ('+money(r1(l.cur*1.05))+')</button><button data-bid="'+r1(l.cur*1.15)+'">+15% ('+money(r1(l.cur*1.15))+')</button>':'<button data-of="'+l.ask+'">그 가격에 구매</button>'+(l.kind==="deal"?"":[.9,.8,.7].map(r=>'<button data-of="'+r1(l.ask*r)+'">'+Math.round((1-r)*100)+'% 깎기</button>').join("")))+'</div><form class="uj-in" data-form><input id="usP" type="number" inputmode="numeric" placeholder="'+(l.kind==="auction"?"입찰 금액을 입력하세요":"제안 금액을 입력하세요")+'"><button>'+ic("send",18)+'</button></form>':"")+'</div>'}
 function chats(){const l=S.list.filter(x=>x.msgs.length).sort((a,b)=>b.tickAt-a.tickAt);return'<div class="uj-h"><span class="uj-logo">채팅</span></div>'+(l.map(x=>'<div class="uj-li" data-chat="'+x.id+'"><span class="uj-av">'+ic("user",26)+'</span><span><b>'+esc(x.seller)+'</b><small>'+esc(x.msgs[x.msgs.length-1][1].slice(0,30))+'</small></span>'+tile(x)+'</div>').join("")||'<p class="uj-e">아직 나눈 대화가 없어요</p>')}
 function my(){return'<div class="uj-h"><span class="uj-logo">마이</span></div><div class="uj-bd"><h4>매입 기록</h4>'+(S.log.map(x=>'<div class="uj-li"><span><b>'+esc(x.t)+'</b></span></div>').join("")||'<p class="uj-e">아직 산 물건이 없어요</p>')+'</div>'}
-function draw(){if(typing)return;const l=sel&&find(sel);let body;
+function draw(){if(typing)return;try{drawIt()}catch(e){toast("줍줍마켓 오류 U2: "+(e.message||e))}}
+function drawIt(){const l=sel&&find(sel);if(l)held=l;if((view==="detail"||view==="chat")&&!l){toast("매물이 사라졌어요 (U1)");sel=null}let body;
  if(view==="detail"&&l)body=detail(l);else if(view==="chat"&&l)body=chat(l);else if(view==="chats")body=chats();else if(view==="my")body=my();else{view="home";body=home()}
  const nav=view==="detail"||view==="chat"?"":'<nav class="uj-nav">'+[["home","home","홈"],["chats","chat","채팅"],["my","user","마이"]].map(([k,i,n])=>'<button data-nav="'+k+'" class="'+(view===k?"on":"")+'"><i>'+ic(i,22)+'</i>'+n+'</button>').join("")+'</nav>';
  const sy=scrollY;$("#jbBody").innerHTML='<div class="uj'+(view==="detail"||view==="chat"?" full":"")+'">'+body+'</div>'+nav;scrollTo(0,sy);const m=$(".uj-ms");if(m)m.scrollTop=m.scrollHeight}
-document.addEventListener("click",async e=>{const t=e.target,l=sel&&find(sel);let b,msg="";
+document.addEventListener("click",e=>onClick(e).catch(x=>{toast("줍줍마켓 오류 U3: "+(x.message||x));draw()}));
+async function onClick(e){const t=e.target,l=sel&&find(sel);let b,msg="";
  if(b=t.closest("[data-it]")){sel=b.dataset.it;view="detail";const x=find(sel);if(x)x.views++}else if(b=t.closest("[data-chat]")){sel=b.dataset.chat;view="chat"}else if(b=t.closest("[data-detail]")){view="detail"}
  else if(t.closest("[data-back]")){view=view==="chat"?"detail":"home"}else if(b=t.closest("[data-nav]")){view=b.dataset.nav}else if(b=t.closest("[data-cat]")){cat=b.dataset.cat}
  else if(b=t.closest("[data-like]")){liked[b.dataset.like]=!liked[b.dataset.like]}
  else if(l&&(b=t.closest("[data-now]"))){msg=offer(l,l.ask);view="chat"}
  else if(l&&(b=t.closest("[data-of],[data-bid]")))msg=offer(l,Number(b.dataset.of||b.dataset.bid));
  else if(l&&(b=t.closest("[data-buy]"))){const sell=Math.round(Number($("#usSell").value));if(!(sell>0))return toast("판매가를 입력해 주세요");msg=await settle(l,l.status==="won"?l.cur:l.price,sell);if(l.status==="bought"){view="home";sel=null}}else return;
- if(msg){toast(msg);save()}draw()});
+ if(msg){toast(msg);save()}draw()}
 document.addEventListener("input",e=>{if(e.target.id==="ujQ"){q=e.target.value.trim();$("#ujGrid").innerHTML=gridHtml()}});
 document.addEventListener("submit",e=>{e.preventDefault();const l=sel&&find(sel),p=Math.round(Number($("#usP").value));if(!l||!(p>0))return toast("금액을 입력해 주세요");toast(offer(l,p));save();typing=false;draw()});
 document.addEventListener("focusin",e=>{if(e.target.matches("input"))typing=true});document.addEventListener("focusout",()=>{typing=false;});
