@@ -71,7 +71,7 @@ async function persist(){set("object_gacha_collection",inventory);set(doneKey(),
 function consume(L,mode){L.forEach(u=>{if(u.type==="gacha")inventory[u.id]=Math.max(0,Number(inventory[u.id]||0)-1);else kujiDone[u.ref]=mode})}
 $("#bShip").onclick=async()=>{const L=chosen();if(!L.length||!confirm(L.length+"개를 장바구니에 담고 배송을 신청할까요?"))return;const cart=get("object_cart",[]);
  L.forEach(u=>{if(u.type==="gacha"){const key="gacha_"+u.id,old=cart.find(x=>x.cartKey===key);if(old)old.qty=Number(old.qty||1)+1;else cart.push({id:key,cartKey:key,name:u.name,price:0,qty:1,optionText:"가챠 당첨 상품",kind:"gachaPrize",symbol:"O",image:""})}else{const key="kuji_"+u.ref.replace(":","_");cart.push({id:key,cartKey:key,name:u.tag+" "+u.name,price:0,qty:1,optionText:"쿠지 당첨 상품",kind:"gachaPrize",symbol:"O",image:u.img})}});
- set("object_cart",cart);consume(L,"ship");const ok=await persist();if(!ok)toast("이 기기에 저장했어요. 계정 동기화는 실패했어요.");location.href="cart.html"};
+ set("object_cart",cart);consume(L,"ship");const ok=await persist();if(!ok)toast("이 기기에 저장했어요. 계정 동기화는 실패했어요.");location.href=cart.every(x=>x.kind==="gachaPrize")?"checkout.html":"cart.html"};
 $("#bEx").onclick=async()=>{const L=chosen(),sum=L.reduce((s,u)=>s+u.pt,0);if(!L.length||!confirm(L.length+"개를 "+sum.toLocaleString("ko-KR")+"P로 교환할까요?\n교환한 상품은 되돌릴 수 없어요."))return;consume(L,"point");setPts(pts()+sum);const ok=await persist();sel.clear();toast(ok?sum.toLocaleString("ko-KR")+"P가 적립됐어요":"포인트는 이 기기에 저장됐어요. 계정 동기화는 실패했어요.");await load()};
 $("#back").onclick=()=>history.length>1?history.back():location.href="mypage.html";
 onAuthStateChanged(auth,u=>{if(!u){location.replace("account.html?next=collection.html");return}U=u;load()});
