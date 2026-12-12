@@ -276,3 +276,4 @@
 @keyframes kjFloat{50%{transform:translateY(-6px) scale(1.04)}}
 @keyframes kjShake{10%,50%,90%{transform:translateX(-6px)}30%,70%{transform:translateX(6px)}}
 @media(prefers-reduced-motion:reduce){.kj-big,.kj-big img,.kj-big b,.kj-rays,.kj-shake{animation:none}}
+.kj-bulk{display:block;margin:14px auto 0;padding:12px 22px;border:0;border-radius:999px;background:#1b1b1b;color:#fff;font:800 14px Pretendard,sans-serif;letter-spacing:-.02em;cursor:pointer;box-shadow:0 6px 16px #0003}.kj-bulk:active{transform:scale(.96)}
