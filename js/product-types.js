@@ -38,10 +38,8 @@ function reviewLineup(t, rowEls, last) {
     const d = document.createElement("dialog");
     d.style.cssText = "width:min(94vw,460px);border:0;border-radius:14px;padding:18px;max-height:88vh;overflow:auto";
     d.innerHTML = '<h3 style="margin:0 0 6px">' + CFG[t][1] + ' 최종 확인</h3><p class="pm-hint" style="margin:0 0 10px">아래 내용으로 만들어요. 확인 후 최종 만들기를 누르면 저장돼요.</p>' +
-      (lastRow ? '<div class="pm-sub">🏆 라스트원상</div>' + item(lastRow, "수량 " + lastRow.qty + "장") : "") +
-      rows.map(x => item(x, t === "gacha"
-        ? "수량 " + x.qty + "개 · 확률 " + (wsum ? (x.weight / wsum * 100).toFixed(1) : 0) + "%"
-        : x.tier + " · 수량 " + x.qty + "장" + (x.cost !== "" ? " · 원가 " + (Number(x.cost) || 0).toLocaleString("ko-KR") + "원" : ""))).join("") +
+      (lastRow ? '<div class="pm-sub">라스트원상</div>' + item(lastRow, "수량 " + lastRow.qty + "장") : "") +
+      rows.map(x => item(x, t === "gacha" ? "수량 " + x.qty + "개 · 확률 " + (wsum ? (x.weight / wsum * 100).toFixed(1) : 0) + "%" : x.tier + " · 수량 " + x.qty + "장" + (x.cost !== "" ? " · 원가 " + (Number(x.cost) || 0).toLocaleString("ko-KR") + "원" : ""))).join("") +
       '<p style="font-weight:800;margin:12px 0">총 ' + total + (t === "kuji" ? "장" : "개") + (lastRow ? " + 라스트원 " + lastRow.qty + "장" : "") + '</p>' +
       '<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px"><button type="button" class="light-button" data-back>수정하기</button><button type="button" class="dark-button" data-ok>최종 만들기</button></div>';
     let settled = false;
@@ -76,7 +74,7 @@ if (sel && form) {
   function frame(t, data) {
     const last = data.lastOne || {};
     box.innerHTML = '<h3>' + CFG[t][1] + ' 라인업 등록</h3><p class="pm-hint">' + (t === "gacha" ? "위쪽 가격은 1회 뽑기 가격이에요. 종류마다 이름과 사진, 수량을 꼭 넣어주세요. 가중치가 클수록 잘 나와요." : "위쪽 가격은 티켓 1장 가격이에요. S~F상 등급별 경품과 라스트원상(마지막 한 장을 뽑은 사람에게 주는 특별 경품)까지 수량과 사진을 모두 넣어주세요.") + '</p>' +
-      (t === "kuji" ? '<div class="pm-sub">🏆 라스트원상</div><article class="pl-row" id="plLast" data-rem="' + (last.remaining ?? "") + '" data-q0="' + (last.quantity ?? "") + '"><label>경품명<input data-f="name" value="' + esc(last.name) + '"></label><label>수량(개)<input data-f="quantity" type="number" inputmode="numeric" min="1" value="' + (last.quantity ?? 1) + '"></label>' + photo(last.image) + '<div class="pm-two"><label>품목당 원가 (원)<input data-f="cost" type="number" inputmode="numeric" min="0" value="' + (last.cost ?? "") + '" placeholder="매입가 입력"></label><label>설명<input data-f="description" value="' + esc(last.description) + '"></label></div></article><div class="pm-sub">등급별 경품</div>' : "") +
+      (t === "kuji" ? '<div class="pm-sub">라스트원상</div><article class="pl-row" id="plLast" data-rem="' + (last.remaining ?? "") + '" data-q0="' + (last.quantity ?? "") + '"><label>경품명<input data-f="name" value="' + esc(last.name) + '"></label><label>수량(개)<input data-f="quantity" type="number" inputmode="numeric" min="1" value="' + (last.quantity ?? 1) + '"></label>' + photo(last.image) + '<div class="pm-two"><label>품목당 원가 (원)<input data-f="cost" type="number" inputmode="numeric" min="0" value="' + (last.cost ?? "") + '" placeholder="매입가 입력"></label><label>설명<input data-f="description" value="' + esc(last.description) + '"></label></div></article><div class="pm-sub">등급별 경품</div>' : "") +
       '<div id="plRows"></div><button type="button" id="plAdd" class="pl-add">＋ ' + (t === "gacha" ? "종류" : "경품") + ' 추가</button><p class="pm-hint" id="plSum"></p>';
     const rows = $("#plRows");
     (data.prizes?.length ? data.prizes : t === "kuji" ? Object.keys(TIERS).map(k => ({ tier: k, quantity: 1 })) : [{}]).forEach(p => rows.insertAdjacentHTML("beforeend", t === "gacha" ? gRow(p) : kRow(p)));

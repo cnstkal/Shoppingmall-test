@@ -18,7 +18,7 @@ export function xPost({pid,tone,level,text},ps){sync();const p=(ps||[]).find(x=>
  cash("expense",-L.cost,"X 홍보비 · "+p.name+" ("+L.n+")");X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone,level,cost:L.cost,text:text.trim().slice(0,140),revealAt:Date.now()+rn(.5,1.5)*H,res:null});save();return"게시했어요! 반응은 곧 나와요 "+money(L.cost)+" 사용"}
 export function xTick(ps){let ch=false;const now=Date.now();for(const x of X.posts){if(x.res||now<x.revealAt)continue;ch=true;const p=(ps||[]).find(q=>String(q.id)===x.pid)||{stock:99,genre:""},T=TONES[x.tone],L=LEVELS[x.level],g=X.heat[gk(p)];
   let s=T.base+L.b+(g&&g.v>1.2?.2:g&&g.v<.8?-.15:0)+rn(-T.v,T.v)+Math.min(.2,x.text.length/400);if(Number(p.stock)<8)s-=.35;
-  const r=s<0?["flop","역풍! 논란이 번졌어요 😱",.7,72]:s<.4?["quiet","아무도 안 봤어요… 묻혔어요",1,24]:s<.75?["ok","나쁘지 않은 반응이에요 👍",1.3,36]:s<1.05?["hit","인기글 등극! 🔥",2,48]:["viral","대박 떡상!! 🚀",3.5,48];
+  const r=s<0?["flop","역풍! 논란이 번졌어요",.7,72]:s<.4?["quiet","아무도 안 봤어요… 묻혔어요",1,24]:s<.75?["ok","나쁘지 않은 반응이에요",1.3,36]:s<1.05?["hit","인기글 등극!",2,48]:["viral","대박 떡상!!",3.5,48];
   x.res=r[0];x.msg=r[1];x.mult=r[2];x.until=now+r[3]*H;X.followers+=r[0]==="viral"?ri(4000,9000):r[0]==="hit"?ri(800,2000):r[0]==="flop"?-ri(300,800):ri(20,200);if(r[0]==="flop")localStorage.setItem("shoppingmall_reputation",String(Number(localStorage.getItem("shoppingmall_reputation")||0)-2));
   notify("X","홍보글 결과: "+x.pname+" — "+r[1],"x","")}
  if(ch)save();return ch}

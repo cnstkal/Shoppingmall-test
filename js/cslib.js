@@ -3,7 +3,7 @@ import {staffView,notify} from "./ops.js";
 const K="object_cs_v1",REP="shoppingmall_reputation",pick=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),MIN=6e4;
 const NAMES=["민지","서준","하은","도윤","지우","예린","시우","나연","현우","수아","지호","유나"];
 const TOPICS=[
- {t:"배송 문의",o:["주문한 지 3일째인데 배송이 아직이에요. 언제 오나요?","택배가 어디쯤인지 알 수 있을까요?"],m:[45,55],r:[["배송 안내",35,"출고 완료되어 곧 도착해요! 운송장 확인해서 안내드릴게요 😊"],["사과",14,"늦어져서 죄송해요. 확인해 볼게요."],["모르겠다",-28,"저는 잘 몰라요."]]},
+ {t:"배송 문의",o:["주문한 지 3일째인데 배송이 아직이에요. 언제 오나요?","택배가 어디쯤인지 알 수 있을까요?"],m:[45,55],r:[["배송 안내",35,"출고 완료되어 곧 도착해요! 운송장 확인해서 안내드릴게요!"],["사과",14,"늦어져서 죄송해요. 확인해 볼게요."],["모르겠다",-28,"저는 잘 몰라요."]]},
  {t:"취소·환불",o:["단순 변심인데 주문 취소하고 싶어요.","받은 상품 환불 가능한가요?"],m:[35,50],r:[["절차 안내",34,"네, 가능해요! 마이페이지에서 취소 요청 주시면 바로 처리해 드릴게요."],["규정 안내",12,"수령 후 7일 이내 미사용 상품만 환불돼요."],["불가",-30,"안 돼요."]]},
  {t:"상품 불량",o:["받았는데 상품에 흠집이 있어요 ㅠㅠ","포장이 찌그러져서 왔어요. 이거 교환되나요?"],m:[20,35],r:[["사과+교환",45,"불편드려 정말 죄송해요. 사진 보내주시면 새 상품으로 교환해 드릴게요."],["확인 약속",16,"확인 후 연락드릴게요."],["책임 회피",-35,"택배사 문제 같아요."]]},
  {t:"재입고",o:["품절된 상품 재입고 언제 되나요?","그 피규어 다시 들어오나요?"],m:[50,60],r:[["알림 안내",30,"재입고 알림 신청해 두시면 입고 즉시 알려드릴게요!"],["미정",10,"입고 일정은 아직 미정이에요."],["무관심",-22,"모르겠어요."]]},
@@ -25,7 +25,7 @@ export function csTick(){sync();const now=Date.now();let ch=false,fresh=0;
  for(const r of S.rooms){if(r.status!=="open")continue;
   if(r.wait){if(now-r.lastAt>30*MIN){r.status="left";r.msgs.push({from:"c",t:"계속 답이 없어서 나갈게요. 다른 데서 살게요.",at:now});S.stats.left++;rep(-1);ch=true}
    else if(cap>0&&now-r.lastAt>90e3){const e=pick(staff),good=Math.random()<.1+e.skill/100*.88,rs=[...topicOf(r).r].sort((a,b)=>b[1]-a[1]),q=good?rs[0]:rs[rs.length-1];reply(r,q[0],"",e.name);cap--;ch=true}}
-  else if(now>=r.react){r.round++;if(r.mood>=70||(r.round>=2&&r.mood>=55)){r.msgs.push({from:"c",t:pick(["감사합니다! 덕분에 해결됐어요 😊","친절하게 답해주셔서 고마워요!"]),at:now});r.status="done";S.stats.done++;rep(.5)}
+  else if(now>=r.react){r.round++;if(r.mood>=70||(r.round>=2&&r.mood>=55)){r.msgs.push({from:"c",t:pick(["감사합니다! 덕분에 해결됐어요!","친절하게 답해주셔서 고마워요!"]),at:now});r.status="done";S.stats.done++;rep(.5)}
    else if(r.round>=2){r.msgs.push({from:"c",t:pick(["됐어요. 다신 안 올게요.","이 가게 별로네요 ㅡㅡ"]),at:now});r.status="left";S.stats.left++;rep(-1)}
    else{r.msgs.push({from:"c",t:pick(FOLLOW),at:now});r.wait=true}r.lastAt=now;ch=true}}
  if(fresh)notify("CS","새 실시간 문의 "+fresh+"건이 도착했어요","cs","");if(ch)save();return ch}

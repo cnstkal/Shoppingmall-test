@@ -1,11 +1,12 @@
 import {watch} from "./live.js";
+import {ic} from "./icons.js";
 import {whState,whTick,usage,cap,rent,whExpand,whCands,moveCost,whMove,whAcceptHike,EXPAND} from "./whlib.js";
 const $=s=>document.querySelector(s),money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2400)},day=t=>new Date(t).toLocaleDateString("ko-KR");
 let ps=[],cands=null;
 function draw(){const W=whState(),u=usage(ps),c=cap(),p=Math.min(100,Math.round(u/c*100)),n=W.notice,over=Math.max(0,u-c);
  const top=[...ps].map(x=>[x.name,usage([x])]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
- $("#jbBody").innerHTML=(n?'<section class="jb-card" style="border:1px solid #e5484d"><h3 style="color:#e5484d">⚠ '+(n.type==="hike"?"월세 인상 통보":"재개발 이전 통보")+'</h3><p style="margin:0">'+esc(n.why)+(n.type==="hike"?' · 새 평당 월세 '+money(n.rate):'')+'<br><small>기한 '+day(n.until)+(n.type==="hike"?" (넘기면 자동 적용)":" (넘기면 강제 이전: 운송비 1.5배 + 재고 3% 파손)")+'</small></p>'+(n.type==="hike"?'<button class="jb-btn" data-act="hike">인상 수락</button>':"")+'</section>':"")
+ $("#jbBody").innerHTML=(n?'<section class="jb-card" style="border:1px solid #e5484d"><h3 style="color:#e5484d">'+ic("warn",18)+' '+(n.type==="hike"?"월세 인상 통보":"재개발 이전 통보")+'</h3><p style="margin:0">'+esc(n.why)+(n.type==="hike"?' · 새 평당 월세 '+money(n.rate):'')+'<br><small>기한 '+day(n.until)+(n.type==="hike"?" (넘기면 자동 적용)":" (넘기면 강제 이전: 운송비 1.5배 + 재고 3% 파손)")+'</small></p>'+(n.type==="hike"?'<button class="jb-btn" data-act="hike">인상 수락</button>':"")+'</section>':"")
  +'<section class="jb-card"><h3>'+esc(W.loc.name)+'</h3><div class="pp-grid"><div><small>면적</small><b>'+W.loc.pyeong+'평</b></div><div><small>월세</small><b>'+money(rent())+'</b></div><div><small>보증금</small><b>'+money(W.deposit)+'</b></div><div><small>평당 월세</small><b>'+money(W.loc.rate)+'</b></div></div>'
  +'<p style="margin:12px 0 0">보관 '+u+' / '+c+'개 ('+p+'%)</p><div class="pp-bar"><i style="width:'+p+'%;background:'+(over?"#d33":"")+'"></i></div>'+(over?'<small style="color:#d33">'+over+'개 초과! 월세 때 개당 1,500원 보관료가 붙어요.</small>':'<small style="color:#888">남은 자리 '+(c-u)+'개</small>')
  +'<button class="jb-btn" data-act="expand">+'+EXPAND.py+'평 확장 (공사 '+money(EXPAND.build)+' + 보증금 '+money(EXPAND.dep)+')</button></section>'

@@ -4,8 +4,8 @@ const q=new URLSearchParams(location.search);if(q.has("test"))localStorage.setIt
 if(localStorage.getItem("object_test")){
 const $=s=>document.querySelector(s),isK=!!$("#kujiDrawButton"),bar=document.createElement("div"),msg=document.createElement("small");
 bar.style.cssText="position:fixed;left:8px;bottom:8px;z-index:9999;font:12px system-ui;background:#111d;color:#fff;border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:270px";
-msg.style.cssText="width:100%;color:#ffd54a";bar.append("🧪 TEST",msg);
-const btn=(t,f)=>{const b=document.createElement("button");b.textContent=t;b.style.cssText="background:#fff;color:#111;border:0;border-radius:8px;padding:7px 9px;font-weight:700";b.onclick=async()=>{b.disabled=true;try{await f();msg.textContent="✔ "+t}catch(e){console.error(e);msg.textContent="실패: "+(e.message||e)}b.disabled=false};bar.appendChild(b)};
+msg.style.cssText="width:100%;color:#ffd54a";bar.append("TEST",msg);
+const btn=(t,f)=>{const b=document.createElement("button");b.textContent=t;b.style.cssText="background:#fff;color:#111;border:0;border-radius:8px;padding:7px 9px;font-weight:700";b.onclick=async()=>{b.disabled=true;try{await f();msg.textContent=""+t}catch(e){console.error(e);msg.textContent="실패: "+(e.message||e)}b.disabled=false};bar.appendChild(b)};
 if(isK){
  const ref=doc(db,"shoppingmall_kuji_config","current");
  const apply=async left=>{const s=await getDoc(ref);if(!s.exists())throw Error("쿠지 페이지를 먼저 한 번 열어 주세요");let n=left??Infinity;const prizes=(s.data().prizes||[]).map(p=>{const r=Math.min(Number(p.quantity||0),n);n-=r;return{...p,remaining:r}});await updateDoc(ref,{prizes,remainingTickets:prizes.reduce((t,p)=>t+p.remaining,0),updatedAt:Date.now()})};
