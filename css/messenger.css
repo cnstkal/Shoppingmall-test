@@ -27,16 +27,24 @@ html,body{height:100%;margin:0;background:var(--wc-bg)}
 .wc-m{display:flex;align-items:flex-start;gap:10px;margin:14px 0}.wc-m.me{flex-direction:row-reverse}
 .wc-m .wc-av{width:40px;height:40px;font-size:16px}
 .wc-m>span{position:relative;max-width:68%;padding:10px 12px;border-radius:6px;background:#fff;line-height:1.5;font-size:16px;white-space:pre-wrap}
-.wc-m>span:before{content:"";position:absolute;top:13px;left:-5px;border:5px solid transparent;border-left:0;border-right-color:#fff}
-.wc-m.me>span{background:var(--wc-me)}.wc-m.me>span:before{left:auto;right:-5px;border:5px solid transparent;border-right:0;border-left-color:var(--wc-me)}
+.wc-m>span:before{content:"";position:absolute;top:15px;left:-4px;width:10px;height:10px;border-radius:2px;background:inherit;transform:rotate(45deg)}
+.wc-m.me>span{background:var(--wc-me)}.wc-m.me>span:before{left:auto;right:-4px}
 .wc-sys{margin:12px 0;text-align:center;font-size:12px;color:#9a9a9a}
 .wc-dots span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#9a9a9a;animation:wcDot 1s infinite}.wc-dots span:nth-child(2){animation-delay:.15s}.wc-dots span:nth-child(3){animation-delay:.3s}
 @keyframes wcDot{50%{opacity:.25}}
 .wc-deal{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;flex:none;background:#e6f7ee;font-size:13px}.wc-deal button{border:0;border-radius:5px;background:var(--wc-green);color:#fff;padding:7px 12px;font-weight:600;font-size:13px}
-.wc-chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;flex:none;background:#f7f7f7;border-top:1px solid #0000000f}.wc-chips button{flex:none;border:0;border-radius:6px;background:#fff;padding:7px 12px;font-size:13px;color:#111;box-shadow:0 0 0 1px #0000001a inset}
+.wc-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 12px;flex:none;background:#f7f7f7;border-top:1px solid #0000000f}.wc-chips button{border:0;border-radius:6px;background:#fff;padding:9px 4px;font-size:13px;color:#111;box-shadow:0 0 0 1px #0000001a inset}
 .wc-rest{padding:8px 16px;flex:none;background:#f7f7f7;font-size:12px;color:#8a8a8a;text-align:center}
 .wc-form{display:flex;align-items:center;gap:8px;padding:8px 10px;flex:none;background:#f7f7f7;border-top:1px solid #0000000f}
 .wc-form svg{flex:none;width:30px;height:30px;fill:none;stroke:#111;stroke-width:1.5;stroke-linecap:round;pointer-events:none}
 .wc-form input{flex:1;min-width:0;height:40px;margin:0;border:0;border-radius:6px;padding:0 12px;background:#fff;font-size:16px}.wc-form input:focus{outline:0}
 .wc-form button{border:0;border-radius:6px;background:var(--wc-green);color:#fff;padding:0 14px;height:36px;font-weight:600}
 .mg-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:#000c;color:#fff;font-size:13px}
+
+.wc-sheet{position:fixed;inset:0;z-index:5;display:flex;align-items:flex-end;background:#0006}.wc-sheet[hidden]{display:none}
+.wc-sheet>div{width:100%;max-height:85%;overflow:auto;padding:18px 16px calc(16px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;background:#fff}
+.wc-sheet h3{margin:0 0 4px;font-size:17px}.wc-sheet p{margin:0 0 14px;font-size:13px;color:#777}
+.wc-qty{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}.wc-qty button{width:44px;height:44px;border:0;border-radius:8px;background:#f0f0f0;font-size:22px}.wc-qty input{width:100px;height:44px;border:1px solid #ddd;border-radius:8px;text-align:center;font-size:20px;font-weight:700}
+.wc-opt{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #eee}.wc-opt span{flex:1}.wc-opt small{color:#888}.wc-opt input{width:64px;height:36px;border:1px solid #ddd;border-radius:6px;text-align:center}
+.wc-tot{display:flex;justify-content:space-between;margin:14px 0;font-weight:800;font-size:17px}
+.wc-act{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.wc-act button{height:44px;border:0;border-radius:8px;font-weight:700;font-size:15px;background:#f0f0f0}.wc-act button.go{background:var(--wc-green);color:#fff}
