@@ -1,8 +1,14 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>메신저</title><link rel="stylesheet" href="css/styles.css?v=202612123000"><link rel="stylesheet" href="css/messenger.css?v=1"></head>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>WeChat</title><link rel="stylesheet" href="css/styles.css?v=202612123000"><link rel="stylesheet" href="css/messenger.css?v=2"></head>
 <body data-page="messenger">
-<div class="mg" id="mgList"><header class="mg-h"><h1>메신저</h1></header><div class="mg-rooms" id="mgRooms"><p class="mg-empty">불러오는 중...</p></div></div>
-<div class="mg mg-room" id="mgRoom" hidden></div>
+<div class="wc" id="mgMain"><header class="wc-h"><b id="mgTitle">채팅</b></header><div class="wc-body" id="mgBody"><p class="wc-empty">불러오는 중...</p></div>
+<nav class="wc-tabs">
+<button type="button" data-tab="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></svg><span>채팅</span><em id="mgBadge" hidden></em></button>
+<button type="button" data-tab="contacts"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0M16 6h5M16 10h5M16 14h4"/></svg><span>대화 상대</span></button>
+<button type="button" data-tab="find"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>검색</span></button>
+<button type="button" data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>나</span></button>
+</nav></div>
+<div class="wc wc-room" id="mgRoom" hidden></div>
 <div class="mg-toast" id="mgToast" hidden></div>
-<script type="module" src="js/messenger.js?v=1"></script>
+<script type="module" src="js/messenger.js?v=2"></script>
 </body></html>
