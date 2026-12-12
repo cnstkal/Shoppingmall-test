@@ -1,3 +1,4 @@
+import { ask } from "./dlg.js";
 // 해외 판매·해외 매장, 광고, 브랜드 평판 리포트, 장기 재고 정리. 상태는 이 기기(localStorage)에만 저장한다.
 import {db} from "./firebase.js";
 import {doc,updateDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -65,15 +66,15 @@ export function bizPanel(ctx){sync();const crew=staff(),hasMgr=crew.some(e=>e.ro
   +(cand.length?'<div class="table-wrap"><table><thead><tr><th>상품</th><th>재고</th><th>원가 손실 위험</th><th></th></tr></thead><tbody>'+cand.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.stock+'개</td><td>'+money((Number(p.cost)||0)*Number(p.stock))+'</td><td>'+(inClr.has(String(p.id))?'정리 중':btn('data-biz-clr="'+p.id+'|30"','30%')+btn('data-biz-clr="'+p.id+'|50"','50%')+btn('data-biz-clr="'+p.id+'|70"','70%')+btn('data-biz-dis="'+p.id+'"','폐기'))+'</td></tr>').join("")+'</tbody></table></div>':'<p class="form-note">지금 정리할 장기 재고는 없어요.</p>');
  return '<div class="panel"><h3>해외 판매</h3><p class="form-note">해외는 배송·관세로 매출의 약 18%가 나가요. 3개월 연속 적자면 온라인 판매에서도 철수해요. 잘 되면 현지 매장 제안이 와요.</p>'+os+'</div><div class="panel"><h3>광고</h3>'+ad+'</div><div class="panel"><h3>브랜드 평판</h3>'+rep+'</div><div class="panel"><h3>장기 재고 정리</h3><p class="form-note">할인으로 팔아도 다 안 팔릴 수 있어요. 남으면 폐기(원가만큼 손실)해야 해요. 할인율이 높을수록 많이 팔리지만 마진이 줄어요.</p>'+clr+'</div>' +'<div class="panel"><h3>소식</h3>'+(B.log.length?B.log.map(l=>'<p style="margin:4px 0;font-size:13px"><small style="color:#888">'+ago(l.at)+'</small> '+esc(l.t)+'</p>').join(""):'<p class="form-note">아직 소식이 없어요.</p>')+'</div>'}
 export function bizBind(el,rerender,ctx){el.onclick=async e=>{const b=e.target.closest("[data-biz-start],[data-biz-out],[data-biz-sopen],[data-biz-sno],[data-biz-sclose],[data-biz-ad],[data-biz-rep],[data-biz-clr],[data-biz-dis]");if(!b)return;sync();const d=b.dataset;
- if(d.bizStart){const c=d.bizStart;if(!confirm(c+" 판매를 시작할까요? 등록·통관 준비비 "+money(MK[c].setup)+"이 나가요."))return;cash("expense",-MK[c].setup,"해외 판매 준비 · "+c);B.mk[c]={heat:rnd(.7,1.3),monthStart:Date.now(),rev:0,cost:0,deficit:0,totalRev:0,store:null};say(c+" 판매 시작")}
- else if(d.bizOut){if(!confirm("철수하면 철수 비용 50만원이 나가요. 진행할까요?"))return;withdraw(d.bizOut,"직접 철수")}
- else if(d.bizSopen){const c=d.bizSopen;if(!confirm("보증금+인테리어 "+money(OS.deposit+OS.interior)+"이 바로 나가고 매달 월세·공과금이 들어요. 입점할까요?"))return;cash("expense",-(OS.deposit+OS.interior),"해외 매장 보증금·인테리어 · "+c);B.mk[c].store={rev:0,noMgr:0};B.mk[c].sp=false;say(c+" 현지 매장 오픈")}
+ if(d.bizStart){const c=d.bizStart;if(!await ask(c+" 판매를 시작할까요? 등록·통관 준비비 "+money(MK[c].setup)+"이 나가요."))return;cash("expense",-MK[c].setup,"해외 판매 준비 · "+c);B.mk[c]={heat:rnd(.7,1.3),monthStart:Date.now(),rev:0,cost:0,deficit:0,totalRev:0,store:null};say(c+" 판매 시작")}
+ else if(d.bizOut){if(!await ask("철수하면 철수 비용 50만원이 나가요. 진행할까요?"))return;withdraw(d.bizOut,"직접 철수")}
+ else if(d.bizSopen){const c=d.bizSopen;if(!await ask("보증금+인테리어 "+money(OS.deposit+OS.interior)+"이 바로 나가고 매달 월세·공과금이 들어요. 입점할까요?"))return;cash("expense",-(OS.deposit+OS.interior),"해외 매장 보증금·인테리어 · "+c);B.mk[c].store={rev:0,noMgr:0};B.mk[c].sp=false;say(c+" 현지 매장 오픈")}
  else if(d.bizSno){B.mk[d.bizSno].sp=false;B.mk[d.bizSno].sLast=Date.now()}
- else if(d.bizSclose){if(!confirm("원상복구비 "+money(OS.restore)+"이 나가고 보증금은 돌려받아요."))return;storeClose(d.bizSclose,"직접 철수",false)}
+ else if(d.bizSclose){if(!await ask("원상복구비 "+money(OS.restore)+"이 나가고 보증금은 돌려받아요."))return;storeClose(d.bizSclose,"직접 철수",false)}
  else if("bizAd" in d){const r=adStart(document.querySelector("#bzCh").value,document.querySelector("#bzBudget").value);if(r)return alert(r);sync()}
  else if("bizRep" in d)repReport(ctx,true);
  else if(d.bizClr){const [pid,pc]=d.bizClr.split("|"),p=(ctx.products||[]).find(x=>String(x.id)===pid);if(!p)return;const price=Number(p.price),sale=Math.round(price*(100-Number(pc))/100);
   try{await updateDoc(doc(db,"shoppingmall_products",pid),{salePrice:sale});}catch(x){return alert("실패: "+(x.code||x.message))}B.clr.push({pid,name:p.name,d:Number(pc),price,prevSale:Number(p.salePrice)||0,endAt:Date.now()+7*D});p.salePrice=sale;say("재고 정리 시작 · "+p.name+" "+pc+"% 할인 (7일)")}
- else if(d.bizDis){const p=(ctx.products||[]).find(x=>String(x.id)===d.bizDis);if(!p)return;const loss=(Number(p.cost)||0)*Number(p.stock);if(!confirm(p.name+" "+p.stock+"개를 폐기할까요? 원가 "+money(loss)+"이 손실로 잡혀요."))return;
+ else if(d.bizDis){const p=(ctx.products||[]).find(x=>String(x.id)===d.bizDis);if(!p)return;const loss=(Number(p.cost)||0)*Number(p.stock);if(!await ask(p.name+" "+p.stock+"개를 폐기할까요? 원가 "+money(loss)+"이 손실로 잡혀요."))return;
   try{const vs=Object.fromEntries(Object.keys(p.variantStock||{}).map(k=>[k,0]));await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:0,variantStock:vs});}catch(x){return alert("실패: "+(x.code||x.message))}cash("loss",-loss,"장기 재고 폐기 · "+p.name+" "+p.stock+"개");say("재고 폐기 · "+p.name+" "+p.stock+"개 (손실 "+money(loss)+")");p.stock=0}
  save();rerender()}}

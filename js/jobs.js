@@ -1,3 +1,4 @@
+import { ask } from "./dlg.js";
 // 알바모아: 직원 구인 공고를 올리고 지원자를 받아 채용한다. (규모가 커진 뒤 설치할 수 있는 앱)
 import {jobsState,jobsPost,jobsHire,jobsPass,jobsImpress,jobsBase,staffView,staffFire,staffRaise,staffPromote,staffTalkInfo,fireQuote,caseState,caseAct} from "./ops.js";
 import {ic} from "./icons.js";
@@ -18,12 +19,12 @@ function draw(){const s=jobsState();if(!wage||wage<jobsBase[role])wage=jobsBase[
 }
 document.addEventListener("change",e=>{if(e.target.id==="jbRole"){role=e.target.value;wage=0;draw()}});
 document.addEventListener("input",e=>{if(e.target.id==="jbWage")wage=Number(e.target.value)||0});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-post],[data-hire],[data-pass],[data-raise],[data-promo],[data-talk],[data-fire],[data-case]");if(!b)return;
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-post],[data-hire],[data-pass],[data-raise],[data-promo],[data-talk],[data-fire],[data-case]");if(!b)return;
  if(b.dataset.case){const [m,id]=b.dataset.case.split("|");toast(caseAct(id,m));return draw()}
  if(b.dataset.talk){const i=staffTalkInfo(b.dataset.talk);if(!i)return;if(i.wait)return toast("면담은 3일에 한 번만 해요 ("+i.wait+"일 뒤)");return talk(b.dataset.talk,draw)}
  if(b.dataset.promo){toast(staffPromote(b.dataset.promo));return draw()}
  if(b.dataset.raise){const v=prompt("새 월급을 입력하세요 (올리면 사기가 오르고, 내리면 크게 떨어져요)",b.dataset.s);if(v!==null)toast(staffRaise(b.dataset.raise,v));return draw()}
- if(b.dataset.fire){const q=fireQuote(b.dataset.fire);if(q&&confirm(q.name+"님 퇴사 처리\n일할 급여 "+money(q.part)+" + "+(q.sev?"퇴직금 "+money(q.sev):"퇴직금 없음(1년 미만)")+" + 해고예고수당 "+money(q.notice)+"\n진행할까요?"))toast(staffFire(b.dataset.fire));return draw()}
+ if(b.dataset.fire){const q=fireQuote(b.dataset.fire);if(q&&await ask(q.name+"님 퇴사 처리\n일할 급여 "+money(q.part)+" + "+(q.sev?"퇴직금 "+money(q.sev):"퇴직금 없음(1년 미만)")+" + 해고예고수당 "+money(q.notice)+"\n진행할까요?"))toast(staffFire(b.dataset.fire));return draw()}
  if("post" in b.dataset){const r=jobsPost(role,wage);toast(r||"공고를 올렸어요!")}
  else if(b.dataset.hire){const r=jobsHire(b.dataset.hire);toast(r||"채용했어요! 월급은 매달 나가요.")}
  else jobsPass(b.dataset.pass);draw()});

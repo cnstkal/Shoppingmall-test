@@ -1,3 +1,4 @@
+import { ask } from "./dlg.js";
 import {progress} from "./tier.js";
 const tierChip=()=>{const spent=(S.orders||[]).filter(o=>!/취소|환불|실패/.test(String(o.status||"")+String(o.paymentStatus||""))).reduce((n,o)=>n+Number(o.total||0),0),{tier,next,left}=progress(spent);return '<p style="margin:6px 0 0;font-size:13px"><b>'+tier.name+' 등급</b>'+(next?' · '+next.name+'까지 '+left.toLocaleString("ko-KR")+'원':' · 최고 등급')+' <span style="opacity:.7">누적 '+spent.toLocaleString("ko-KR")+'원</span></p>'};
 import {auth,db} from "./firebase.js";
@@ -33,14 +34,14 @@ const refill=()=>{const y=panel.scrollTop;fill();panel.scrollTop=y};
 async function capAct(type){const sel=S.sel||{},ids=Object.keys(sel).filter(id=>sel[id]>0);if(!ids.length)return alert("캡슐을 선택해 주세요.");
 const plan=ids.map(id=>({id,q:Math.min(sel[id],Number(S.inv[id]||0)-(type==="exchange"?1:0))})).filter(x=>x.q>0),n=plan.reduce((a,x)=>a+x.q,0);
 if(!n)return alert("교환은 중복으로 보유한 캡슐만 가능합니다.");
-if(!confirm(type==="exchange"?n+"개를 가챠 티켓 "+n+"장으로 교환할까요?":n+"개를 배송 신청할까요? 장바구니에 담깁니다."))return;
+if(!await ask(type==="exchange"?n+"개를 가챠 티켓 "+n+"장으로 교환할까요?":n+"개를 배송 신청할까요? 장바구니에 담깁니다."))return;
 let t=Number(get("object_gacha_tickets",5)),cart=get("object_cart",[]);
 plan.forEach(({id,q})=>{S.inv[id]=Math.max(0,Number(S.inv[id])-q);if(type==="exchange")t+=q;else{const key="gacha_"+id,old=cart.find(x=>x.cartKey===key);if(old)old.qty+=q;else cart.push({id:key,cartKey:key,name:S.names[id]||id,price:0,qty:q,optionText:"가챠 당첨 상품",kind:"gachaPrize",symbol:"O",image:""})}});
 localStorage.setItem("object_gacha_collection",JSON.stringify(S.inv));
 if(type==="exchange")localStorage.setItem("object_gacha_tickets",JSON.stringify(t));else localStorage.setItem("object_cart",JSON.stringify(cart));
 try{if(S.user)await setDoc(doc(db,"shoppingmall_gacha",S.user.uid),{uid:S.user.uid,inventory:S.inv,tickets:t,updatedAt:Date.now()},{merge:true})}catch(e){console.error(e)}
 S.sel=null;refill();
-if(type==="ship"&&confirm("장바구니로 이동할까요?"))location.href="cart.html"}
+if(type==="ship"&&await ask("장바구니로 이동할까요?"))location.href="cart.html"}
 document.addEventListener("click",async e=>{
 const profile=e.target.closest("#myProfileBtn");if(profile){location.href="settings.html";return}
 const ofb=e.target.closest("[data-of]");if(ofb){S.of=ofb.dataset.of;return refill()}

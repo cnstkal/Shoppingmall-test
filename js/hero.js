@@ -1,3 +1,4 @@
+import { ask } from "./dlg.js";
 import { db } from "./firebase.js";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, setDoc, doc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -70,7 +71,7 @@ function renderPanel() {
   panel.onclick = async e => {
     const t = e.target, id = t.dataset.up || t.dataset.down || t.dataset.tog || t.dataset.del; if (!id) return;
     const list = sorted(), i = list.findIndex(h => h.id === id), h = list[i];
-    if (t.dataset.del) { if (confirm("이 히어로를 삭제할까요?")) await deleteDoc(doc(db, COL, id)); return; }
+    if (t.dataset.del) { if (await ask("이 히어로를 삭제할까요?")) await deleteDoc(doc(db, COL, id)); return; }
     if (t.dataset.tog) return updateDoc(doc(db, COL, id), { active: h.active === false });
     const j = t.dataset.up ? i - 1 : i + 1; if (j < 0 || j >= list.length) return;
     const o = list[j];
