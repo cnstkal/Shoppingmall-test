@@ -19,8 +19,8 @@ function draw(){
 $("#fType").onchange=draw;$("#fStat").onchange=draw;
 document.addEventListener("click",async e=>{
  const c=e.target.closest("[data-order-claim]");if(!c)return;
- const type=prompt("신청 유형: 취소 / 교환 / 반품");if(!type||!["취소","교환","반품"].includes(type))return;
- const reason=prompt("신청 사유");if(!reason)return;
+ const type=await __dlg.pick("신청 유형을 골라 주세요",["취소","교환","반품"]);if(!type||!["취소","교환","반품"].includes(type))return;
+ const reason=await __dlg.text("신청 사유","어떤 이유인지 적어 주세요","");if(!reason)return;
  try{await addDoc(collection(db,"shoppingmall_claims"),{orderId:c.dataset.orderClaim,userId:auth.currentUser.uid,type,reason,status:"접수",createdAt:Date.now()});alert("신청이 접수됐어요.")}catch(err){alert("신청 저장에 실패했어요.")}
 });
 onAuthStateChanged(auth,async user=>{
