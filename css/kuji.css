@@ -291,3 +291,4 @@
 @keyframes kjAura{0%{transform:scale(.5);opacity:.2}60%{transform:scale(5);opacity:.7}100%{transform:scale(14);opacity:1}}
 @keyframes kjVig{0%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.kj-hype,.kj-hype::after,.kj-aura,.kj-hype .kj-fx .kj-ticket{animation:none}}
+.kuji-random-btn{display:block;width:100%;margin:0 0 12px;height:44px;border:1.5px dashed #bbb;border-radius:12px;background:#fff;color:#222;font:800 14px Pretendard,sans-serif;letter-spacing:-.02em;cursor:pointer}.kuji-random-btn:active{background:#f3f3f3}
