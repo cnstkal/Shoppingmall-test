@@ -40,7 +40,7 @@
 
 /* 모바일: 빨간 티켓 3열 */
 @media(max-width:560px){
-.kuji-ticket-grid{grid-template-columns:repeat(3,1fr);gap:12px 14px}
+.kuji-ticket-grid{grid-template-columns:repeat(4,1fr);gap:10px 8px}
 .kuji-ticket{background:#d9262d;border-radius:2px;box-shadow:0 2px 2px #0003}
 .kuji-ticket:before{background:#fff9}
 .kuji-ticket.selected{background:#1b1b1b;border:2px solid #fff}
@@ -243,7 +243,7 @@
 .kj-result small{font-size:14px;}
 @media(max-width:560px){.kj-modal.kj-result{min-height:400px;padding:30px 16px 24px}.kj-result img,.kj-result .kj-ph{width:min(230px,70vw);}}
 /* 모바일 티켓 판: 줄 사이 간격을 띄우고 각 티켓 비율을 고정 (붙어 보이거나 세로로 늘어나는 문제 방지) */
-@media(max-width:560px){.kuji-ticket-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important;align-content:start;grid-auto-rows:auto}.kuji-ticket{aspect-ratio:1.5;overflow:visible;margin:0!important;box-shadow:0 3px 6px #0005}}
+@media(max-width:560px){.kuji-ticket-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px!important;align-content:start;grid-auto-rows:auto}.kuji-ticket{aspect-ratio:1.5;overflow:visible;margin:0!important;box-shadow:0 3px 6px #0005}}
 
 .kuji-reset{display:block;margin:10px auto 0;background:none;border:0;color:#8a8aa5;font-size:12px;text-decoration:underline;cursor:pointer}
 /* 드래그로 뜯기: 왼→오른 드래그에 맞춰 덮개가 찢어짐 */
