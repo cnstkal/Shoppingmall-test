@@ -11,6 +11,7 @@ export function xSync(ps){sync();const gs=[...new Set((ps||[]).filter(p=>p.type!
  let n=0;while(Date.now()-X.lastRoll>=6*H&&n++<6){X.lastRoll+=6*H;for(const o of Object.values(X.heat)){o.h=[...o.h,+o.v.toFixed(2)].slice(-14);if(Math.random()<.12)o.d=rn(-.05,.06);o.v=Math.max(.4,Math.min(2.4,o.v*(1+o.d+rn(-.06,.06))))}}
  xTick(ps);save()}
 const promoOf=p=>{const n=Date.now();return X.posts.filter(x=>x.res&&x.pid===String(p.id)&&n<x.until).reduce((m,x)=>m*x.mult,1)};
+export const xHot=()=>{const n=Date.now();return X.posts.filter(x=>x.res&&n<x.until).reduce((m,x)=>Math.max(m,x.mult||1),1)}; // 홍보 잘된 글이 살아있는 동안 가게 전체 방문 추가용
 export function xMult(p){const g=X.heat[gk(p)];return (g?Math.max(.85,Math.min(1.45,1+(g.v-1)*.4)):1)*promoOf(p)}
 export const xTrends=()=>Object.entries(X.heat).map(([g,o])=>{const h=[...o.h,o.v],rise=h.length>2&&h.slice(-3).every((v,i,a)=>!i||v>=a[i-1]*.995);return{g,v:o.v,h,rise,steady:h.length>=4&&h.slice(-4).every(v=>v>1.05)}}).sort((a,b)=>b.v-a.v);
 export const xState=()=>{sync();return X};
