@@ -3,6 +3,7 @@ import {db} from "./firebase.js";
 import {doc,setDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import {cash} from "./ops.js";
 import {ic} from "./icons.js";
+import {seller as sSay} from "./talkpool.js";
 import {ITEMS} from "./used-items.js?v=6";
 const IMG=Object.fromEntries(ITEMS.filter(x=>x[4]).map(x=>[x[0],x[4]]));
 const K="object_used_v2",MIN=6e4,H=36e5,$=s=>document.querySelector(s),pick=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),rn=(a,b)=>a+Math.random()*(b-a);
@@ -15,24 +16,26 @@ function gen(){const o=new Set(S.list.filter(l=>l.status==="open").map(l=>l.titl
  const l={id:"u"+now+(S.seq++),title,cat,emo,views:ri(20,300),likes:ri(2,40),market,est:[r1(market*rn(.75,.95)),r1(market*rn(1.05,1.3))],seller,pat,kind,born:now,msgs:[],status:"open",mine:false,tickAt:now};
  if(kind==="deal"){l.ask=r1(market*rn(.35,.55));l.floor=l.ask;l.exp=now+2*H}
  else if(kind==="auction"){l.cur=r1(market*rn(.4,.6));l.ask=l.cur;l.exp=now+ri(10,45)*MIN;const n=ri(2,4);l.bids=Array.from({length:n},(_,i)=>({w:pick(NICK),a:r1(l.cur/Math.pow(1.07,n-1-i)),at:now-(n-i)*ri(1,6)*MIN}))}
- else{l.ask=r1(market*rn(1,1.5));l.floor=r1(market*rn(.8,1.02));l.exp=now+ri(6,24)*H;l.msgs=[["s","안녕하세요, 이 물건 구매 원하시면 가격 제안 주세요."]]}
+ else{l.ask=r1(market*rn(1,1.5));l.floor=r1(market*rn(.8,1.02));l.exp=now+ri(6,24)*H;l.msgs=[["s",sSay("hi",l)]]}
  S.list.push(l)}
 function tick(){sync();const now=Date.now();
  const n=Math.min(12,Math.floor((now-S.lastGen)/(10*MIN)));for(let i=0;i<n&&S.list.filter(l=>l.status==="open").length<MAXO;i++)gen();if(n>0||!S.lastGen)S.lastGen=now;if(S.list.filter(l=>l.status==="open").length<MAXO/2)for(let i=0;i<MAXO;i++)gen();
  for(const l of S.list){if(l.status!=="open")continue;const steps=Math.floor((now-l.tickAt)/(3*MIN));
   if(steps>0)l.tickAt+=steps*3*MIN;
   if(l.kind==="auction"){for(let i=0;i<Math.min(steps,10)&&now>=0;i++)if(Math.random()<.45&&l.cur<l.market*1.25){const nb=r1(l.cur*rn(1.04,1.1));l.bids=l.bids||[];if(l.myMax&&l.myMax>=nb){l.cur=Math.min(l.myMax,r1(nb*1.03));l.mine=true;l.bids.push({w:"나 (자동)",a:l.cur,at:now,me:1})}else{l.cur=nb;l.mine=false;l.bids.push({w:pick(NICK),a:nb,at:now})}l.bids=l.bids.slice(-30)}l.ask=l.cur}
-  else for(let i=0;i<Math.min(steps,40);i++)if(Math.random()<(l.kind==="deal"?.04:.008)&&!l.deal){l.status="gone";l.msgs.push(["s","죄송해요, 다른 분께 팔렸어요."]);break}
+  else for(let i=0;i<Math.min(steps,40);i++)if(Math.random()<(l.kind==="deal"?.04:.008)&&!l.deal){l.status="gone";l.msgs.push(["s",sSay("sold",l)]);break}
   if(l.status==="open"&&now>=l.exp){if(l.kind==="auction"){if(l.mine)l.status="won";else l.status="lost"}else l.status="gone"}}
  save()}
 const find=id=>S.list.find(l=>l.id===id);
 function offer(l,p){if(l.kind==="auction"){if(l.status!=="open")return"이미 끝난 경매예요";if(l.mine){if(p<=(l.myMax||0))return"지금 저장된 "+money(l.myMax)+"보다 높게 써 주세요";l.myMax=p;return"최고 입찰가를 "+money(p)+"로 올렸어요"}const min=r1(l.cur*1.05);if(p<min)return"입찰가는 최소 "+money(min)+" 이상이에요";l.myMax=p;l.cur=min;l.ask=min;l.mine=true;(l.bids=l.bids||[]).push({w:"나",a:min,at:Date.now(),me:1});return money(p)+" 저장! 경쟁자가 올리면 이 금액까지 자동으로 따라가요"}
  l.msgs.push(["m",money(p)+"에 살게요"]);
- if(p>=l.ask){l.status="deal";l.price=p;l.msgs.push(["s","좋아요! 그 가격에 드릴게요."]);return"거래 성사!"}
- if(l.kind==="deal"){l.msgs.push(["s","특가라 흥정은 안 돼요."]);return"특가 매물은 흥정이 안 돼요"}
- if(p>=l.floor&&Math.random()<.75){l.status="deal";l.price=p;l.msgs.push(["s","음… 알겠어요. 그 가격에 드릴게요."]);return"흥정 성공!"}
- l.pat-=p<l.ask*.5?2:1;if(l.pat<=0){l.status="gone";l.msgs.push(["s","그 가격엔 안 팔아요. 거래 안 할래요."]);return"판매자가 거래를 거절했어요 (포기)"}
- const c=r1(Math.max(l.floor*1.04,(p+l.ask)/2));l.ask=Math.min(l.ask,c);l.msgs.push(["s",pick(["그건 너무 낮아요. ","조금만 더 주세요. "])+money(l.ask)+"까지는 해드릴게요."]);return"역제안: "+money(l.ask)}
+ if(p>=l.ask){l.status="deal";l.price=p;l.msgs.push(["s",sSay("ok",l)]);if(Math.random()<.12)l.msgs.push(["s",sSay("perk",l)]);return"거래 성사!"}
+ if(l.kind==="deal"){l.msgs.push(["s",sSay("sp",l)]);return"특가 매물은 흥정이 안 돼요"}
+ if(p>=l.floor&&Math.random()<.75){l.status="deal";l.price=p;l.msgs.push(["s",sSay("ok2",l)]);if(Math.random()<.12)l.msgs.push(["s",sSay("perk",l)]);return"흥정 성공!"}
+ l.pat-=p<l.ask*.5?2:1;if(l.pat<=0){l.status="gone";l.msgs.push(["s",sSay("end",l)]);return"판매자가 거래를 거절했어요 (포기)"}
+ const rr=Math.random();if(rr<.05){l.msgs.push(["s","…"]);return"판매자가 읽고 답이 없어요 (다시 제안해 보세요)"}
+ if(rr<.11){l.ask=r1(Math.max(l.floor,l.ask*.9));l.msgs.push(["s",sSay("surge",l,{p:money(l.ask)})]);return"판매자가 먼저 가격을 내렸어요: "+money(l.ask)}
+ const k=pick([.5,.3,.7]),c=r1(Math.max(l.floor*1.04,p+(l.ask-p)*k));l.ask=Math.min(l.ask,c);l.msgs.push(["s",sSay("ctr",l,{p:money(l.ask)})]);return"역제안: "+money(l.ask)}
 async function settle(l,price,sell){try{cash("purchase",-price,"중고거래 매입 · "+l.title+" ("+l.seller+")");const id=Date.now(),p={id,name:l.title+" (희귀매물)",category:"희귀매물",genre:"",price:sell,salePrice:0,cost:price,stock:1,sold:0,desc:"중고 시장에서 어렵게 구한 희귀 매물입니다. 단 1개!",image:IMG[l.title]||"",images:[],tone:"#f4efff",options:[],type:"normal",tag:"RARE",wishCount:0,createdAt:id,updatedAt:id};
   await setDoc(doc(db,"shoppingmall_products",String(id)),p);l.status="bought";l.paid=price;l.sell=sell;S.log.unshift({at:id,t:l.title+" 매입 "+money(price)+" → 판매가 "+money(sell)});S.log=S.log.slice(0,20);save();return l.title+" 구매 완료! 상품 등록됨 (판매가 "+money(sell)+")"}catch(e){return"실패: "+(e.code||e.message)}}
 const NICK=["수집가K","피규어러버","덕후7호","굿즈헌터","레어템사냥꾼","별빛수집","미니어처왕","서랍속보물","한정판러","오타쿠민","굿즈창고","덕질중"];
