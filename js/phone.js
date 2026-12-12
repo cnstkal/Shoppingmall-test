@@ -1,6 +1,7 @@
 // 폰 셸: 홈 화면 + 앱(iframe) 전환. 앱은 서로 postMessage로 대화한다.
 const $=s=>document.querySelector(s),home=$("#phHome"),frame=$("#phApp");
-const APPS={shop:"index.html",messenger:"messenger.html",admin:"admin.html"};
+const APPS={shop:"index.html",messenger:"messenger.html",admin:"admin.html",jobs:"jobs.html"};
+const syncJobs=()=>{const b=document.querySelector("[data-app=jobs]");if(b)b.hidden=localStorage.getItem("object_app_jobs")!=="1"};syncJobs();addEventListener("storage",syncJobs);
 const pad=n=>String(n).padStart(2,"0");
 function tick(){const d=new Date();$("#phClock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());$("#phDate").textContent=d.toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"long"})}
 tick();setInterval(tick,20000);
@@ -22,14 +23,17 @@ frame.addEventListener("load",()=>{try{const d=frame.contentDocument;d.documentE
 // 재고가 0개가 되면 위챗 알림 배너 (누르면 그 판매자 채팅방으로)
 const nf=$("#phNotif"),NK="object_wc_zero_notified";let nq=[],nt=0,prods=null,procs=null;
 const nset=()=>{try{return new Set(JSON.parse(localStorage.getItem(NK)||"[]"))}catch{return new Set}};
-function showNext(){if(nt||!nq.length)return;const n=nq.shift();nf.querySelector("b").textContent=n.supplier;nf.querySelector("span").textContent="["+n.name+"] 재고가 0개가 됐어요";nf.dataset.sup=n.supplier;nf.dataset.room=n.room;nf.hidden=false;void nf.offsetWidth;nf.classList.add("on");nt=setTimeout(hideN,5000)}
+function showNext(){if(nt||!nq.length)return;const n=nq.shift();nf.querySelector("b").textContent=n.title||n.supplier;nf.querySelector("span").textContent=n.text||"["+n.name+"] 재고가 0개가 됐어요";nf.querySelector("img").src=n.icon||"assets/icon-wechat.webp";nf.dataset.sup=n.supplier||"";nf.dataset.room=n.room||"";nf.dataset.app=n.app||"";nf.dataset.hash=n.hash||"";nf.hidden=false;void nf.offsetWidth;nf.classList.add("on");nt=setTimeout(hideN,5000)}
 function hideN(){clearTimeout(nt);nf.classList.remove("on");setTimeout(()=>{nf.hidden=true;nt=0;showNext()},350)}
 // 위로 쓸어올리면 바로 닫기 (끌고 가면 배너도 따라 올라감)
 let y0=null,moved=false;
 nf.onpointerdown=e=>{y0=e.clientY;moved=false;nf.setPointerCapture(e.pointerId);nf.style.transition="none"};
 nf.onpointermove=e=>{if(y0===null)return;const dy=Math.min(0,e.clientY-y0);if(dy<-6)moved=true;nf.style.transform="translateY("+dy+"px)"};
 nf.onpointerup=nf.onpointercancel=e=>{if(y0===null)return;const dy=e.clientY-y0;y0=null;nf.style.transition="";nf.style.transform="";if(dy<-30)hideN()};
-nf.onclick=()=>{if(moved){moved=false;return}const sup=nf.dataset.sup,room=nf.dataset.room;hideN();openApp("messenger",{supplier:sup,room})};
+nf.onclick=()=>{if(moved){moved=false;return}const sup=nf.dataset.sup,room=nf.dataset.room,app=nf.dataset.app,hash=nf.dataset.hash;hideN();if(app==="jobs"){localStorage.setItem("object_app_jobs","1");syncJobs()}openApp(app||"messenger",app?{hash}:{supplier:sup,room})};
+// 다른 화면(관리자 등)이 남긴 알림을 받아서 배너로 보여준다
+const QK="object_notif_queue",ICONS={jobs:"assets/icon-jobs.webp"};function pullQ(){try{const q=JSON.parse(localStorage.getItem(QK)||"[]");if(!q.length)return;localStorage.removeItem(QK);q.forEach(n=>nq.push({...n,icon:ICONS[n.app]}));showNext()}catch{}}
+setInterval(pullQ,8000);addEventListener("storage",e=>{if(e.key===QK)pullQ()});pullQ();
 function checkZero(){if(!prods||!procs)return;const done=nset(),fresh=[];
  prods.forEach(p=>{const id=String(p.id),z=Number(p.stock)===0;if(!z){done.delete(id);return}if(done.has(id))return;const r=procs.find(x=>String(x.productId)===id);done.add(id);if(r)fresh.push({supplier:r.supplier||"공급처",name:p.name,room:r.id})});
  try{localStorage.setItem(NK,JSON.stringify([...done]))}catch{}
