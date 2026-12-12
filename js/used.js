@@ -10,7 +10,7 @@ const money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>Str
 const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2400)},left=t=>{const m=Math.max(0,Math.ceil((t-Date.now())/MIN));return m>=60?Math.floor(m/60)+"시간 "+m%60+"분":m+"분"};
 const MAXO=100;
 const SELLERS=[["고집불통 김씨",2],["보통 박씨",3],["느긋한 이씨",5],["급처분 최씨",5],["까칠한 정씨",2]];
-let S;const sync=()=>{try{S={list:[],log:[],lastGen:0,seq:0,...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={list:[],log:[],lastGen:0,seq:0}}};sync();const save=()=>{try{S.list=[...S.list.filter(l=>l.status!=="gone"&&l.status!=="lost"),...S.list.filter(l=>l.status==="gone"||l.status==="lost").slice(-30)].sort((a,b)=>a.born-b.born);localStorage.setItem(K,JSON.stringify(S))}catch{}};
+let S;const sync=()=>{try{S={list:[],log:[],lastGen:0,seq:0,...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={list:[],log:[],lastGen:0,seq:0}}};sync();const save=()=>{try{S.list=[...S.list.filter(l=>l.status!=="gone"&&l.status!=="lost"||l.id===sel),...S.list.filter(l=>(l.status==="gone"||l.status==="lost")&&l.id!==sel).slice(-30)].sort((a,b)=>a.born-b.born);localStorage.setItem(K,JSON.stringify(S))}catch{}};
 function gen(){const o=new Set(S.list.filter(l=>l.status==="open").map(l=>l.title)),pool=ITEMS.filter(x=>!o.has(x[0]));if(!pool.length)return;const [title,base,cat,emo]=pick(pool),market=r1(base*rn(.9,1.35)),[seller,pat]=pick(SELLERS),r=Math.random(),now=Date.now(),kind=r<.14?"deal":r<.34?"auction":"normal";
  const l={id:"u"+now+(S.seq++),title,cat,emo,views:ri(20,300),likes:ri(2,40),market,est:[r1(market*rn(.75,.95)),r1(market*rn(1.05,1.3))],seller,pat,kind,born:now,msgs:[],status:"open",mine:false,tickAt:now};
  if(kind==="deal"){l.ask=r1(market*rn(.35,.55));l.floor=l.ask;l.exp=now+2*H}
@@ -42,7 +42,10 @@ const tile=(l,big)=>{const t=TONE[l.cat]||TONE["기타"],n=/^[a-z]+$/.test(l.emo
 const stat=l=>l.status==="open"?(l.kind==="auction"?["경매중","a"]:l.kind==="deal"?["특가","c"]:Date.now()-l.born<36e5?["NEW","c"]:["판매중","g"]):["deal","won","bought"].includes(l.status)?["거래중","o"]:["마감","x"];
 const badge=l=>{const [t,c]=stat(l);return'<i class="uj-b '+c+'">'+t+'</i>'};
 const active=()=>S.list.filter(x=>["open","deal","won"].includes(x.status)).sort((a,b)=>b.born-a.born);
-const gridHtml=()=>{const l=active().filter(x=>(cat==="전체"||x.cat===cat)&&(!q||x.title.includes(q)));return l.map(x=>'<div class="uj-c" data-it="'+x.id+'">'+tile(x)+badge(x)+'<b>'+esc(x.title)+'</b><strong>'+money(x.ask)+(x.kind==="auction"?" <small>현재가</small>":"")+'</strong><small>'+ago(x.born)+(x.status==="open"?" · "+left(x.exp)+" 남음":"")+'</small></div>').join("")||'<p class="uj-e">아직 올라온 매물이 없어요</p>'||'<p class="uj-e">조건에 맞는 매물이 없어요</p>'};
+let shown=[],shownAt=0,shownKey="";
+const gridHtml=()=>{const f=x=>(cat==="전체"||x.cat===cat)&&(!q||x.title.includes(q)),key=cat+"|"+q;
+ if(key!==shownKey||!shown.length||performance.now()-shownAt>=6e4){shownKey=key;shownAt=performance.now();shown=active().filter(f).sort(()=>Math.random()-.5).slice(0,20).map(x=>x.id)}
+ const l=shown.map(find).filter(x=>x&&f(x)&&["open","deal","won"].includes(x.status));return l.map(x=>'<div class="uj-c" data-it="'+x.id+'">'+tile(x)+badge(x)+'<b>'+esc(x.title)+'</b><strong>'+money(x.ask)+(x.kind==="auction"?" <small>현재가</small>":"")+'</strong><small>'+ago(x.born)+(x.status==="open"?" · "+left(x.exp)+" 남음":"")+'</small></div>').join("")||'<p class="uj-e">아직 올라온 매물이 없어요</p>'||'<p class="uj-e">조건에 맞는 매물이 없어요</p>'};
 function home(){return'<div class="uj-h"><span class="uj-logo">'+ic("basket",24)+' 줍줍마켓</span></div><div class="uj-s"><input id="ujQ" placeholder="어떤 상품을 찾으세요?" value="'+esc(q)+'" autocomplete="off"></div><div class="uj-cats">'+CATS.map(([c,e])=>'<button data-cat="'+c+'" class="'+(cat===c?"on":"")+'"><i>'+ic(e,22)+'</i>'+c+'</button>').join("")+'</div>'
  +'<div class="uj-ban"><div><b>취향 가득한 중고거래</b><small>마음에 드는 희귀템을 발견해 보세요!</small></div><span>'+ic("bag",46)+'</span></div><h3 class="uj-t3">지금 인기 있는 상품</h3><div class="uj-g" id="ujGrid">'+gridHtml()+'</div>'}
 function detail(l){const h=hash(l.seller),others=active().filter(x=>x.id!==l.id).slice(0,4),open=l.status==="open";
@@ -61,7 +64,7 @@ function my(){return'<div class="uj-h"><span class="uj-logo">마이</span></div>
 function draw(){if(typing)return;const l=sel&&find(sel);let body;
  if(view==="detail"&&l)body=detail(l);else if(view==="chat"&&l)body=chat(l);else if(view==="chats")body=chats();else if(view==="my")body=my();else{view="home";body=home()}
  const nav=view==="detail"||view==="chat"?"":'<nav class="uj-nav">'+[["home","home","홈"],["chats","chat","채팅"],["my","user","마이"]].map(([k,i,n])=>'<button data-nav="'+k+'" class="'+(view===k?"on":"")+'"><i>'+ic(i,22)+'</i>'+n+'</button>').join("")+'</nav>';
- $("#jbBody").innerHTML='<div class="uj'+(view==="detail"||view==="chat"?" full":"")+'">'+body+'</div>'+nav;const m=$(".uj-ms");if(m)m.scrollTop=m.scrollHeight}
+ const sy=scrollY;$("#jbBody").innerHTML='<div class="uj'+(view==="detail"||view==="chat"?" full":"")+'">'+body+'</div>'+nav;scrollTo(0,sy);const m=$(".uj-ms");if(m)m.scrollTop=m.scrollHeight}
 document.addEventListener("click",async e=>{const t=e.target,l=sel&&find(sel);let b,msg="";
  if(b=t.closest("[data-it]")){sel=b.dataset.it;view="detail";const x=find(sel);if(x)x.views++}else if(b=t.closest("[data-chat]")){sel=b.dataset.chat;view="chat"}else if(b=t.closest("[data-detail]")){view="detail"}
  else if(t.closest("[data-back]")){view=view==="chat"?"detail":"home"}else if(b=t.closest("[data-nav]")){view=b.dataset.nav}else if(b=t.closest("[data-cat]")){cat=b.dataset.cat}
@@ -73,4 +76,4 @@ document.addEventListener("click",async e=>{const t=e.target,l=sel&&find(sel);le
 document.addEventListener("input",e=>{if(e.target.id==="ujQ"){q=e.target.value.trim();$("#ujGrid").innerHTML=gridHtml()}});
 document.addEventListener("submit",e=>{e.preventDefault();const l=sel&&find(sel),p=Math.round(Number($("#usP").value));if(!l||!(p>0))return toast("금액을 입력해 주세요");toast(offer(l,p));save();typing=false;draw()});
 document.addEventListener("focusin",e=>{if(e.target.matches("input"))typing=true});document.addEventListener("focusout",()=>{typing=false;});
-tick();draw();setInterval(()=>{tick();draw()},5000);
+tick();draw();setInterval(()=>{tick();if(view!=="home"||performance.now()-shownAt>=6e4)draw()},5000);
