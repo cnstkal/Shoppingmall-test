@@ -459,19 +459,10 @@ async function kujiDrawTick(){
  log(""+c.name+" 쿠지 "+count+"회 · "+money(total));
 }
 async function aiReview(c,p){
- const prompt=[
-  "너는 한국 온라인 굿즈 쇼핑몰에서 상품을 구매하고 배송받은 가상 고객이야. 실제 고객처럼 짧은 구매 후기를 작성해.",
-  "반드시 JSON 객체 하나만 반환해. 설명이나 마크다운은 쓰지 마.",
-  '형식: {"rating":1~5 정수,"message":"후기 내용"}',
-  "message는 한국어 1~2문장, 60자 이내로 작성해. 고객 말투: "+speechOf(c).desc,
-  "상품의 실제 정보에 맞춰 디자인, 크기, 색감, 소재, 포장 중 알맞은 요소를 구체적으로 언급해. 정보에 없는 특징을 지어내지 말고 과장 광고도 쓰지 마.",
-  "상품: "+JSON.stringify({name:p.name,category:p.category,desc:p.desc,price:price(p)}),
-  "고객: "+JSON.stringify({name:c.name,job:c.job,type:c.type})
- ].join("\n");
- const out=await callGemini(prompt,{temperature:0.4,maxOutputTokens:80});
- const message=String(out.message||"").trim().slice(0,60);
- if(!message)throw new Error("빈 후기");
- return {message,rating:Math.min(5,Math.max(1,Math.round(Number(out.rating)||4)))};
+ // AI는 내가 쓴 글 평가에만 쓰므로 후기는 말투별 문장 조합(규칙)으로 생성. 별점은 평판 기준 확률
+ const rep=Number(localStorage.getItem("shoppingmall_reputation")||0),good=Math.min(.9,Math.max(.3,.65+rep/60)),r=Math.random();
+ const rating=r<good?(Math.random()<.5?5:4):3; // 문장이 긍정 톤이라 최저 3점
+ return {message:String(speechMsg(c,"r")).slice(0,60),rating};
 }
 let reviewJobBusy=false;
 async function postShippedReviews(){
@@ -630,19 +621,11 @@ async function postSupportInquiry(){
  const cat=chance(0.7)?"제품 요청":"추천 요청";
  const genres=["진격의 거인", "주술회전", "러브라이브", "귀멸의 칼날", "에반게리온", "스파이 패밀리", "명탐정 코난", "원신", "강철의 연금술사", "원피스", "나루토", "블리치", "헌터x헌터", "드래곤볼", "원펀맨", "체인소 맨", "쿠니가미", "도쿄 구울", "약속의 네버랜드", "소드 아트 온라인", "리제로", "전생했더니 슬라임이었던 건에 대하여", "나의 히어로 아카데미아", "죠죠의 기묘한 모험", "데스노트", "코드 기어스", "퍼스트 건담", "건담 시리즈", "미소녀 전사 세일러문", "프리큐어", "포켓몬스터", "젤다의 전설", "슈퍼 마리오", "모여봐요 동물의 숲", "붕괴 스타레일", "명일방주", "블루 아카이브", "우마무스메", "프로세카", "아이돌마스터", "아이카츠", "니케", "스텔라 블레이드", "블랙 클로버", "페어리 테일", "나츠메 우인장", "은하영웅전설", "하이큐!!", "슬램덩크", "유유백서", "소녀 혁명 유테나", "카드캡터 사쿠라", "산리오 캐릭터즈", "치이카와", "짱구는 못말려", "도라에몽", "고스트 오브 쓰시마", "바이오하자드", "디아블로", "리그 오브 레전드", "발로란트", "오버워치", "스타크래프트", "모두의 마블", "에이펙스 레전드", "오리 앤 더 윌 오브 더 위스프", "젤다 왕국의 눈물", "카우보이 비밥", "공각기동대", "노라가미", "반지의 제왕", "해리 포터", "겨울왕국", "주토피아", "토이 스토리", "슈렉", "드래곤 길들이기", "두근두근 메모리얼", "월드 트리거", "마법사의 약혼자", "종말의 발키리", "도깨비", "오징어 게임", "이상한 변호사 우영우", "더 글로리", "재벌집 막내아들", "사이버펑크 2077", "마인크래프트", "포켓몬 레전즈", "신비아파트", "뽀로로", "키다리 아저씨", "클라나드", "싸이코패스", "스즈메의 문단속", "너의 이름은", "날씨의 아이", "걸즈 앤 판처", "은혼", "바나나 피쉬", "철권", "스트리트 파이터", "메이플스토리", "던전앤파이터", "로스트아크", "카트라이더", "쿠키런", "헬로 키티", "마이 멜로디", "파이널 판타지", "드래곤 퀘스트", "페르소나", "니어 오토마타", "몬스터 헌터", "메탈기어 솔리드", "닌텐도 스위치 젤다", "하츠네 미쿠", "초속 5센티미터", "스즈키 군", "엔젤 비츠", "소라 바다", "슬레이어즈", "그렌라간", "다이의 대모험", "빙과", "안녕 자두야", "스텔라이브", "홀로라이브", "니지산지", "ENA(이니)", "에어 기어", "캐슬 오브 헤븐", "플래닛 크래시", "고블린 슬레이어", "전생 귀족", "어둠의 마법사", "짱구", "요괴워치", "던전 밥", "표백", "관찰 일기", "더 파이널", "비밀의 숲", "이태원 클라쓰", "나 혼자만 레벨업", "전지적 독자 시점", "신의 탑", "템페스트", "화산귀환", "모두의 가족", "진 여신", "사이보그 009", "AKIRA 아키라", "엘프 노래", "용사 파티", "도쿄 리벤저스", "호그와트 레거시", "블랙 미러", "스타워즈", "어벤져스", "마블 시네마틱 유니버스", "DC 유니버스", "스파이더맨", "배트맨", "슈퍼맨", "원더우먼", "캡틴 아메리카", "아이언맨", "가디언즈 오브 갤럭시", "트랜스포머", "쥬라기 공원", "인크레더블", "라푼젤", "모아나", "엔칸토", "겨울왕국 2", "몬스터 주식회사", "업", "코코", "니모를 찾아서"];
  const goods=["아크릴 스탠드","아크릴 키링","캔뱃지","포토카드","인형","피규어","스티커","클리어파일","태피스트리","파우치","안경닦이","머그컵","쿠션","가방","문구류"];
- const prompt=[
-  "너는 실제 굿즈 쇼핑몰 고객이야. 고객센터에 자연스러운 요청을 하나 작성해.",
-  "반드시 JSON 객체 하나만 반환해. 다른 설명은 쓰지 마.",
-  '형식: {"title":"제목 20자 이내","text":"내용 1~2문장 80자 이내"}',
-  "문의 유형: "+cat+".",
-  cat==="제품 요청"?"요청 내용에는 작품명(장르)을 구체적으로 적어. 예: '진격의 거인 피규어를 더 들여와 주세요', '러브라이브 아크릴 스탠드 종류를 늘려 주세요'. 목록은 예시일 뿐이라 목록에 없는 작품명을 써도 괜찮아. 실존 인물 이름은 쓰지 마. 굿즈 종류는 다음 중 하나만 골라 같이 적어: "+goods.join(", ")+".":"기존 취향을 바탕으로 실제 굿즈 종류나 장르를 추천해 달라고 요청해. 재입고 여부를 묻거나 재입고·입고 알림을 요청하지 마. 특정 작품명이나 캐릭터명은 만들지 마.",
-  "요청은 장르 하나 또는 굿즈 종류 하나에만 집중해. 예: 판타지 장르 상품을 더 들여와 주세요 / 아크릴 키링 종류를 더 판매해 주세요.",
-  "고객 말투: "+speechOf(c).desc,
-  "고객 관심 분류: "+(c.interests||[]).join(", ")+" / 직업: "+c.job
- ].join("\n");
- let out;
- try{out=await callGemini(prompt,{temperature:0.4,maxOutputTokens:80});}
- catch(e){const m=String(e.message||"");log("문의 생성 실패 · "+(/high demand|overload|503|UNAVAILABLE/i.test(m)?"AI 서버가 잠깐 바빠요. 다음 손님 때 다시 시도할게요.":m||"AI 응답 오류"));return;}
+ // AI는 내가 쓴 글 평가에만 쓰므로 문의 글은 규칙(템플릿)으로 생성
+ const gen=pick(genres),good=pick(goods);
+ const out=cat==="제품 요청"
+  ?{title:(good+" 요청").slice(0,20),text:pick([gen+" "+good+" 입고 부탁드려요","혹시 "+gen+" "+good+" 들여올 계획 있나요?",gen+" "+good+" 종류 좀 늘려주세요 ㅠㅠ","요즘 "+gen+" 보고 있는데 "+good+" 나오면 바로 살게요"])}
+  :{title:(good+" 추천").slice(0,20),text:pick(["선물용으로 "+good+" 뭐가 좋을까요?",good+" 중에 인기 있는 거 추천해 주실 수 있나요?",good+" 처음 사보는데 어떤 게 무난할까요?"])};
  const inquiryText=String(out.text||"").trim().slice(0,300);
  if(!inquiryText)return;
  await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:cat,title:String(out.title||cat).slice(0,30),name:c.name,text:inquiryText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:now(),status:"미답변",simulated:true,aiCustomerId:c.id});
@@ -654,17 +637,10 @@ async function postSupportInquiry(){
 }
 const SELLER_ROLE=["소량 도매업체 담당자","해외 굿즈 공장 영업 담당자","중국 OEM 제조사 영업팀","위탁 판매 플랫폼 제안자"];
 async function postSellerOffer(){
- if(!chance(0.0005))return;
+ if(!chance(0.01))return;
  const role=pick(SELLER_ROLE);
- const prompt=[
-  "너는 "+role+"야. 굿즈 쇼핑몰 운영자에게 먼저 연락하는 제안 메시지를 하나 써.",
-  "반드시 JSON 객체 하나만 반환해. 다른 설명은 쓰지 마.",
-  '형식: {"title":"제목 20자 이내","text":"내용 2문장 100자 이내"}',
-  "제품 장르나 분위기만 말해. 예: 캐릭터 키링, 문구 세트, 생활 소품. 특정 작품명, 캐릭터명, 브랜드명은 쓰지 마.",
-  "가격 조건이나 최소 수량 같은 구체적인 제안을 한 가지 넣어. 과장된 광고 문구는 쓰지 마." ].join("\n");
- let out;
- try{out=await callGemini(prompt,{temperature:0.4,maxOutputTokens:80});}
- catch(e){log("판매 제안 생성 실패 · "+(e.message||"AI 응답 오류"));return;}
+ const T=["캐릭터 키링","문구 세트","생활 소품","아크릴 굿즈","파우치·에코백"],g=pick(T),q=pick([30,50,100]),d=pick([10,15,20]);
+ const out={title:(g+" 공급 제안").slice(0,20),text:g+"를 "+q+"개 이상 주문하시면 개당 단가를 "+d+"% 낮춰 드려요. 샘플부터 보내 드릴 수도 있어요."};
  const offerText=String(out.text||"").trim().slice(0,300);
  if(!offerText)return;
  await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"판매 제안",title:String(out.title||"판매 제안").slice(0,30),name:role,text:offerText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:now(),status:"미답변",simulated:true});
