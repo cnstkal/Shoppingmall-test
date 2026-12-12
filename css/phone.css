@@ -1,0 +1,24 @@
+/* 폰 셸: 모바일은 화면 가득, PC는 폰 틀 안에 */
+html,body{height:100%;margin:0;overflow:hidden;background:#e9ebf3}
+.phone{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.screen{position:relative;display:flex;flex-direction:column;width:100%;height:100%;background:#fff;overflow:hidden}
+.status{display:none;align-items:center;justify-content:space-between;height:44px;padding:6px 28px 0;font-size:15px;color:#17182b;background:#fff;flex:none}
+.status-r{display:flex;align-items:center;gap:6px}.status svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.batt{position:relative;width:24px;height:12px;border:1.5px solid #17182b;border-radius:4px}.batt u{position:absolute;inset:1.5px;width:70%;background:#17182b;border-radius:2px}
+.viewport{position:relative;flex:1;min-height:0}
+#phApp{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.home{position:absolute;inset:0;padding:56px 22px 22px;background:linear-gradient(160deg,#ffe3ee,#dfe6ff 55%,#e5f6ff)}
+.widget{display:flex;flex-direction:column;align-items:center;margin-bottom:40px;color:#17182b}.widget small{font-size:15px;opacity:.7}.widget strong{font-size:64px;font-weight:300;line-height:1.1}
+.icons{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 8px}
+.icons button{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;color:#17182b;font-size:12px;font-weight:600}
+.ic{position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:15px;box-shadow:0 4px 12px #17182b22}.ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic-shop{background:#2740c9;color:#fff}.ic-msg{background:#ffd338;color:#17182b}.ic-admin{background:#17182b;color:#fff}
+.ic em{position:absolute;right:-5px;top:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e63946;color:#fff;font-size:12px;font-style:normal;line-height:20px;text-align:center}
+.homebar{flex:none;display:grid;place-items:center;height:calc(22px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border:0;background:#fff}
+.homebar i{width:120px;height:5px;border-radius:3px;background:#17182b}
+@media(min-width:760px) and (min-height:700px){
+ body{background:radial-gradient(circle at 30% 20%,#f3e6ff,#dbe7ff 60%,#d3f0ff)}
+ .screen{width:390px;height:min(844px,calc(100vh - 48px));border:11px solid #17182b;border-radius:52px;box-shadow:0 30px 80px #17182b55,0 0 0 2px #6b6f88}
+ .status{display:flex}.status:before{content:"";position:absolute;left:50%;top:8px;width:110px;height:28px;margin-left:-55px;border-radius:16px;background:#17182b}
+ .home{padding-top:20px}
+}
