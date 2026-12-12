@@ -434,14 +434,19 @@ async function createOrder(c,p,decision){
 
 // 쿠지 뽑기: 손님이 가끔 쿠지 티켓을 뽑음 (남은 티켓과 상품 등급 기준)
 async function kujiDrawTick(){
- const snap=await getDoc(doc(db,"shoppingmall_kuji_config","current"));if(!snap.exists())return;
- const k=snap.data(),prizes=k.prizes||[],tp=Number(k.ticketPrice||0),left=Number(k.remainingTickets||0);
- if(!prizes.length||!tp||left<=0||!state.customers.length)return;
- const c=pick(state.customers),count=Math.min(rand(1,3),left),w=[1,2,4,8,12,20];
- const wins=Array.from({length:count},()=>{const i=Math.min(prizes.length-1,w.findIndex((_,j)=>Math.random()*100<=w[j]*3+j*8));const pz=prizes[i<0?prizes.length-1:i];return {id:pz.id,tier:pz.tier,name:pz.name,image:pz.image||""}});
- await addDoc(collection(db,"shoppingmall_kuji_draws"),{userId:null,customerEmail:"",customerName:c.name,kujiId:"current",title:k.title||"쿠지",count,amount:tp*count,wins,lastOne:null,createdAt:Date.now(),paymentMode:"simulation",paymentStatus:"가상 결제 완료"});
- await updateDoc(doc(db,"shoppingmall_kuji_config","current"),{remainingTickets:left-count});
- log(""+c.name+" 쿠지 "+count+"회 · "+money(tp*count));
+ const ks=state.products.filter(x=>x.type==="kuji"&&Number(x.stock)>0);if(!ks.length||!state.customers.length)return;
+ const p=pick(ks),ref=doc(db,"shoppingmall_kuji_config",String(p.id)),snap=await getDoc(ref);if(!snap.exists())return;
+ const k=snap.data(),prizes=(k.prizes||[]).filter(x=>Number(x.remaining??x.quantity)>0),tp=price(p),left=Number(k.remainingTickets||0);
+ if(!prizes.length||!tp||left<=0)return;
+ const c=pick(state.customers),count=Math.min(rand(1,3),left);
+ // 남은 수량 비율대로 뽑기 (S/A/B는 수량이 적어 자연히 드묾)
+ const wins=[];for(let n=0;n<count;n++){const pool=prizes.filter(x=>Number(x.remaining??x.quantity)>0),sum=pool.reduce((a,x)=>a+Number(x.remaining??x.quantity),0);let r=Math.random()*sum,pz=pool[pool.length-1];for(const x of pool){r-=Number(x.remaining??x.quantity);if(r<=0){pz=x;break}}pz.remaining=Number(pz.remaining??pz.quantity)-1;wins.push({id:pz.id,tier:pz.tier,name:pz.name,image:pz.image||""})}
+ const total=tp*count,t=now();
+ await addDoc(collection(db,"shoppingmall_orders"),{userId:null,items:[{id:p.id,name:p.name,cost:p.cost!=null&&p.cost!==""?Number(p.cost):null,price:tp,qty:count,optionText:"기본",variantKey:"",image:p.image||"",kind:"goods"}],subtotal:total,discount:0,shippingFee:0,pointUsed:0,pointsEarned:0,total,requestedTotal:total,coupon:"",status:"배송 완료",paymentStatus:"가상 결제 완료",paymentMethod:pick(PAY),paymentReference:"AI-SIM-"+t,paymentMode:"simulation",date:new Date(t).toLocaleString("ko-KR"),createdAt:t,customer:{name:c.name,phone:"SIM-"+String(c.id).slice(-8),postcode:"00000",address:"가상 배송지",memo:"AI 쿠지"},simulated:true,aiCustomer:true,aiCustomerId:c.id,customerType:c.type,customerTier:tierOf(c)});
+ await addDoc(collection(db,"shoppingmall_kuji_draws"),{userId:null,customerEmail:"",customerName:c.name,kujiId:String(p.id),title:k.title||p.name,count,amount:total,wins,lastOne:null,createdAt:t,paymentMode:"simulation",paymentStatus:"가상 결제 완료"});
+ await updateDoc(ref,{remainingTickets:left-count,prizes:k.prizes});
+ await updateDoc(doc(db,"shoppingmall_products",String(p.id)),{stock:Math.max(0,left-count),sold:Number(p.sold||0)+count});
+ log(""+c.name+" 쿠지 "+count+"회 · "+money(total));
 }
 async function aiReview(c,p){
  const prompt=[
@@ -702,7 +707,7 @@ async function tickBody(){
  try{await maybeStartViral();}catch(e){console.warn("바이럴 시작 실패",e);}
  try{if(state.flash&&!state.flash.closed&&Number(state.flash.endsAt)<=Date.now())await endFlash();}catch(e){console.warn("특가 종료 실패",e);}
  try{await maybeStartSupplierOffer();}catch(e){console.warn("특가 시작 실패",e);}
- try{if(chance(0.04))await kujiDrawTick();}catch(e){console.warn("쿠지 뽑기 실패",e);}
+ try{if(chance(0.15))await kujiDrawTick();}catch(e){console.warn("쿠지 뽑기 실패",e);}
  try{if(flashActive()&&chance(0.5))await visit();}catch(e){console.warn("특가 방문 실패",e);}
  if(state.viral&&!viralActive()&&!state.viralEndLogged){state.viralEndLogged=true;log("SNS 화제 종료: "+(state.viral.productName||"화제 상품"));}
  try{await postSupportInquiry();}catch(e){console.warn("문의 처리 실패",e);}
