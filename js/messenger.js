@@ -73,12 +73,11 @@ function renderRoom(){
 function render(){curS?renderRoom():renderMain()}
 async function send(text){
  const r=prodRow();if(!r||busy)return;const res=negoStep(r,text);if(res.err)return toast(res.err);if(!res.nego)return;
- res.nego.v=Date.now();const hadDeal=negoOf(r).deal;
+ res.nego.v=Date.now();
  busy=true;const before=negoOf(r).log.length;tmpLog=res.nego.log.slice(0,before+1);typing=true;renderRoom();
  const save=updateDoc(doc(db,COL,r.id),{nego:res.nego,...(res.rowPatch||{})}).then(()=>{Object.assign(r,{nego:res.nego},res.rowPatch||{});local[r.id]=res.nego});
  try{await Promise.all([save,new Promise(ok=>setTimeout(ok,700))])}catch(e){toast("저장 실패: "+(e.code||e.message))}
  busy=false;typing=false;tmpLog=null;renderRoom();
- const d=activeDeal(r);if(d&&!res.nego.pending&&(!hadDeal||hadDeal.until!==d.until))setTimeout(openBuy,300);
 }
 document.addEventListener("click",e=>{
  const g=e.target.closest("[data-sup]");if(g){curS=g.dataset.sup;selP="";history.replaceState(null,"","?supplier="+encodeURIComponent(curS));return render()}
