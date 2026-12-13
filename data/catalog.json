@@ -365,5 +365,115 @@
   "cost": 21400,
   "image": "assets/catalog/35.jpg",
   "est": true
+ },
+ {
+  "id": "c36",
+  "name": "메이드 인 어비스 넨도로이드 마룰크",
+  "jp": "ねんどろいど マルルク (メイドインアビス 烈日の黄金郷)",
+  "category": "피규어",
+  "maker": "Good Smile Company",
+  "yen": 7600,
+  "kind": "retail",
+  "cost": 25000,
+  "image": "assets/catalog/36.jpg"
+ },
+ {
+  "id": "c37",
+  "name": "모브사이코 100 III 타피냥코 인형 레이겐 아라타카",
+  "jp": "モブサイコ100 III たぴにゃんこ 霊幻新隆",
+  "category": "인형",
+  "maker": "Tapioca",
+  "yen": 2970,
+  "kind": "retail",
+  "cost": 9800,
+  "image": "assets/catalog/37.jpg"
+ },
+ {
+  "id": "c38",
+  "name": "골든 카무이 룩업 아시리파",
+  "jp": "るかっぷ ゴールデンカムイ アシㇼパ",
+  "category": "피규어",
+  "maker": "MegaHouse",
+  "yen": 4950,
+  "kind": "retail",
+  "cost": 16300,
+  "image": "assets/catalog/38.jpg"
+ },
+ {
+  "id": "c39",
+  "name": "역전재판 치비캡 카라비나 인형 미츠루기 레이지",
+  "jp": "ちびかぷ カラビナ付きぬいぐるみ 逆転裁判 御剣怜侍",
+  "category": "인형 키링",
+  "maker": "Capcom",
+  "yen": 3630,
+  "kind": "retail",
+  "cost": 12000,
+  "image": "assets/catalog/39.jpg"
+ },
+ {
+  "id": "c40",
+  "name": "TRIGUN POP UP PARADE 밧슈 더 스탬피드 L 사이즈",
+  "jp": "POP UP PARADE ヴァッシュ・ザ・スタンピード L size (TRIGUN)",
+  "category": "피규어",
+  "maker": "Good Smile Company",
+  "yen": 9800,
+  "kind": "retail",
+  "cost": 32300,
+  "image": "assets/catalog/40.jpg"
+ },
+ {
+  "id": "c41",
+  "name": "문호 스트레이독스 와! 아츠시의 호랑이 인형",
+  "jp": "文豪ストレイドッグス わん！ 敦の虎のぬいぐるみ",
+  "category": "인형",
+  "maker": "Tapioca",
+  "yen": 3520,
+  "kind": "retail",
+  "cost": 11600,
+  "image": "assets/catalog/41.jpg"
+ },
+ {
+  "id": "c42",
+  "name": "도로헤도로 카이만 아크릴 츠마마레",
+  "jp": "ドロヘドロ カイマン アクリルつままれ",
+  "category": "키링",
+  "maker": "Cospa",
+  "yen": 880,
+  "kind": "retail",
+  "cost": 2900,
+  "image": "assets/catalog/42.jpg"
+ },
+ {
+  "id": "c43",
+  "name": "보석의 나라 포스포필라이트 1/8 스케일 피규어",
+  "jp": "宝石の国 フォスフォフィライト 1/8スケールフィギュア",
+  "category": "피규어",
+  "maker": "Good Smile Company",
+  "yen": 12222,
+  "kind": "retail",
+  "cost": 40300,
+  "image": "assets/catalog/43.jpg"
+ },
+ {
+  "id": "c44",
+  "name": "킬라킬 넨도로이드 키류인 사츠키 신의(神衣) 쥰케츠 Ver.",
+  "jp": "ねんどろいど キルラキル 鬼龍院皐月 神衣純潔Ver.",
+  "category": "피규어",
+  "maker": "Good Smile Company",
+  "yen": 7900,
+  "kind": "retail",
+  "cost": 26000,
+  "image": "assets/catalog/44.jpg"
+ },
+ {
+  "id": "c45",
+  "name": "동방 프로젝트 노스탤지즈 인형 마스코트 플랑드르 스칼렛",
+  "jp": "東方Project のすたるじーず フランドール・スカーレット",
+  "category": "인형",
+  "maker": "Movic",
+  "yen": 4400,
+  "kind": "retail",
+  "cost": 14500,
+  "image": "assets/catalog/45.jpg"
  }
 ]
