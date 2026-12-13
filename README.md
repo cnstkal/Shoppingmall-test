@@ -1,3 +1,5 @@
+> **다른 AI·개발자라면 먼저 [`docs/CODEMAP.md`](docs/CODEMAP.md)를 읽으세요.** (파일별 역할, 데이터 구조, 작업 규칙, 테스트 방법)
+
 # OBJECT GOODS — 굿즈 쇼핑몰 데모
 
 고객용 굿즈 쇼핑몰과 관리자 페이지입니다. Firebase Firestore와 Cloudinary를 연결한 정적 웹앱이며, 실제 결제는 연결하지 않은 테스트 모드입니다.

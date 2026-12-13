@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');const fs=require('./fs-stub.js');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:430,height:900}});
+await ctx.addInitScript(()=>{localStorage.setItem('object_local_session',JSON.stringify({uid:'adm',email:'a@b.c',displayName:'t'}));localStorage.setItem('shoppingmall_ai_simulator_enabled','1');localStorage.setItem('shoppingmall_customer_multiplier','100');
+ const D=window.__DB=window.__DB||{};D.shoppingmall_products={};for(let i=1;i<=6;i++)D.shoppingmall_products['p'+i]={name:'테스트상품'+i,price:8000+i*1000,cost:3000,stock:50,sold:0,category:'키링',genre:['로맨스','액션','일상'][i%3],desc:'설명',createdAt:Date.now()};
+ D.shoppingmall_products.k1={name:'테스트쿠지',type:'kuji',price:15000,cost:6000,stock:80,sold:0,category:'쿠지'};
+ D.shoppingmall_kuji_config={k1:{title:'테스트쿠지',ticketPrice:15000,totalTickets:80,remainingTickets:80,prizes:[{id:'A',tier:'A',name:'A상',quantity:1,remaining:1,cost:30000},{id:'H',tier:'H',name:'H상',quantity:79,remaining:79,cost:1000}]}};});
+await ctx.route('**/firebase-*.js',r=>r.fulfill({contentType:'text/javascript',body:fs}));
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/gstatic|jsdelivr|403|Failed to load/.test(m.text()))errs.push('C:'+m.text().slice(0,150))});
+await p.goto('http://localhost:8778/admin.html');await p.waitForTimeout(Number(process.env.T||40000));
+const r=await p.evaluate(()=>{const D=window.__DB;const o=Object.values(D.shoppingmall_orders||{});return{orders:o.length,kujiOrders:o.filter(x=>(x.customer&&x.customer.memo)==='AI 쿠지').length,customers:Object.keys(D.shoppingmall_ai_customers||{}).length,activity:Object.keys(D.shoppingmall_ai_activity||{}).length,draws:Object.keys(D.shoppingmall_kuji_draws||{}).length,acts:Object.values(D.shoppingmall_ai_activity||{}).map(a=>a.action).join(','),prod:Object.values(D.shoppingmall_products).map(x=>x.sold),log:(document.querySelector('#autonomousAiPanel')||{}).innerText?.slice(0,600)}});
+console.log(JSON.stringify(r,null,1));console.log('errs',errs.slice(0,8));await b.close()})();
