@@ -76,3 +76,7 @@ body:not([data-app]) .homebar i{background:#fff}
 .lk-b{display:flex;gap:10px;margin-top:12px}.lk-b button{padding:10px 22px;border:0;border-radius:999px;background:#ffffff40;color:#fff;font-weight:600;font-size:15px}
 .lock>small{color:#fff}
 .lock{padding-top:54px}.lock .homebar{position:absolute;left:0;right:0;bottom:0;width:100%;background:transparent;cursor:pointer}.lock .homebar i{background:#fff}.lock .widget{margin-bottom:18px}.lk-b{margin-bottom:26px}
+
+#phReqHot{position:absolute;z-index:8;right:0;top:0;width:42%;height:22px;border:0;background:transparent;padding:0}
+#phReq{transform:translateY(-100%)}#phReq.on{transform:none}#phReq[hidden]{display:none}
+.lk-q{align-items:flex-start;cursor:pointer}.lk-q input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:#2740c9}.lk-q b{white-space:normal}.lk-q span{white-space:normal}.lk-q.on{opacity:.6}.lk-q.on b{text-decoration:line-through}
