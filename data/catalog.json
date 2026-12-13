@@ -1,0 +1,102 @@
+[
+ {
+  "id": "c1",
+  "name": "치이카와 크리닉 하나미나(歯なみんな) 마스코트 (치이카와)",
+  "jp": "ちいかわ クリニック 歯なみんなマスコット (ちいかわ)",
+  "category": "피규어/인형",
+  "yen": 1540,
+  "kind": "retail",
+  "cost": 5100,
+  "image": "assets/catalog/1.jpg"
+ },
+ {
+  "id": "c2",
+  "name": "원피스 피규어 키체인 Vol.7 A 나미",
+  "jp": "ONE PIECE フィギュアキーチェーン Vol.7 A ナミ",
+  "category": "키링",
+  "yen": null,
+  "kind": "prize",
+  "cost": 5500,
+  "image": "assets/catalog/2.jpg"
+ },
+ {
+  "id": "c3",
+  "name": "귀멸의 칼날 넨도로이드 코마지(狛治) [베이직]",
+  "jp": "ねんどろいど 狛治 べーしっく",
+  "category": "피규어",
+  "yen": 3900,
+  "kind": "retail",
+  "cost": 12900,
+  "image": "assets/catalog/3.jpg"
+ },
+ {
+  "id": "c4",
+  "name": "주술회전 5주년 아크릴 스탠드 오코츠 유타 (극장판 0)",
+  "jp": "呪術廻戦 5周年 アクリルスタンド 乙骨憂太(劇場版 呪術廻戦 0)",
+  "category": "아크릴",
+  "yen": 1760,
+  "kind": "retail",
+  "cost": 5800,
+  "image": "assets/catalog/4.jpg"
+ },
+ {
+  "id": "c5",
+  "name": "하츠네 미쿠 × 시나모롤 치비 피규어",
+  "jp": "初音ミク×シナモロール ちびフィギュア",
+  "category": "피규어",
+  "yen": 4500,
+  "kind": "retail",
+  "cost": 14800,
+  "image": "assets/catalog/5.jpg"
+ },
+ {
+  "id": "c6",
+  "name": "포켓몬 겟 스터프드 메타몽 인형",
+  "jp": "ポケモン Get Stuffed メタモン ぬいぐるみ",
+  "category": "인형",
+  "yen": 3300,
+  "kind": "retail",
+  "cost": 10900,
+  "image": "assets/catalog/6.jpg"
+ },
+ {
+  "id": "c7",
+  "name": "원신 푸리나 치비 피규어 (APEX TOYS)",
+  "jp": "原神 フリーナ ちびキャラフィギュア",
+  "category": "피규어",
+  "yen": 6930,
+  "kind": "retail",
+  "cost": 22800,
+  "image": "assets/catalog/7.jpg"
+ },
+ {
+  "id": "c8",
+  "name": "블루 아카이브 코하루 (수영복) 1/7 피규어",
+  "jp": "ブルーアーカイブ コハル(水着) 1/7",
+  "category": "피규어",
+  "yen": 21780,
+  "kind": "retail",
+  "cost": 71800,
+  "image": "assets/catalog/8.jpg"
+ },
+ {
+  "id": "c9",
+  "name": "젤다의 전설 amiibo 가논도르프",
+  "jp": "amiibo ガノンドロフ",
+  "category": "피규어",
+  "yen": 2750,
+  "kind": "retail",
+  "cost": 9100,
+  "image": "assets/catalog/9.jpg"
+ },
+ {
+  "id": "c10",
+  "name": "이웃집 토토로 돌 컬렉션 빅 토토로",
+  "jp": "となりのトトロ ドールコレクション 大トトロ",
+  "category": "인형",
+  "yen": 4400,
+  "kind": "retail",
+  "cost": 14500,
+  "image": "assets/catalog/10.jpg"
+ }
+]
