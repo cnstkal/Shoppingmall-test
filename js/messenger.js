@@ -121,4 +121,4 @@ async function buyNow(){const r=rows.find(x=>x.id===sh.id),p=prods[String(r?.pro
 const fix=x=>local[x.id]&&Number(x.nego?.v||0)<local[x.id].v?{...x,nego:local[x.id]}:x;
 const apply=()=>{if(!curS&&selP){const r=rows.find(x=>x.id===selP);if(r)curS=name(r)}if(ids&&!busy&&!sh&&!document.activeElement?.matches("#mgQ,#mgIn"))render()};
 watch(COL,rs=>{allRows=rs;rows=ids?allRows.filter(x=>ids.has(String(x.productId))).map(fix):[];apply()},e=>{console.error(e);$("#mgBody").innerHTML='<p class="wc-empty">불러오지 못했어요. ['+esc(e.code||e.message)+']</p>'});
-watch("shoppingmall_products",ps=>{prods=Object.fromEntries(ps.map(p=>[String(p.id),p]));ids=new Set(Object.keys(prods));rows=allRows.filter(x=>ids.has(String(x.productId))).map(fix);apply()},e=>console.error(e));
+watch("shoppingmall_products",ps=>{prods=Object.fromEntries(ps.map(p=>[String(p.id),p]));ids=new Set(Object.keys(prods).filter(k=>prods[k].category!=="희귀매물"));rows=allRows.filter(x=>ids.has(String(x.productId))).map(fix);apply()},e=>console.error(e));

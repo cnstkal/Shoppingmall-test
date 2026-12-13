@@ -94,6 +94,7 @@ const procStatusLabel={available:"매입 가능",limited:"공급 부족",unavail
 async function ensureProcurement(){
   const now=Date.now(),snap=await getDocs(collection(db,PROC_COL)),known=new Map(snap.docs.map(d=>[d.id,d.data()]));
   for(const p of products){
+    if(p.category==="희귀매물")continue;
     const key=String(p.id),old=known.get(key);
     if(!old){const base=Math.max(0,Number(p.cost)||0);await setDoc(doc(db,PROC_COL,key),{productId:key,productName:p.name,baseCost:base,currentCost:base,status:"available",supplier:"기본 공급처",minOrder:1,availableQty:100,lastEvent:"최초 등록",updatedAt:now,nextEventAt:now+Math.floor(20+Math.random()*70)*60000,history:[]});}
     else {const patch={};if(old.productName!==p.name)patch.productName=p.name;if(!old.nextEventAt||Number(old.nextEventAt)-now>4*3600000)patch.nextEventAt=now+Math.floor(20+Math.random()*70)*60000;if(Object.keys(patch).length)await updateDoc(doc(db,PROC_COL,key),patch);}
