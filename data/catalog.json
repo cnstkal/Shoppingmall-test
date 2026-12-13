@@ -37,7 +37,8 @@
   "yen": 1760,
   "kind": "retail",
   "cost": 5800,
-  "image": "assets/catalog/4.jpg"
+  "image": "assets/catalog/4.jpg",
+  "est": true
  },
  {
   "id": "c5",
@@ -57,7 +58,8 @@
   "yen": 3300,
   "kind": "retail",
   "cost": 10900,
-  "image": "assets/catalog/6.jpg"
+  "image": "assets/catalog/6.jpg",
+  "est": true
  },
  {
   "id": "c7",
@@ -67,7 +69,8 @@
   "yen": 6930,
   "kind": "retail",
   "cost": 22800,
-  "image": "assets/catalog/7.jpg"
+  "image": "assets/catalog/7.jpg",
+  "est": true
  },
  {
   "id": "c8",
@@ -107,7 +110,8 @@
   "yen": 2970,
   "kind": "retail",
   "cost": 9800,
-  "image": "assets/catalog/11.jpg"
+  "image": "assets/catalog/11.jpg",
+  "est": true
  },
  {
   "id": "c12",
@@ -167,7 +171,8 @@
   "yen": 1430,
   "kind": "retail",
   "cost": 4700,
-  "image": "assets/catalog/17.jpg"
+  "image": "assets/catalog/17.jpg",
+  "est": true
  },
  {
   "id": "c18",
@@ -177,7 +182,8 @@
   "yen": 1100,
   "kind": "retail",
   "cost": 3600,
-  "image": "assets/catalog/18.jpg"
+  "image": "assets/catalog/18.jpg",
+  "est": true
  },
  {
   "id": "c19",
@@ -197,7 +203,8 @@
   "yen": 1650,
   "kind": "retail",
   "cost": 5400,
-  "image": "assets/catalog/20.jpg"
+  "image": "assets/catalog/20.jpg",
+  "est": true
  },
  {
   "id": "c21",
@@ -207,7 +214,8 @@
   "yen": 6600,
   "kind": "retail",
   "cost": 21800,
-  "image": "assets/catalog/21.jpg"
+  "image": "assets/catalog/21.jpg",
+  "est": true
  },
  {
   "id": "c22",
@@ -227,7 +235,8 @@
   "yen": 7200,
   "kind": "retail",
   "cost": 23700,
-  "image": "assets/catalog/23.jpg"
+  "image": "assets/catalog/23.jpg",
+  "est": true
  },
  {
   "id": "c24",
@@ -248,5 +257,113 @@
   "kind": "retail",
   "cost": 18100,
   "image": "assets/catalog/25.jpg"
+ },
+ {
+  "id": "c26",
+  "name": "단다단 넨도로이드 아야세 모모",
+  "jp": "ねんどろいど ダンダダン 綾瀬桃",
+  "category": "피규어",
+  "yen": 6500,
+  "kind": "retail",
+  "cost": 21400,
+  "image": "assets/catalog/26.jpg"
+ },
+ {
+  "id": "c27",
+  "name": "사카모토 데이즈 사카모토 타로 인형 마스코트",
+  "jp": "SAKAMOTO DAYS 坂本太郎 ぬいぐるみマスコット",
+  "category": "인형",
+  "yen": 2420,
+  "kind": "retail",
+  "cost": 8000,
+  "image": "assets/catalog/27.jpg",
+  "est": true
+ },
+ {
+  "id": "c28",
+  "name": "블루 록 이사기 요이치 인형 마스코트",
+  "jp": "ブルーロック 潔世一 ぬいぐるみマスコット",
+  "category": "인형",
+  "yen": 2200,
+  "kind": "retail",
+  "cost": 7300,
+  "image": "assets/catalog/28.jpg",
+  "est": true
+ },
+ {
+  "id": "c29",
+  "name": "나 혼자만 레벨업 POP UP PARADE 미즈시노 슌(성진우) L 사이즈",
+  "jp": "POP UP PARADE 俺だけレベルアップな件 水篠旬 L",
+  "category": "피규어",
+  "yen": 8800,
+  "kind": "retail",
+  "cost": 29000,
+  "image": "assets/catalog/29.jpg"
+ },
+ {
+  "id": "c30",
+  "name": "최애의 아이 호시노 아이 아크릴 츠마마레",
+  "jp": "【推しの子】 星野アイ アクリルつままれ",
+  "category": "키링",
+  "yen": 1100,
+  "kind": "retail",
+  "cost": 3600,
+  "image": "assets/catalog/30.jpg",
+  "est": true
+ },
+ {
+  "id": "c31",
+  "name": "붕괴: 스타레일 룩업 카프카",
+  "jp": "崩壊:スターレイル るかっぷ カフカ",
+  "category": "피규어",
+  "yen": 4180,
+  "kind": "retail",
+  "cost": 13800,
+  "image": "assets/catalog/31.jpg",
+  "est": true
+ },
+ {
+  "id": "c32",
+  "name": "봇치 더 록! 고토 히토리 고양이 인형",
+  "jp": "ぼっち・ざ・ろっく! 後藤ひとり ぬいぐるみ",
+  "category": "인형",
+  "yen": 3300,
+  "kind": "retail",
+  "cost": 10900,
+  "image": "assets/catalog/32.jpg",
+  "est": true
+ },
+ {
+  "id": "c33",
+  "name": "괴수 8호 괴수 8호 피규어",
+  "jp": "怪獣8号 怪獣8号 フィギュア",
+  "category": "피규어",
+  "yen": 3500,
+  "kind": "retail",
+  "cost": 11500,
+  "image": "assets/catalog/33.jpg",
+  "est": true
+ },
+ {
+  "id": "c34",
+  "name": "약사의 혼잣말 마오마오 털옷 고양이 인형",
+  "jp": "薬屋のひとりごと 猫猫 もこもこ猫",
+  "category": "인형",
+  "yen": 5500,
+  "kind": "retail",
+  "cost": 18100,
+  "image": "assets/catalog/34.jpg",
+  "est": true
+ },
+ {
+  "id": "c35",
+  "name": "디지털 서커스 넨도로이드 폼니",
+  "jp": "ねんどろいど THE AMAZING DIGITAL CIRCUS ポムニ",
+  "category": "피규어",
+  "yen": 6500,
+  "kind": "retail",
+  "cost": 21400,
+  "image": "assets/catalog/35.jpg",
+  "est": true
  }
 ]
