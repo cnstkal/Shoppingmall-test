@@ -63,7 +63,7 @@ body:not([data-app]) .homebar i{background:#fff}
 }
 
 #phLockHot{position:absolute;z-index:8;left:0;top:0;width:42%;height:22px;border:0;background:transparent;padding:0}
-.lock{position:absolute;z-index:30;inset:0;display:flex;flex-direction:column;align-items:center;padding:70px 14px 18px;color:#fff;background:linear-gradient(160deg,#3b7fd0,#5fc5b5 45%,#f0a560);transform:translateY(-100%);transition:transform .25s ease;border-radius:inherit}
+.lock{position:absolute;z-index:30;inset:0;display:flex;flex-direction:column;align-items:center;padding:70px 14px 18px;color:#fff;background:url(../assets/wallpaper.jpg) center/cover no-repeat,#0b3d91;transform:translateY(-100%);transition:transform .25s ease;border-radius:inherit}
 .lock.on{transform:none}
 .lock[hidden]{display:none}
 .lock strong{font-size:84px;font-weight:700;letter-spacing:-.04em;line-height:1}
