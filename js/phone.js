@@ -7,7 +7,7 @@ function tick(){try{const t=JSON.parse(localStorage.getItem("object_shoptier_v1"
 tick();setInterval(tick,20000);
 function openApp(name,extra={}){let url=APPS[name];if(!url)return;
  if(name==="messenger"&&(extra.room||extra.supplier))url+="?"+(extra.supplier?"supplier="+encodeURIComponent(extra.supplier)+"&":"")+"room="+encodeURIComponent(extra.room||"");
- if(name==="admin"&&extra.hash)url+="#"+extra.hash;
+ if((name==="admin"||name==="used")&&extra.hash)url+="#"+extra.hash;
  sessionStorage.setItem("ph_app",JSON.stringify({name,extra}));
  clearTimeout(outT);outT=0;frame.classList.remove("out");frame.src=url;frame.hidden=false;home.hidden=true;frame.classList.remove("pop");void frame.offsetWidth;frame.classList.add("pop");document.body.dataset.app=name}
 let outT;function goHome(){if(frame.hidden||outT)return;frame.classList.add("out");outT=setTimeout(()=>{outT=0;frame.classList.remove("out");goHome2()},190)}

@@ -73,6 +73,7 @@ function bidView(l){const open=l.status==="open",hist=(l.bids||[]).slice().rever
  return'<div class="uj-bp"><div class="uj-bt"><button data-back>'+ic("back",24)+'</button><b>경매</b></div><div class="uj-bs2">'
   +'<div class="uj-bi">'+tile(l)+'<span><b>'+esc(l.title)+'</b><small>예상 시세 '+money(l.est[0])+' ~ '+money(l.est[1])+'</small></span></div>'
   +'<div class="uj-bn"><small>'+(open?"시작가 (다른 입찰가는 비공개)":"낙찰가")+'</small><strong>'+money(open?st(l):l.cur)+'</strong><span>'+(open?"마감 "+left(l.exp)+" 남음":l.status==="won"?"낙찰됐어요":"마감됐어요")+' · 입찰 '+n+'건</span></div>'
+  +(!open?'<p class="uj-my '+(l.mine?"up":"dn")+'"><b>'+(l.mine?"낙찰 성공!":"낙찰 실패")+'</b><br>'+(l.mine?"내가 "+money(l.cur)+"에 낙찰받았어요":(((l.bids||[]).slice(-1)[0]||{}).w||"다른 입찰자")+" 님이 "+money(l.cur)+"에 낙찰받았어요")+'</p>':"")
   +(l.myMax?'<p class="uj-my '+(l.mine?"up":"dn")+'">내가 저장한 최고 입찰가 <b>'+money(l.myMax)+'</b><br>'+(open?"결과는 마감 때 공개돼요":l.mine?"내가 1등이었어요":"다른 입찰자에게 밀렸어요")+'</p>':"")
   +(open?'<div class="uj-bx"><h4>내 입찰가</h4><div class="uj-stp"><button data-step="-1" aria-label="내리기">−</button><input id="usB" type="number" inputmode="numeric" value="'+v+'"><button data-step="1" aria-label="올리기">+</button></div><div class="uj-chp"><button data-fill="'+min+'">최소</button><button data-fill="'+r1(min*1.15)+'">+15%</button><button data-fill="'+r1(min*1.3)+'">+30%</button></div><small>다른 사람 입찰가는 안 보여요. 마감 때 제일 높게 쓴 사람이 낙찰이에요.</small></div>':"")
   +'<h4 class="uj-h4">'+(open?"내 입찰 내역":"전체 입찰 내역 (공개)")+'</h4><div>'+((open?hist.filter(b=>b.me):hist).map(b=>'<div class="uj-bh'+(b.me?" me":"")+'"><span class="uj-av s">'+esc(b.w[0])+'</span><b>'+esc(b.w)+'</b><em>'+ago(b.at)+'</em><strong>'+money(b.a)+'</strong></div>').join("")||'<p class="uj-e">아직 입찰이 없어요</p>')+'</div></div>'
@@ -96,4 +97,4 @@ async function onClick(e){const t=e.target,l=sel&&find(sel);let b,msg="";
 document.addEventListener("input",e=>{if(e.target.id==="usB"&&sel)bd[sel]=Number(e.target.value);if(e.target.id==="ujQ"){q=e.target.value.trim();$("#ujGrid").innerHTML=gridHtml()}});
 document.addEventListener("submit",e=>{e.preventDefault();const l=sel&&find(sel),p=Math.round(Number(($("#usP")||$("#usB")||{}).value));if(!l||!(p>0))return toast("금액을 입력해 주세요");toast(offer(l,p));save();typing=false;draw()});
 document.addEventListener("focusin",e=>{if(e.target.matches("input"))typing=true});document.addEventListener("focusout",()=>{typing=false;});
-tick();draw();setInterval(()=>{tick();if(view!=="home"||performance.now()-shownAt>=15e5)draw()},5000);
+{const m=/^#au:(.+)$/.exec(location.hash);if(m&&find(m[1])){sel=m[1];view="bid"}}tick();draw();setInterval(()=>{tick();if(view!=="home"||performance.now()-shownAt>=15e5)draw()},5000);
