@@ -98,5 +98,105 @@
   "kind": "retail",
   "cost": 14500,
   "image": "assets/catalog/10.jpg"
+ },
+ {
+  "id": "c11",
+  "name": "세일러문 Figuarts mini 세일러 마스",
+  "jp": "Figuarts mini セーラーマーズ",
+  "category": "피규어",
+  "yen": 2970,
+  "kind": "retail",
+  "cost": 9800,
+  "image": "assets/catalog/11.jpg"
+ },
+ {
+  "id": "c12",
+  "name": "커비 넨도로이드 [베이직]",
+  "jp": "ねんどろいど カービィ",
+  "category": "피규어",
+  "yen": 4583,
+  "kind": "retail",
+  "cost": 15100,
+  "image": "assets/catalog/12.jpg"
+ },
+ {
+  "id": "c13",
+  "name": "장송의 프리렌 TENITOL 프리렌 [petit]",
+  "jp": "葬送のフリーレン TENITOL フリーレン [petit]",
+  "category": "피규어",
+  "yen": 2970,
+  "kind": "retail",
+  "cost": 9800,
+  "image": "assets/catalog/13.jpg"
+ },
+ {
+  "id": "c14",
+  "name": "스파이 패밀리 룩업 아냐 포저",
+  "jp": "SPY×FAMILY るかっぷ アーニャ・フォージャー",
+  "category": "피규어",
+  "yen": 3498,
+  "kind": "retail",
+  "cost": 11500,
+  "image": "assets/catalog/14.jpg"
+ },
+ {
+  "id": "c15",
+  "name": "에반게리온 AMK 에바 1호기",
+  "jp": "AMK PRO エヴァンゲリオン 初号機",
+  "category": "피규어",
+  "yen": 19800,
+  "kind": "retail",
+  "cost": 65300,
+  "image": "assets/catalog/15.jpg"
+ },
+ {
+  "id": "c16",
+  "name": "체인소 맨 S.H.Figuarts 체인소 맨 (극장판 레제편)",
+  "jp": "S.H.Figuarts チェンソーマン(レゼ篇)",
+  "category": "피규어",
+  "yen": 7700,
+  "kind": "retail",
+  "cost": 25400,
+  "image": "assets/catalog/16.jpg"
+ },
+ {
+  "id": "c17",
+  "name": "하이큐!! 코즈메 켄마 인형 마스코트",
+  "jp": "ハイキュー!! 孤爪研磨 ぬいぐるみマスコット",
+  "category": "인형",
+  "yen": 1430,
+  "kind": "retail",
+  "cost": 4700,
+  "image": "assets/catalog/17.jpg"
+ },
+ {
+  "id": "c18",
+  "name": "던전밥 칠챠크 아크릴 츠마마레",
+  "jp": "ダンジョン飯 チルチャック アクリルつままれ",
+  "category": "키링",
+  "yen": 1100,
+  "kind": "retail",
+  "cost": 3600,
+  "image": "assets/catalog/18.jpg"
+ },
+ {
+  "id": "c19",
+  "name": "카드캡터 사쿠라 넨도로이드 사쿠라 키노모토",
+  "jp": "ねんどろいど 木之本桜",
+  "category": "피규어",
+  "yen": 6200,
+  "kind": "retail",
+  "cost": 20400,
+  "image": "assets/catalog/19.jpg"
+ },
+ {
+  "id": "c20",
+  "name": "디지몬 어드벤처 치비 인형 아구몬",
+  "jp": "デジモンアドベンチャー ちびぬいぐるみ アグモン",
+  "category": "인형",
+  "yen": 1650,
+  "kind": "retail",
+  "cost": 5400,
+  "image": "assets/catalog/20.jpg"
  }
 ]
