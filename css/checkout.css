@@ -118,3 +118,5 @@ body[data-page=checkout]{background:#fff;color:#17182b;padding-bottom:24px}
   }
 }
 .checkout-page{padding-bottom:110px!important}
+/* 아이폰 사파리에서 오른쪽이 비어 보이던 문제: 가로로 삐져나가는 요소 방지 */
+body[data-page=checkout]{width:100%;overflow-x:clip}.checkout-page{width:100%;overflow-x:clip}.payment-choice{position:relative}.checkout-section select,.checkout-section input{min-width:0;max-width:100%}.coupon-select-label select{flex:1;min-width:0;max-width:100%}
