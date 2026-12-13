@@ -48,7 +48,7 @@ function renderMain(){
 }
 function pick(r){selP=r.id;markSeen(r)}
 function renderRoom(){
- const x=curS&&supOf(curS);if(!x){curS="";return render()}
+ const x=curS&&supOf(curS);if(!x){if(curS&&!allRows.length)return;curS="";return render()}
  if(!selP){const f=x.rs.find(r=>negoOf(r).pending)||(x.rs.length===1?x.rs[0]:null);if(f)pick(f)}
  $("#mgMain").hidden=true;const el=$("#mgRoom");el.hidden=false;
  const r=prodRow(),back='<button type="button" class="wc-back" data-back aria-label="뒤로">‹'+(totalUn()?'<i>'+totalUn()+'</i>':"")+'</button>';
