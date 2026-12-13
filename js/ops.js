@@ -59,6 +59,8 @@ async function mktWork(e,ctx){e.load=0;const ps=(ctx.products||[]).filter(p=>Num
  if(!ps.length){e.log.push({t:Date.now(),m:"홍보할 재고가 부족해서 쉬었어요"});e.log=e.log.slice(-8);return}
  try{const xl=await import("./xlib.js");for(let i=0;i<1+(e.skill>=60?1:0);i++){const p=pick(ps),t=pick(MK).replace("{p}",p.name);xl.xStaffPost(p,e.name,e.skill,t);e.st.posts=(e.st.posts||0)+1;e.log.push({t:Date.now(),m:p.name+" · "+pick(MKA)});say(e.name+" · 마케팅 홍보 · "+p.name)}}catch{}
  e.log=e.log.slice(-8)}
+// 폰/관리자 어디서든 12시간마다 마케팅 직원이 일함 (첫 근무는 채용 직후)
+export async function mktStep(products){sync();const now=Date.now();let ch=false;for(const e of ST.staff){if(e.role!=="마케팅")continue;const at=e.mkAt||e.hiredAt-12*36e5;if(now-at<12*36e5)continue;e.mkAt=now;ch=true;if(absent(e))continue;await mktWork(e,{products})}if(ch)save()}
 async function buyWork(e,ctx){
  const out=(ctx.products||[]).filter(p=>Number(p.stock)<=2&&!Object.keys(p.variantStock||{}).length),load=track(e,out.length);
  for(const p of out.slice(0,capOf(e))){const r=(ctx.procurementRows||[]).find(x=>String(x.productId)===String(p.id)&&(x.status==="available"||x.status==="limited")&&Number(x.availableQty)>=Number(x.minOrder||1));if(!r)continue;
@@ -123,7 +125,7 @@ export async function opsStep(ctx){
  try{
   if(!ST.unlocked&&rev>=UNLOCK_JOBS){ST.unlocked=true;notify("알바모아","구인구직 앱 '알바모아'를 설치할 수 있어요","jobs","");say("알바모아 설치 가능 (매출 규모 달성)")}
   const days=Math.min(3,Math.floor((now-ST.lastDay)/D));
-  if(days>=1){ST.lastDay+=days*D;for(let i=0;i<days;i++){for(const e of [...ST.staff]){if(absent(e)){e.load=0;moraleStep(e);continue}if(e.role==="고객응대")await csWork(e,ctx);else if(e.role==="구매담당")await buyWork(e,ctx);else if(e.role==="마케팅")await mktWork(e,ctx);else e.load=0;moraleStep(e);laborRisk(e)}await popupDay(ctx);await storeDay(ctx)}changed=true}
+  if(days>=1){ST.lastDay+=days*D;for(let i=0;i<days;i++){for(const e of [...ST.staff]){if(absent(e)){e.load=0;moraleStep(e);continue}if(e.role==="고객응대")await csWork(e,ctx);else if(e.role==="구매담당")await buyWork(e,ctx);else e.load=0;moraleStep(e);laborRisk(e)}await popupDay(ctx);await storeDay(ctx)}changed=true}
   caseTick();await payroll();storeMonth();popupPropose(rev);storePropose(rev);if(PO.active&&now>=PO.active.endsAt)popupEnd();
  }finally{save()}
  return changed;
