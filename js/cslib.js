@@ -1,7 +1,7 @@
 // CS 실시간 채팅 시뮬레이션: 가상 고객이 문의를 걸고, 답변 품질에 따라 해결/이탈. 고객응대 직원이 있으면 직원이 대신 답한다. 상태는 이 기기(localStorage).
 import {staffView,notify} from "./ops.js";
 import {csOpen,csFollow} from "./textgen.js";
-const K="object_cs_v1",REP="shoppingmall_reputation",pick=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),MIN=6e4;
+const WAIT=4*60*6e4,K="object_cs_v1",REP="shoppingmall_reputation",pick=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),MIN=6e4;
 const NAMES=["민지","서준","하은","도윤","지우","예린","시우","나연","현우","수아","지호","유나"];
 const TOPICS=[
  {t:"배송 문의",o:["주문한 지 3일째인데 배송이 아직이에요. 언제 오나요?","택배가 어디쯤인지 알 수 있을까요?"],m:[45,55],r:[["배송 안내",35,"문의 주셔서 감사합니다! 주문하신 상품은 영업일 기준 3일 이내에 도착할 예정이에요. 출고가 완료되면 운송장 번호를 바로 안내해 드릴게요. 기다리시게 해서 죄송하고, 조금만 더 기다려 주시면 감사하겠습니다."],["사과",14,"배송이 늦어져서 정말 죄송합니다. 지금 바로 배송 상황을 확인해서 안내해 드릴게요. 조금만 기다려 주세요."],["모르겠다",-28,"저는 잘 몰라요."]]},
@@ -46,7 +46,7 @@ export function csTick(){sync();const now=Date.now();let ch=false,fresh=0,fol=0;
  let n=0;while(now-S.lastSpawn>=S.next&&n++<3&&S.rooms.filter(r=>r.status==="open").length<4){S.lastSpawn=Math.min(now,S.lastSpawn+S.next);S.next=ri(15,40)*MIN;const pr=Math.random(),persona=pr<.12?"jerk":pr<.3?"chatty":"normal",tp=persona==="jerk"?TOPICS.find(x=>x.t==="진상 고객"):pick(TOPICS.filter(x=>x.t!=="진상 고객"));S.rooms.push({id:"c"+Date.now()+(S.seq++),name:pick(NAMES)+" 고객님",topic:tp.t,msgs:[{from:"c",t:csOpen(tp.t,pick(tp.o)),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona,qleft:persona==="chatty"?ri(2,4):0});ch=true;fresh++}
  const staff=csStaff();let cap=staff.reduce((s,e)=>s+1+Math.floor(e.skill/50),0);
  for(const r of S.rooms){if(r.status!=="open"||isBusy(r))continue;
-  if(r.wait){if(now-r.lastAt>30*MIN){r.status="left";r.msgs.push({from:"c",t:"계속 답이 없어서 나갈게요. 다른 데서 살게요.",at:now});S.stats.left++;rep(-1);ch=true}
+  if(r.wait){if(now-r.lastAt>WAIT){r.status="left";r.msgs.push({from:"c",t:"계속 답이 없어서 나갈게요. 다른 데서 살게요.",at:now});S.stats.left++;rep(-1);ch=true}
    else if(r.persona==="jerk"&&cap<=0&&(r.nudge||0)<3&&now-(r.nudgeAt||r.lastAt)>3*MIN){r.msgs.push({from:"c",t:pick(NUDGE),at:now});r.nudge=(r.nudge||0)+1;r.nudgeAt=now;r.mood-=6;fol++;ch=true}
    else if(cap>0&&now-r.lastAt>90e3){const e=pick(staff),good=Math.random()<.1+e.skill/100*.88,rs=[...topicOf(r).r].sort((a,b)=>b[1]-a[1]),q=good?rs[0]:rs[rs.length-1];reply(r,q[0],"",e.name);cap--;ch=true}}
   else if(now>=r.react){r.round++;r.nudge=0;r.nudgeAt=0;
