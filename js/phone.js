@@ -53,3 +53,4 @@ function checkZero(){if(!prods||!procs)return;const done=nset(),fresh=[];
  nq.push(...fresh.slice(0,3));showNext()}
 import("./live.js").then(({watch})=>{watch("shoppingmall_products",v=>{prods=v;checkZero()});watch("shoppingmall_procurement",v=>{procs=v;checkZero()})}).catch(()=>{});
 import("./usedend.js").then(m=>{m.usedSweep();setInterval(m.usedSweep,5000)}).catch(()=>{}); // 줍줍마켓 경매 마감·알림
+import("./cslib.js").then(m=>{m.csTick();setInterval(m.csTick,30000)}).catch(()=>{}); // 폰만 켜 둬도 CS 채팅이 들어오고 알림이 온다

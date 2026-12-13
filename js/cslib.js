@@ -18,17 +18,22 @@ const JERK=["사장 나오라고 해요. 제대로 된 답을 달라고요.","�
 const GEN=WORKS,GOODS=["아크릴 스탠드","아크릴 키링","캔뱃지","포토카드","인형","피규어","스티커","클리어파일","파우치","머그컵","쿠션","태피스트리"];
 // 상품 요청은 구체적인 작품·굿즈 이름을 말한다
 const reqText=()=>{const g=pick(GEN),o=pick(GOODS);return pick([g+" "+o+" 입고해 주실 수 있나요?",g+" "+o+" 종류 좀 늘려 주세요!","혹시 "+g+" "+o+" 들여올 계획 있어요?","요즘 "+g+" 푹 빠졌는데 "+o+" 나오면 바로 살게요","제가 찾는 게 "+g+" "+o+"인데 여기서는 안 파나요?"])};
-const opener=tp=>tp.t==="상품 요청"?reqText():csOpen(tp.t,pick(tp.o));
+let lastProd="";
+const prodName=()=>{try{const rs=JSON.parse(localStorage.getItem("live_shoppingmall_products")||"{}").rows||[];const n=rs.filter(x=>x.name&&x.category!=="희귀매물").map(x=>x.name);if(n.length&&Math.random()<.7)return pick(n)}catch{}return pick(GEN)+" "+pick(GOODS)};
+// 소재·재입고·배송·불량 문의는 구체적인 상품명을 말한다 (상점이 "어떤 상품이세요?" 하고 물으면 그 상품명으로 답함)
+const PT={"소재 문의":p=>pick(["「"+p+"」 소재가 뭔가요? 알레르기가 있어서요.","「"+p+"」 재질이 어떤 건지 알 수 있을까요?"]),"재입고":p=>pick(["「"+p+"」 품절됐던데 재입고 언제 되나요?","「"+p+"」 다시 들어오나요?"]),"배송 문의":p=>"「"+p+"」 주문한 지 3일째인데 배송이 아직이에요. 언제 오나요?","상품 불량":p=>pick(["「"+p+"」 받았는데 흠집이 있어요 ㅠㅠ","「"+p+"」 포장이 찌그러져서 왔어요. 교환되나요?"])};
+const opener=tp=>{if(tp.t==="상품 요청"){lastProd="";return reqText()}if(PT[tp.t]){lastProd=prodName();return PT[tp.t](lastProd)}lastProd="";return csOpen(tp.t,pick(tp.o))};
+const ASKP=/(어떤|무슨|어느|무엇).{0,8}(상품|제품|굿즈|거|건|작품)|상품명|제품명|이름이/;
 const FOLLOW=["그래서 해결은 되는 건가요?","좀 더 자세히 알려주세요.","아직 잘 모르겠어요."];
-let S;const sync=()=>{try{S={rooms:[],lastSpawn:Date.now(),next:ri(15,40)*MIN,seq:0,stats:{done:0,left:0},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={rooms:[],lastSpawn:Date.now(),next:5*MIN,seq:0,stats:{done:0,left:0}}}};sync();
+let S;const sync=()=>{try{S={rooms:[],lastSpawn:Date.now(),next:ri(4,12)*MIN,seq:0,stats:{done:0,left:0},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={rooms:[],lastSpawn:Date.now(),next:5*MIN,seq:0,stats:{done:0,left:0}}}};sync();
 const save=()=>{try{S.rooms=S.rooms.slice(-40);localStorage.setItem(K,JSON.stringify(S))}catch{}},rep=d=>localStorage.setItem(REP,String(Number(localStorage.getItem(REP)||0)+d));
 export function csSpawn({name,topic,text,persona}){sync();const tp=TOPICS.find(x=>x.t===topic)||TOPICS[0],now=Date.now();if(S.rooms.filter(r=>r.status==="open").length>=5)return false;S.rooms.push({id:"c"+now+(S.seq++),name:(name||pick(NAMES))+" 고객님",topic:tp.t,msgs:[{from:"c",t:text||opener(tp),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona:persona||"normal",qleft:persona==="chatty"?ri(2,4):0});save();notify("CS","새 실시간 문의 1건이 도착했어요","cs","");return true}
 const topicOf=r=>TOPICS.find(x=>x.t===r.topic)||TOPICS[0];
 export const csStaff=()=>staffView().filter(e=>e.role==="고객응대");
 export const csState=()=>{sync();return{rooms:[...S.rooms].sort((a,b)=>(b.status==="open")-(a.status==="open")||b.lastAt-a.lastAt),stats:S.stats}};
 export const csChoices=id=>{sync();const r=S.rooms.find(x=>x.id===id);return r?[...topicOf(r).r].sort((a,b)=>a[0].length-b[0].length).map(x=>x[0]):[]};
-function reply(r,label,text,by){const tp=topicOf(r),q=tp.r.find(x=>x[0]===label),d=q?q[1]:(text.trim().length>=12?12:-10);
- r.msgs.push({from:"me",t:q?q[2]:text.trim(),at:Date.now(),by});r.mood+=d;r.wait=false;r.react=Date.now()+ri(2,5)*1e3;r.lastAt=Date.now()}
+function reply(r,label,text,by){const tp=topicOf(r),q=tp.r.find(x=>x[0]===label);let d=q?q[1]:(text.trim().length>=12?12:-10);
+ r.msgs.push({from:"me",t:q?q[2]:text.trim(),at:Date.now(),by});if(!q&&r.prod&&ASKP.test(text)){r.askProd=1;d=8}r.mood+=d;r.wait=false;r.react=Date.now()+ri(2,5)*1e3;r.lastAt=Date.now()}
 export function csReply(id,label,text){sync();const r=S.rooms.find(x=>x.id===id);if(!r||r.status!=="open"||!r.wait)return"";if(!label&&!(text||"").trim())return"내용을 입력해 주세요";reply(r,label,text||"",label?"":"직접");save();return"보냈어요"}
 // 자동응답 버튼(배송/재입고/소재/제안검토)으로 답하기: 주제와 맞으면 크게 +, 엉뚱하면 -
 const REL={exch:["상품 불량","취소·환불"],cancel:["취소·환불"],ship:["배송 문의"],rs1:["재입고"],rs0:["재입고"],mat:["소재 문의"],sug:["상품 요청"]};
@@ -48,15 +53,16 @@ const isBusy=r=>r.busy&&Date.now()-r.busy<10000;
 function custSay(r,kind,fb,after){const id=r.id,add=t=>{sync();const q=S.rooms.find(x=>x.id===id);if(!q)return;q.msgs.push({from:"c",t,at:Date.now()});q.busy=0;q.lastAt=Date.now();after&&after(q);save()};
  r.busy=Date.now();aiLine(r,kind).then(t=>add(t||fb)).catch(()=>add(fb))}
 export function csTick(){sync();const now=Date.now();let ch=false,fresh=0,fol=0;
- let n=0;while(now-S.lastSpawn>=S.next&&n++<3&&S.rooms.filter(r=>r.status==="open").length<4){S.lastSpawn=Math.min(now,S.lastSpawn+S.next);S.next=ri(4,12)*MIN;const pr=Math.random(),persona=pr<.12?"jerk":pr<.3?"chatty":"normal",tp=persona==="jerk"?TOPICS.find(x=>x.t==="진상 고객"):pick(TOPICS.filter(x=>x.t!=="진상 고객"));S.rooms.push({id:"c"+Date.now()+(S.seq++),name:pick(NAMES)+" 고객님",topic:tp.t,msgs:[{from:"c",t:opener(tp),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona,qleft:persona==="chatty"?ri(2,4):0});ch=true;fresh++}
+ let n=0;while(now-S.lastSpawn>=S.next&&n++<3&&S.rooms.filter(r=>r.status==="open").length<4){S.lastSpawn=Math.min(now,S.lastSpawn+S.next);S.next=ri(4,12)*MIN;const pr=Math.random(),persona=pr<.12?"jerk":pr<.3?"chatty":"normal",tp=persona==="jerk"?TOPICS.find(x=>x.t==="진상 고객"):pick(TOPICS.filter(x=>x.t!=="진상 고객"));const op=opener(tp);S.rooms.push({id:"c"+Date.now()+(S.seq++),name:pick(NAMES)+" 고객님",topic:tp.t,prod:lastProd,msgs:[{from:"c",t:op,at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona,qleft:persona==="chatty"?ri(2,4):0});ch=true;fresh++}
  const staff=csStaff();let cap=staff.reduce((s,e)=>s+1+Math.floor(e.skill/50),0);
  for(const r of S.rooms){if(r.status!=="open"||isBusy(r))continue;
   if(r.wait){if(now-r.lastAt>WAIT){r.status="left";r.msgs.push({from:"c",t:"계속 답이 없어서 나갈게요. 다른 데서 살게요.",at:now});S.stats.left++;rep(-1);ch=true}
    else if(r.persona==="jerk"&&cap<=0&&(r.nudge||0)<3&&now-(r.nudgeAt||r.lastAt)>3*MIN){r.msgs.push({from:"c",t:pick(NUDGE),at:now});r.nudge=(r.nudge||0)+1;r.nudgeAt=now;r.mood-=6;fol++;ch=true}
    else if(cap>0&&now-r.lastAt>90e3){const e=pick(staff),good=Math.random()<.1+e.skill/100*.88,rs=[...topicOf(r).r].sort((a,b)=>b[1]-a[1]),q=good?rs[0]:rs[rs.length-1];reply(r,q[0],"",e.name);cap--;ch=true}}
   else if(now>=r.react){r.round++;r.nudge=0;r.nudgeAt=0;
+   if(r.askProd){r.askProd=0;r.round--;custSay(r,"follow",pick(["아 「"+r.prod+"」이요!","「"+r.prod+"」 얘기예요~","「"+r.prod+"」 말하는 거예요! 이거요."]),q=>{q.wait=true});fol++;r.lastAt=now;ch=true;continue}
    if(r.persona==="jerk"&&r.mood<70){if(r.round>=4){r.msgs.push({from:"c",t:pick(["됐고, 후기 테러할 테니까 알아서 하세요.","이 가게 신고할 거예요. 두고 보세요."]),at:now});r.status="left";S.stats.left++;rep(-2)}else{r.mood-=8;r.topic="진상 고객";custSay(r,"jerk",pick(JERK),q=>{q.wait=true});fol++}r.lastAt=now;ch=true;continue}
-   if(r.persona==="chatty"&&r.qleft>0&&r.mood>=45){r.qleft--;const t2=pick(TOPICS.filter(x=>x.t!=="진상 고객"&&x.t!==r.topic));r.topic=t2.t;r.mood=ri(...t2.m);custSay(r,"follow",pick(["아 감사해요! 그리고 하나만 더 물어볼게요.","네네, 근데 궁금한 게 또 있어요!","아 그리고요, 이것도요."])+" "+opener(t2),q=>{q.wait=true});fol++;r.lastAt=now;ch=true;continue}
+   if(r.persona==="chatty"&&r.qleft>0&&r.mood>=45){r.qleft--;const t2=pick(TOPICS.filter(x=>x.t!=="진상 고객"&&x.t!==r.topic));r.topic=t2.t;r.mood=ri(...t2.m);const op2=opener(t2);r.prod=lastProd;custSay(r,"follow",pick(["아 감사해요! 그리고 하나만 더 물어볼게요.","네네, 근데 궁금한 게 또 있어요!","아 그리고요, 이것도요."])+" "+op2,q=>{q.wait=true});fol++;r.lastAt=now;ch=true;continue}
    if(r.mood>=70||(r.round>=2&&r.mood>=55)){custSay(r,"thanks",pick(THANKS));r.status="done";S.stats.done++;rep(.5)}
    else if(r.round>=2){custSay(r,"leave",pick(LEAVE));r.status="left";S.stats.left++;rep(-1)}
    else{custSay(r,"follow",csFollow(),q=>{q.wait=true});fol++}r.lastAt=now;ch=true}}
