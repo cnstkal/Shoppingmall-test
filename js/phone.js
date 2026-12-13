@@ -62,3 +62,12 @@ const mkt=()=>{if(prods){import("./ops.js").then(m=>m.mktStep(prods)).catch(()=>
 import("./live.js").then(({watch})=>{watch("shoppingmall_products",v=>{prods=v;checkZero();mkt()});watch("shoppingmall_procurement",v=>{procs=v;checkZero()})}).catch(()=>{});
 import("./usedend.js").then(m=>{m.usedSweep();setInterval(m.usedSweep,5000)}).catch(()=>{}); // 줍줍마켓 경매 마감·알림
 import("./cslib.js").then(m=>{m.csTick();setInterval(m.csTick,30000)}).catch(()=>{}); // 폰만 켜 둬도 CS 채팅이 들어오고 알림이 온다
+
+// 상품 요청함: 오른쪽 위를 누르면 손님들이 원하는 상품이 모여 있고, 입고했으면 체크한다
+const rq=$("#phReq"),rqEsc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function drawReq(){try{const m=await import("./cslib.js"),l=m.csReqs?m.csReqs():[],n=l.filter(q=>!q.done).length;rq.querySelector("[data-rn]").textContent=n?"요청 "+n+"건":"요청함";
+ rq.querySelector("[data-rl]").innerHTML=l.length?l.map(q=>'<label class="lk-n lk-q'+(q.done?" on":"")+'"><input type="checkbox" data-rq="'+rqEsc(q.id)+'"'+(q.done?" checked":"")+'><div><b>'+rqEsc(q.text)+'</b><span>'+rqEsc(q.name)+(q.done?" · 입고 완료":"")+'</span></div></label>').join(""):'<p class="lk-e">아직 들어온 상품 요청이 없어요</p>'}catch{rq.querySelector("[data-rl]").innerHTML='<p class="lk-e">불러오지 못했어요. 캐시 삭제 후 다시 열어 주세요</p>'}}
+$("#phReqHot").onclick=()=>{drawReq();rq.hidden=false;void rq.offsetWidth;rq.classList.add("on")};
+const closeReq=()=>{rq.classList.remove("on");setTimeout(()=>{rq.hidden=true},250)};
+rq.onclick=e=>{if(e.target.closest("[data-rx]"))closeReq()};
+rq.onchange=async e=>{const c=e.target.closest("[data-rq]");if(c){const m=await import("./cslib.js");m.csReqDone&&m.csReqDone(c.dataset.rq,c.checked);drawReq()}};
