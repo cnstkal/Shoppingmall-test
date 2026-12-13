@@ -32,3 +32,4 @@ html,body{height:auto;margin:0;background:var(--soft);color:var(--ink);font-fami
 .cs-sub{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;padding:10px;background:#f3f5fb;border-radius:14px}.cs-sub small{color:#8a93a6}.cs-chips button.on{background:var(--blue);color:#fff}
 .cs-room{position:fixed;inset:0;z-index:60;height:100dvh;min-height:0;border:0;border-radius:0}.cs-rh{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px}.cs-rh b{font-size:18px}.cs-msgs{gap:14px;padding:18px 16px}.cs-b{max-width:84%;font-size:16.5px;line-height:1.6;padding:13px 16px}.cs-b small{font-size:12px}.cs-room .cs-chips button{font-size:14.5px;padding:10px 15px}.cs-room .cs-in{padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}.cs-room .cs-in input{height:48px;font-size:16px}
 .cs-b.me small{color:#fff;opacity:.75}
+.cs-b.me small{color:#fff!important;opacity:.85!important}
