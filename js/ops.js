@@ -53,6 +53,12 @@ async function csWork(e,ctx){
   try{await updateDoc(doc(db,"shoppingmall_reviews",r.id),{status:"답변 완료",reply:text,repliedAt:Date.now(),repliedBy:e.name});r.status="답변 완료";r.reply=text;
    e.st.answered++;if(!good){e.st.bad++;const k="shoppingmall_reputation";localStorage.setItem(k,String(Number(localStorage.getItem(k)||0)-1));say(e.name+" · 부실 답변으로 평판 하락 ("+(r.productName||"문의")+")")}}catch(x){break}}
 }
+// 마케팅 직원: 하루에 한두 번 재고 있는 상품을 골라 홍보글을 올리고, 한 일을 기록한다 (직원 카드에 표시)
+const MK=["{p} 신상 입고! 지금 확인해 보세요","{p} 인증샷 이벤트 진행 중이에요","오늘의 추천템: {p}","{p} 재고 얼마 안 남았어요, 놓치지 마세요","{p} 상세 사진 새로 찍어 올렸어요"],MKA=["X 공식 계정에 홍보글 게시","상세 사진 촬영·정리 후 게시","후기 이벤트 안내글 게시","추천 상품 소개글 게시"];
+async function mktWork(e,ctx){e.load=0;const ps=(ctx.products||[]).filter(p=>Number(p.stock)>=8&&p.type!=="kuji"&&p.category!=="희귀매물");e.log=e.log||[];
+ if(!ps.length){e.log.push({t:Date.now(),m:"홍보할 재고가 부족해서 쉬었어요"});e.log=e.log.slice(-8);return}
+ try{const xl=await import("./xlib.js");for(let i=0;i<1+(e.skill>=60?1:0);i++){const p=pick(ps),t=pick(MK).replace("{p}",p.name);xl.xStaffPost(p,e.name,e.skill,t);e.st.posts=(e.st.posts||0)+1;e.log.push({t:Date.now(),m:p.name+" · "+pick(MKA)});say(e.name+" · 마케팅 홍보 · "+p.name)}}catch{}
+ e.log=e.log.slice(-8)}
 async function buyWork(e,ctx){
  const out=(ctx.products||[]).filter(p=>Number(p.stock)<=2&&!Object.keys(p.variantStock||{}).length),load=track(e,out.length);
  for(const p of out.slice(0,capOf(e))){const r=(ctx.procurementRows||[]).find(x=>String(x.productId)===String(p.id)&&(x.status==="available"||x.status==="limited")&&Number(x.availableQty)>=Number(x.minOrder||1));if(!r)continue;
@@ -117,7 +123,7 @@ export async function opsStep(ctx){
  try{
   if(!ST.unlocked&&rev>=UNLOCK_JOBS){ST.unlocked=true;notify("알바모아","구인구직 앱 '알바모아'를 설치할 수 있어요","jobs","");say("알바모아 설치 가능 (매출 규모 달성)")}
   const days=Math.min(3,Math.floor((now-ST.lastDay)/D));
-  if(days>=1){ST.lastDay+=days*D;for(let i=0;i<days;i++){for(const e of [...ST.staff]){if(absent(e)){e.load=0;moraleStep(e);continue}if(e.role==="고객응대")await csWork(e,ctx);else if(e.role==="구매담당")await buyWork(e,ctx);else e.load=0;moraleStep(e);laborRisk(e)}await popupDay(ctx);await storeDay(ctx)}changed=true}
+  if(days>=1){ST.lastDay+=days*D;for(let i=0;i<days;i++){for(const e of [...ST.staff]){if(absent(e)){e.load=0;moraleStep(e);continue}if(e.role==="고객응대")await csWork(e,ctx);else if(e.role==="구매담당")await buyWork(e,ctx);else if(e.role==="마케팅")await mktWork(e,ctx);else e.load=0;moraleStep(e);laborRisk(e)}await popupDay(ctx);await storeDay(ctx)}changed=true}
   caseTick();await payroll();storeMonth();popupPropose(rev);storePropose(rev);if(PO.active&&now>=PO.active.endsAt)popupEnd();
  }finally{save()}
  return changed;
