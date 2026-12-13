@@ -3,19 +3,21 @@ import {db} from "./firebase.js";
 import {doc,setDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import {cash} from "./ops.js";
 import {ic} from "./icons.js";
+import {settleAuction,pushNotif} from "./usedend.js";
 import {seller as sSay} from "./talkpool.js";
 import {ITEMS} from "./used-items.js?v=6";
 const IMG=Object.fromEntries(ITEMS.filter(x=>x[4]).map(x=>[x[0],x[4]]));
 const K="object_used_v2",MIN=6e4,H=36e5,$=s=>document.querySelector(s),pick=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),rn=(a,b)=>a+Math.random()*(b-a);
 const money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),r1=n=>Math.round(n/1000)*1000;
-const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2400)},left=t=>{const m=Math.max(0,Math.ceil((t-Date.now())/MIN));return m>=60?Math.floor(m/60)+"시간 "+m%60+"분":m+"분"};
+const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2400)},left=t=>{const d=t-Date.now();if(d<MIN)return Math.max(0,Math.ceil(d/1000))+"초";const m=Math.max(0,Math.ceil(d/MIN));return m>=60?Math.floor(m/60)+"시간 "+m%60+"분":m+"분"};
 const MAXO=100;
 const SELLERS=[["고집불통 김씨",2],["보통 박씨",3],["느긋한 이씨",5],["급처분 최씨",5],["까칠한 정씨",2]];
 var held=null;let S;const sync=()=>{try{S={list:[],log:[],lastGen:0,seq:0,...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={list:[],log:[],lastGen:0,seq:0}}try{if(sel&&held&&held.id===sel&&!S.list.some(l=>l.id===sel))S.list.push(held)}catch{}};sync();const save=()=>{try{S.list=[...S.list.filter(l=>l.status!=="gone"&&l.status!=="lost"||l.id===sel),...S.list.filter(l=>(l.status==="gone"||l.status==="lost")&&l.id!==sel).slice(-30)].sort((a,b)=>a.born-b.born);localStorage.setItem(K,JSON.stringify(S))}catch{}};
 function gen(){const o=new Set(S.list.filter(l=>l.status==="open").map(l=>l.title)),pool=ITEMS.filter(x=>!o.has(x[0]));if(!pool.length)return;const [title,base,cat,emo]=pick(pool),market=r1(base*rn(.9,1.35)),[seller,pat]=pick(SELLERS),r=Math.random(),now=Date.now(),kind=r<.14?"deal":r<.34?"auction":"normal";
  const l={id:"u"+now+(S.seq++),title,cat,emo,views:ri(20,300),likes:ri(2,40),market,est:[r1(market*rn(.75,.95)),r1(market*rn(1.05,1.3))],seller,pat,kind,born:now,msgs:[],status:"open",mine:false,tickAt:now};
  if(kind==="deal"){l.ask=r1(market*rn(.35,.55));l.floor=l.ask;l.exp=now+2*H}
- else if(kind==="auction"){l.cur=r1(market*rn(.4,.6));l.ask=l.cur;l.exp=now+ri(10,45)*MIN;const n=ri(2,4);l.bids=Array.from({length:n},(_,i)=>({w:pick(NICK),a:r1(l.cur/Math.pow(1.07,n-1-i)),at:now-(n-i)*ri(1,6)*MIN}));l.start=l.bids[0].a;l.ask=l.start}
+ else if(kind==="auction"){l.cur=r1(market*rn(.4,.6));l.ask=l.cur;l.exp=now+rn(.7,2)*MIN;const n=ri(2,4); // 경매는 2분 안에 마감
+ l.bids=Array.from({length:n},(_,i)=>({w:pick(NICK),a:r1(l.cur/Math.pow(1.07,n-1-i)),at:now-(n-i)*ri(1,6)*MIN}));l.start=l.bids[0].a;l.ask=l.start}
  else{l.ask=r1(market*rn(1,1.5));l.floor=r1(market*rn(.8,1.02));l.exp=now+ri(6,24)*H;l.msgs=[["s",sSay("hi",l)]]}
  S.list.push(l)}
 function tick(){sync();const now=Date.now();
@@ -24,7 +26,7 @@ function tick(){sync();const now=Date.now();
   if(steps>0)l.tickAt+=steps*3*MIN;
   if(l.kind==="auction"){for(let i=0;i<Math.min(steps,10)&&now>=0;i++)if(Math.random()<.45&&l.cur<l.market*1.25){const nb=r1(l.cur*rn(1.04,1.1));l.bids=l.bids||[];if(l.myMax&&l.myMax>=nb){l.cur=Math.min(l.myMax,r1(nb*1.03));l.mine=true;l.bids.push({w:"나 (자동)",a:l.cur,at:now,me:1})}else{l.cur=nb;l.mine=false;l.bids.push({w:pick(NICK),a:nb,at:now})}l.bids=l.bids.slice(-30)}}
   else for(let i=0;i<Math.min(steps,40);i++)if(Math.random()<(l.kind==="deal"?.04:.008)&&!l.deal){l.status="gone";l.msgs.push(["s",sSay("sold",l)]);break}
-  if(l.status==="open"&&now>=l.exp){if(l.kind==="auction"){if(l.mine)l.status="won";else l.status="lost"}else l.status="gone"}}
+  if(l.status==="open"&&now>=l.exp){if(l.kind==="auction"){const n=settleAuction(l,now);n&&pushNotif(n)}else l.status="gone"}}
  save()}
 const find=id=>S.list.find(l=>l.id===id);
 const st=l=>l.start||(l.bids&&l.bids[0]&&l.bids[0].a)||l.cur;
@@ -82,8 +84,8 @@ function drawIt(){const l=sel&&find(sel);if(l)held=l;if((view==="detail"||view==
  const sy=scrollY;$("#jbBody").innerHTML='<div class="uj'+(view==="detail"||view==="chat"||view==="bid"?" full":"")+'">'+body+'</div>'+nav;scrollTo(0,sy);const m=$(".uj-ms");if(m)m.scrollTop=m.scrollHeight}
 document.addEventListener("click",e=>onClick(e).catch(x=>{toast("줍줍마켓 오류 U3: "+(x.message||x));draw()}));
 async function onClick(e){const t=e.target,l=sel&&find(sel);let b,msg="";
- if(b=t.closest("[data-it]")){sel=b.dataset.it;view="detail";const x=find(sel);if(x)x.views++}else if(b=t.closest("[data-chat]")){sel=b.dataset.chat;view="chat"}else if(b=t.closest("[data-detail]")){view="detail"}
- else if(b=t.closest("[data-bidview]")){sel=b.dataset.bidview;view="bid"}else if(b=t.closest("[data-fill]")){bd[sel]=Number(b.dataset.fill);const i=$("#usB");if(i)i.value=bd[sel];return}else if(b=t.closest("[data-step]")){const i=$("#usB"),u=Math.max(500,Math.round((l?st(l):10000)*.02/500)*500);bd[sel]=Math.max(0,Math.round((Number(i.value)||0)+Number(b.dataset.step)*u));i.value=bd[sel];return}else if(l&&t.closest("[data-place]")){const val=Math.round(Number($("#usB").value));msg=offer(l,val);if(!msg.startsWith("입찰가는")&&!msg.startsWith("지금"))delete bd[sel]}else if(t.closest("[data-back]")){view=view==="chat"||view==="bid"?"detail":"home"}else if(b=t.closest("[data-nav]")){view=b.dataset.nav}else if(b=t.closest("[data-cat]")){cat=b.dataset.cat}
+ if(b=t.closest("[data-it]")){sel=b.dataset.it;view="detail";const x=find(sel);if(x){x.views++;x.seen=1}}else if(b=t.closest("[data-chat]")){sel=b.dataset.chat;view="chat"}else if(b=t.closest("[data-detail]")){view="detail"}
+ else if(b=t.closest("[data-bidview]")){sel=b.dataset.bidview;view="bid";const x=find(sel);if(x)x.seen=1}else if(b=t.closest("[data-fill]")){bd[sel]=Number(b.dataset.fill);const i=$("#usB");if(i)i.value=bd[sel];return}else if(b=t.closest("[data-step]")){const i=$("#usB"),u=Math.max(500,Math.round((l?st(l):10000)*.02/500)*500);bd[sel]=Math.max(0,Math.round((Number(i.value)||0)+Number(b.dataset.step)*u));i.value=bd[sel];return}else if(l&&t.closest("[data-place]")){const val=Math.round(Number($("#usB").value));msg=offer(l,val);if(!msg.startsWith("입찰가는")&&!msg.startsWith("지금"))delete bd[sel]}else if(t.closest("[data-back]")){view=view==="chat"||view==="bid"?"detail":"home"}else if(b=t.closest("[data-nav]")){view=b.dataset.nav}else if(b=t.closest("[data-cat]")){cat=b.dataset.cat}
  else if(b=t.closest("[data-like]")){liked[b.dataset.like]=!liked[b.dataset.like]}
  else if(l&&(b=t.closest("[data-now]"))){msg=offer(l,l.ask);view="chat"}
  else if(l&&(b=t.closest("[data-of],[data-bid]")))msg=offer(l,Number(b.dataset.of||b.dataset.bid));

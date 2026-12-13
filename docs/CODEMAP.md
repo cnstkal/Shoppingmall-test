@@ -55,7 +55,7 @@
 - `works.js` 작품 이름 약 290개(드라마 제외)(문의·상품 요청용). `cslib.js`+`cs.js`: CS 채팅. 손님 성격 normal/chatty(질문 폭탄)/jerk(진상). 손님 말은 Gemini 키 있으면 AI, 없으면 `textgen.js` 문장. 자동응답 버튼(배송/재입고/소재/제안검토).
 - `xlib.js`+`x.js`: X 홍보. 홍보글을 AI가 채점(`gradePost`), 3일마다 AI에게 인기 장르를 물어 수요 반영(`aiTrend`), 결과는 게시 후 1분. 수요 배수 `xMult`, 추가 방문 `xHot`.
 - `nego.js`+`messenger.js`+`talkpool.js` 도매 협상, `talk.js` 직원 면담, `jobs.js` `taxlib.js`+`tax.js` `whlib.js`+`wh.js` `bank.js` `stats.js` `lucky.js`(럭키백)
-- `used.js`+`used-items.js`: 줍줍마켓. **매물은 실제 판매 중인 굿즈만**(사용자가 목록 제공, 임의로 만들지 말 것). 경매는 봉인 입찰(시작가만 공개).
+- `used.js`+`used-items.js`+`usedend.js`(경매 마감·알림, 폰 셸이 5초마다 정리): 줍줍마켓. 경매는 2분 안에 마감. **매물은 실제 판매 중인 굿즈만**(사용자가 목록 제공, 임의로 만들지 말 것). 경매는 봉인 입찰(시작가만 공개).
 - 문장 풀: `textgen.js`(조합 생성기) `talkpool.js` `reviews-pool.js` `tweets.js`
 - 관리자 보조: `admin-bundle.js`(붙여넣기 등록) `admin-extras.js`(임시저장)
 
