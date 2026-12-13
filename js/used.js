@@ -32,9 +32,11 @@ const find=id=>S.list.find(l=>l.id===id);
 const st=l=>l.start||(l.bids&&l.bids[0]&&l.bids[0].a)||l.cur;
 function offer(l,p){if(l.kind==="auction"){if(l.status!=="open")return"이미 끝난 경매예요";const s0=st(l);if(p<s0)return"입찰가는 시작가 "+money(s0)+" 이상이에요";if(l.myMax&&p<=l.myMax)return"지금 저장된 "+money(l.myMax)+"보다 높게 써 주세요";l.myMax=p;const min=r1(l.cur*1.05);if(!l.mine&&p>=min){l.cur=min;l.mine=true;(l.bids=l.bids||[]).push({w:"나",a:min,at:Date.now(),me:1})}else if(!l.mine)(l.bids=l.bids||[]).push({w:"나",a:p,at:Date.now(),me:1,low:1});return money(p)+" 저장했어요. 다른 사람 입찰가는 마감 때 한꺼번에 공개돼요"}
  l.msgs.push(["m",money(p)+"에 살게요"]);
+ l.rounds=(l.rounds||0)+1;if(l.need==null)l.need=ri(2,4); // 판매자는 최소 2~4번은 흥정을 주고받는다
  if(p>=l.ask){l.status="deal";l.price=p;l.msgs.push(["s",sSay("ok",l)]);if(Math.random()<.12)l.msgs.push(["s",sSay("perk",l)]);return"거래 성사!"}
  if(l.kind==="deal"){l.msgs.push(["s",sSay("sp",l)]);return"특가 매물은 흥정이 안 돼요"}
- if(p>=l.floor&&Math.random()<.75){l.status="deal";l.price=p;l.msgs.push(["s",sSay("ok2",l)]);if(Math.random()<.12)l.msgs.push(["s",sSay("perk",l)]);return"흥정 성공!"}
+ if(p>=l.floor&&l.rounds<l.need){let c=r1(p+(l.ask-p)*.6);if(c<=p)c=p+1000;l.ask=Math.min(l.ask,c);l.msgs.push(["s",sSay("ctr",l,{p:money(l.ask)})]);return"역제안: "+money(l.ask)+" (아직 더 흥정할 수 있어요)"}
+ if(p>=l.floor&&Math.random()<.8){l.status="deal";l.price=p;l.msgs.push(["s",sSay("ok2",l)]);if(Math.random()<.12)l.msgs.push(["s",sSay("perk",l)]);return"흥정 성공!"}
  l.pat-=p<l.ask*.5?2:1;if(l.pat<=0){l.status="gone";l.msgs.push(["s",sSay("end",l)]);return"판매자가 거래를 거절했어요 (포기)"}
  const rr=Math.random();if(rr<.05){l.msgs.push(["s","…"]);return"판매자가 읽고 답이 없어요 (다시 제안해 보세요)"}
  if(rr<.11){l.ask=r1(Math.max(l.floor,l.ask*.9));l.msgs.push(["s",sSay("surge",l,{p:money(l.ask)})]);return"판매자가 먼저 가격을 내렸어요: "+money(l.ask)}
