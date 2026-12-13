@@ -75,3 +75,4 @@ body:not([data-app]) .homebar i{background:#fff}
 .lk-e{text-align:center;margin-top:40px;opacity:.85;font-size:15px}
 .lk-b{display:flex;gap:10px;margin-top:12px}.lk-b button{padding:10px 22px;border:0;border-radius:999px;background:#ffffff40;color:#fff;font-weight:600;font-size:15px}
 .lock>small{color:#fff}
+.lock{padding-top:54px}.lock .homebar{position:absolute;left:0;right:0;bottom:0;width:100%;background:transparent;cursor:pointer}.lock .homebar i{background:#fff}.lock .widget{margin-bottom:18px}.lk-b{margin-bottom:26px}
