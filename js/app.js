@@ -167,7 +167,7 @@ function procurementEvent(row){
   else if(roll<.2){cost=Math.round(adjRef*(1+span(.08,.3)));event="매입가 상승";}
   else if(roll<.34){cost=Math.max(0,Math.round(adjRef*(1-span(.05,.23))));event="매입가 하락";}
   else if(roll<.42){cost=Math.round(adjRef*(1+span(.15,.3)));event="원자재값 급등";}
-  else if(roll<.48){cost=Math.round(adjRef*.9);qty=int(20,60);minOrder=10;event="시즌 대량 할인";}
+  else if(roll<.48){cost=Math.round(adjRef*span(.6,.95));qty=int(20,60);minOrder=10;event="시즌 대량 할인";}
   else if(roll<.54){status="limited";qty=int(1,12);event="공급 부족";}
   else if(roll<.6){status="unavailable";qty=0;event="공장 가동 중단";}
   else if(roll<.65){status="unavailable";qty=0;event="품질 불량 리콜";}
