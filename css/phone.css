@@ -61,3 +61,17 @@ body:not([data-app]) .homebar i{background:#fff}
  html:has(body:not([data-app])){background:url(../assets/wallpaper.jpg) center/cover no-repeat fixed,#0b3d91}
  body:not([data-app]) .phone{height:100lvh;bottom:auto}
 }
+
+#phLockHot{position:absolute;z-index:8;left:0;top:0;width:42%;height:22px;border:0;background:transparent;padding:0}
+.lock{position:absolute;z-index:30;inset:0;display:flex;flex-direction:column;align-items:center;padding:70px 14px 18px;color:#fff;background:linear-gradient(160deg,#3b7fd0,#5fc5b5 45%,#f0a560);transform:translateY(-100%);transition:transform .25s ease;border-radius:inherit}
+.lock.on{transform:none}
+.lock[hidden]{display:none}
+.lock strong{font-size:84px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.lock>small{font-size:18px;font-weight:600;margin:6px 0 18px;opacity:.9}
+.lk-l{width:100%;flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.lk-n{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid #ffffff66;border-radius:20px;background:#ffffff38;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;text-align:left}
+.lk-n img{width:38px;height:38px;border-radius:10px;flex:none}
+.lk-n div{flex:1;min-width:0}.lk-n b{display:block;font-size:15px}.lk-n span{display:block;font-size:14px;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk-n small{font-size:12px;opacity:.8}
+.lk-e{text-align:center;margin-top:40px;opacity:.85;font-size:15px}
+.lk-b{display:flex;gap:10px;margin-top:12px}.lk-b button{padding:10px 22px;border:0;border-radius:999px;background:#ffffff40;color:#fff;font-weight:600;font-size:15px}
+.lock>small{color:#fff}
