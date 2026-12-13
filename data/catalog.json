@@ -142,11 +142,11 @@
  {
   "id": "c15",
   "name": "에반게리온 AMK 에바 1호기",
-  "jp": "AMK PRO エヴァンゲリオン 初号機",
+  "jp": "AMK エヴァンゲリオン 初号機",
   "category": "피규어",
-  "yen": 19800,
+  "yen": 6980,
   "kind": "retail",
-  "cost": 65300,
+  "cost": 23000,
   "image": "assets/catalog/15.jpg"
  },
  {
@@ -198,5 +198,55 @@
   "kind": "retail",
   "cost": 5400,
   "image": "assets/catalog/20.jpg"
+ },
+ {
+  "id": "c21",
+  "name": "파이널 판타지 VII 리메이크 Adorable Arts 세피로스 (재판)",
+  "jp": "FFVII リメイク アドラブルアーツ セフィロス",
+  "category": "피규어",
+  "yen": 6600,
+  "kind": "retail",
+  "cost": 21800,
+  "image": "assets/catalog/21.jpg"
+ },
+ {
+  "id": "c22",
+  "name": "몬스터헌터 치비 스타일 인형 라기아크루스",
+  "jp": "モンスターハンター モンでふぉ ラギアクルス",
+  "category": "인형",
+  "yen": 3850,
+  "kind": "retail",
+  "cost": 12700,
+  "image": "assets/catalog/22.jpg"
+ },
+ {
+  "id": "c23",
+  "name": "hololive 넨도로이드 오우로 크로니",
+  "jp": "ねんどろいど ホロライブ オーロ・クロニー",
+  "category": "피규어",
+  "yen": 7200,
+  "kind": "retail",
+  "cost": 23700,
+  "image": "assets/catalog/23.jpg"
+ },
+ {
+  "id": "c24",
+  "name": "페르소나5 택티카 POP UP PARADE 모르가나 L 사이즈",
+  "jp": "P5T POP UP PARADE モルガナ Lサイズ",
+  "category": "피규어",
+  "yen": 8800,
+  "kind": "retail",
+  "cost": 29000,
+  "image": "assets/catalog/24.jpg"
+ },
+ {
+  "id": "c25",
+  "name": "스밋코구라시 넨도로이드 토카게와 니세츠무리",
+  "jp": "ねんどろいど すみっコぐらし とかげとにせつむり",
+  "category": "피규어",
+  "yen": 5500,
+  "kind": "retail",
+  "cost": 18100,
+  "image": "assets/catalog/25.jpg"
  }
 ]
