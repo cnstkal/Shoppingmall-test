@@ -4,6 +4,7 @@ import {bumpWish} from "./wishcount.js";
 import {rivalSync,rivalMult} from "./rival.js";
 import {seasonSync,seasonMult} from "./season.js";
 import {xMult,xHot} from "./xlib.js";
+import {csSpawn} from "./cslib.js";
 import {popupMult} from "./ops.js";
 import {evMult} from "./events.js";
 import {adMult} from "./biz.js";
@@ -630,7 +631,8 @@ async function postSupportInquiry(){
   :{title:(good+" 추천").slice(0,20),text:pick(["선물용으로 "+good+" 뭐가 좋을까요?",good+" 중에 인기 있는 거 추천해 주실 수 있나요?",good+" 처음 사보는데 어떤 게 무난할까요?"])};
  const inquiryText=String(out.text||"").trim().slice(0,300);
  if(!inquiryText)return;
- await addDoc(collection(db,"shoppingmall_reviews"),{type:"support",category:cat,title:String(out.title||cat).slice(0,30),name:c.name,text:inquiryText,rating:0,userId:null,productId:"",productName:"",images:[],image:"",option:"",createdAt:now(),status:"미답변",simulated:true,aiCustomerId:c.id});
+ const pr=Math.random(); // 문의는 실시간 채팅으로 도착 (질문 폭탄·진상 손님 포함)
+ csSpawn({name:c.name.replace(/\s*고객님$/,""),topic:"상품 요청",text:inquiryText,persona:pr<.12?"jerk":pr<.3?"chatty":"normal"});
  
  supportToday.n++;
  state.stats.questions++;

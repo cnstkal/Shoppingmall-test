@@ -9,10 +9,15 @@ const TOPICS=[
  {t:"상품 불량",o:["받았는데 상품에 흠집이 있어요 ㅠㅠ","포장이 찌그러져서 왔어요. 이거 교환되나요?"],m:[20,35],r:[["사과+교환",45,"불편드려 정말 죄송해요. 사진 보내주시면 새 상품으로 교환해 드릴게요."],["확인 약속",16,"확인 후 연락드릴게요."],["책임 회피",-35,"택배사 문제 같아요."]]},
  {t:"재입고",o:["품절된 상품 재입고 언제 되나요?","그 피규어 다시 들어오나요?"],m:[50,60],r:[["알림 안내",30,"재입고 알림 신청해 두시면 입고 즉시 알려드릴게요!"],["미정",10,"입고 일정은 아직 미정이에요."],["무관심",-22,"모르겠어요."]]},
  {t:"쿠폰·포인트",o:["쿠폰이 적용이 안 돼요. 왜 그래요?","적립금이 안 들어왔어요."],m:[40,55],r:[["조건 확인",32,"쿠폰 사용 조건(최소 금액·기간)을 확인해 드릴게요. 주문번호 알려주세요!"],["재시도 안내",12,"다시 한번 시도해 주세요."],["거절",-26,"원래 그래요."]]},
- {t:"진상 고객",o:["이거 왜 이렇게 비싸요? 깎아줘요.","빨리 답장 안 해요? 제정신이에요?"],m:[15,30],r:[["공손 대응",38,"불편을 드려 죄송합니다. 가격은 정책상 조정이 어렵지만 쿠폰을 안내해 드릴게요."],["단호",8,"가격 조정은 어려워요."],["맞받아치기",-40,"그럼 사지 마세요."]]}];
+ {t:"진상 고객",o:["이거 왜 이렇게 비싸요? 깎아줘요.","빨리 답장 안 해요? 제정신이에요?"],m:[15,30],r:[["공손 대응",38,"불편을 드려 죄송합니다. 가격은 정책상 조정이 어렵지만 쿠폰을 안내해 드릴게요."],["단호",8,"가격 조정은 어려워요."],["맞받아치기",-40,"그럼 사지 마세요."]]},
+ {t:"상품 요청",o:["이 작품 굿즈 좀 더 들여와 주세요!","이런 상품도 팔아 주시면 안 되나요?"],m:[45,60],r:[["제안검토",30,"좋은 의견 정말 감사합니다! 제안해 주신 내용은 검토해 볼게요."],["재입고 안내",12,"수요가 확인되면 입고를 검토할게요."],["거절",-24,"그런 건 안 팔아요."]]},
+ {t:"소재 문의",o:["이거 소재가 뭔가요? 알레르기가 있어서요.","재질이 어떤 건지 알 수 있을까요?"],m:[45,58],r:[["소재 안내",32,"상세 페이지의 소재 항목에 적혀 있어요. 아크릴·면 등 상품별로 안내드릴게요."],["확인 약속",14,"확인해서 알려드릴게요."],["모름",-25,"저도 잘 몰라요."]]}];
+
+const JERK=["사장 나오라고 해요. 제대로 된 답을 달라고요.","후기에 다 적을 거예요. 가만 안 둬요.","무조건 환불해 주세요. 안 되면 신고해요.","다른 데는 더 싸고 빠르던데 여기는 왜 이래요?","지금 장난하세요? 똑바로 답하세요.","덤이라도 주셔야죠. 단골인데."],NUDGE=["답장 안 해요?","여보세요? 사람 무시해요?","빨리 좀 답해 주세요!!"];
 const FOLLOW=["그래서 해결은 되는 건가요?","좀 더 자세히 알려주세요.","아직 잘 모르겠어요."];
 let S;const sync=()=>{try{S={rooms:[],lastSpawn:Date.now(),next:ri(3,8)*MIN,seq:0,stats:{done:0,left:0},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={rooms:[],lastSpawn:Date.now(),next:5*MIN,seq:0,stats:{done:0,left:0}}}};sync();
 const save=()=>{try{S.rooms=S.rooms.slice(-40);localStorage.setItem(K,JSON.stringify(S))}catch{}},rep=d=>localStorage.setItem(REP,String(Number(localStorage.getItem(REP)||0)+d));
+export function csSpawn({name,topic,text,persona}){sync();const tp=TOPICS.find(x=>x.t===topic)||TOPICS[0],now=Date.now();if(S.rooms.filter(r=>r.status==="open").length>=12)return false;S.rooms.push({id:"c"+now+(S.seq++),name:(name||pick(NAMES))+" 고객님",topic:tp.t,msgs:[{from:"c",t:text||pick(tp.o),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona:persona||"normal",qleft:persona==="chatty"?ri(2,4):0});save();notify("CS","새 실시간 문의 1건이 도착했어요","cs","");return true}
 const topicOf=r=>TOPICS.find(x=>x.t===r.topic)||TOPICS[0];
 export const csStaff=()=>staffView().filter(e=>e.role==="고객응대");
 export const csState=()=>{sync();return{rooms:[...S.rooms].sort((a,b)=>(b.status==="open")-(a.status==="open")||b.lastAt-a.lastAt),stats:S.stats}};
@@ -21,12 +26,16 @@ function reply(r,label,text,by){const tp=topicOf(r),q=tp.r.find(x=>x[0]===label)
  r.msgs.push({from:"me",t:q?q[2]:text.trim(),at:Date.now(),by});r.mood+=d;r.wait=false;r.react=Date.now()+ri(2,5)*1e3;r.lastAt=Date.now()}
 export function csReply(id,label,text){sync();const r=S.rooms.find(x=>x.id===id);if(!r||r.status!=="open"||!r.wait)return"";if(!label&&!(text||"").trim())return"내용을 입력해 주세요";reply(r,label,text||"",label?"":"직접");save();return"보냈어요"}
 export function csTick(){sync();const now=Date.now();let ch=false,fresh=0,fol=0;
- let n=0;while(now-S.lastSpawn>=S.next&&n++<3&&S.rooms.filter(r=>r.status==="open").length<8){S.lastSpawn=Math.min(now,S.lastSpawn+S.next);S.next=ri(3,8)*MIN;const tp=pick(TOPICS);S.rooms.push({id:"c"+Date.now()+(S.seq++),name:pick(NAMES)+" 고객님",topic:tp.t,msgs:[{from:"c",t:csOpen(tp.t,pick(tp.o)),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now});ch=true;fresh++}
+ let n=0;while(now-S.lastSpawn>=S.next&&n++<3&&S.rooms.filter(r=>r.status==="open").length<8){S.lastSpawn=Math.min(now,S.lastSpawn+S.next);S.next=ri(3,8)*MIN;const pr=Math.random(),persona=pr<.12?"jerk":pr<.3?"chatty":"normal",tp=persona==="jerk"?TOPICS.find(x=>x.t==="진상 고객"):pick(TOPICS.filter(x=>x.t!=="진상 고객"));S.rooms.push({id:"c"+Date.now()+(S.seq++),name:pick(NAMES)+" 고객님",topic:tp.t,msgs:[{from:"c",t:csOpen(tp.t,pick(tp.o)),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona,qleft:persona==="chatty"?ri(2,4):0});ch=true;fresh++}
  const staff=csStaff();let cap=staff.reduce((s,e)=>s+1+Math.floor(e.skill/50),0);
  for(const r of S.rooms){if(r.status!=="open")continue;
   if(r.wait){if(now-r.lastAt>30*MIN){r.status="left";r.msgs.push({from:"c",t:"계속 답이 없어서 나갈게요. 다른 데서 살게요.",at:now});S.stats.left++;rep(-1);ch=true}
+   else if(r.persona==="jerk"&&cap<=0&&(r.nudge||0)<3&&now-(r.nudgeAt||r.lastAt)>3*MIN){r.msgs.push({from:"c",t:pick(NUDGE),at:now});r.nudge=(r.nudge||0)+1;r.nudgeAt=now;r.mood-=6;fol++;ch=true}
    else if(cap>0&&now-r.lastAt>90e3){const e=pick(staff),good=Math.random()<.1+e.skill/100*.88,rs=[...topicOf(r).r].sort((a,b)=>b[1]-a[1]),q=good?rs[0]:rs[rs.length-1];reply(r,q[0],"",e.name);cap--;ch=true}}
-  else if(now>=r.react){r.round++;if(r.mood>=70||(r.round>=2&&r.mood>=55)){r.msgs.push({from:"c",t:pick(["감사합니다! 덕분에 해결됐어요!","친절하게 답해주셔서 고마워요!"]),at:now});r.status="done";S.stats.done++;rep(.5)}
+  else if(now>=r.react){r.round++;r.nudge=0;r.nudgeAt=0;
+   if(r.persona==="jerk"&&r.mood<70){if(r.round>=4){r.msgs.push({from:"c",t:pick(["됐고, 후기 테러할 테니까 알아서 하세요.","이 가게 신고할 거예요. 두고 보세요."]),at:now});r.status="left";S.stats.left++;rep(-2)}else{r.msgs.push({from:"c",t:pick(JERK),at:now});r.mood-=8;r.topic="진상 고객";r.wait=true;fol++}r.lastAt=now;ch=true;continue}
+   if(r.persona==="chatty"&&r.qleft>0&&r.mood>=45){r.qleft--;const t2=pick(TOPICS.filter(x=>x.t!=="진상 고객"&&x.t!==r.topic));r.topic=t2.t;r.mood=ri(...t2.m);r.msgs.push({from:"c",t:pick(["아 감사해요! 그리고 하나만 더 물어볼게요.","네네, 근데 궁금한 게 또 있어요!","아 그리고요, 이것도요."])+" "+csOpen(t2.t,pick(t2.o)),at:now});r.wait=true;fol++;r.lastAt=now;ch=true;continue}
+   if(r.mood>=70||(r.round>=2&&r.mood>=55)){r.msgs.push({from:"c",t:pick(["감사합니다! 덕분에 해결됐어요!","친절하게 답해주셔서 고마워요!"]),at:now});r.status="done";S.stats.done++;rep(.5)}
    else if(r.round>=2){r.msgs.push({from:"c",t:pick(["됐어요. 다신 안 올게요.","이 가게 별로네요 ㅡㅡ"]),at:now});r.status="left";S.stats.left++;rep(-1)}
    else{r.msgs.push({from:"c",t:csFollow(),at:now});r.wait=true;fol++}r.lastAt=now;ch=true}}
  if(fresh)notify("CS","새 실시간 문의 "+fresh+"건이 도착했어요","cs","");if(fol)notify("CS","고객이 답변을 기다리고 있어요 ("+fol+"건)","cs","");if(ch)save();return ch}
