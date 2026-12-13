@@ -31,7 +31,14 @@ function drawLock(){const d=new Date(),L=lkRd().filter(n=>!n.read).reverse();lk.
 var esc2=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 $("#phLockHot").onclick=()=>{drawLock();lk.hidden=false;void lk.offsetWidth;lk.classList.add("on")};
 const closeLock=()=>{lk.classList.remove("on");setTimeout(()=>{lk.hidden=true},250)};
-lk.onclick=e=>{if(e.target.closest("[data-lx]"))return closeLock();if(e.target.closest("[data-lc]")){lkWr(lkRd().map(n=>({...n,read:1})));return drawLock()}
+// 캐시 삭제: 저장된 스크립트·화면 파일을 새로 받고(앱 데이터·게임 진행은 유지), 임시 목록 캐시만 지운 뒤 새로고침
+async function clearCache(){try{const urls=new Set();const add=w=>{try{w.performance.getEntriesByType("resource").forEach(r=>{if(r.name.startsWith(location.origin))urls.add(r.name)});urls.add(w.location.href)}catch{}};add(window);const f=document.querySelector("iframe");f&&f.contentWindow&&add(f.contentWindow);
+ for(const k of Object.keys(localStorage))if(k.startsWith("live_"))localStorage.removeItem(k);
+ if(window.caches)for(const k of await caches.keys())await caches.delete(k);
+ if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
+ await Promise.all([...urls].map(u=>fetch(u,{cache:"reload"}).catch(()=>0)))}catch{}
+ location.reload()}
+lk.onclick=e=>{if(e.target.closest("[data-lx]"))return closeLock();if(e.target.closest("[data-lcache]")){e.target.closest("[data-lcache]").textContent="새로 받는 중…";return clearCache()}if(e.target.closest("[data-lc]")){lkWr(lkRd().map(n=>({...n,read:1})));return drawLock()}
  const b=e.target.closest(".lk-n");if(!b)return;const n=lkRd().find(x=>String(x.at)===b.dataset.at);markRead(b.dataset.at);closeLock();if(!n)return;if(n.app==="jobs"||n.app==="tax"){localStorage.setItem("object_app_"+n.app,"1");syncJobs()}openApp(n.app||"messenger",n.app?{hash:n.hash}:{supplier:n.sup,room:n.room})};
 
 const nf=$("#phNotif"),NK="object_wc_zero_notified";let nq=[],nt=0,prods=null,procs=null;
