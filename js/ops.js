@@ -10,7 +10,7 @@ const load=(k,d)=>{try{return{...d,...JSON.parse(localStorage.getItem(k)||"{}")}
 let ST,PO;
 const sync=()=>{ST=load(KS,{staff:[],cands:[],log:[],lastDay:Date.now(),paid:0,jobs:[],unlocked:true,cases:[],taxNotified:false});ST.unlocked=true;PO=load(KP,{proposal:null,active:null,history:[],last:0,sales:0,store:null,sProposal:null,sLast:0})};
 sync();
-const perk=r=>ST.staff.filter(e=>e.role===r&&(e.morale??70)>=30).reduce((m,e)=>Math.max(m,Math.min(1.2,e.skill/100*(1+(e.rank||0)*.1))),0);
+const perk=r=>ST.staff.filter(e=>e.role===r&&(e.morale??70)>=30).reduce((m,e)=>Math.max(m,Math.min(1.2,e.skill/100*(1+(e.rank||0)*.1)*(e.scoldUntil>Date.now()?1.15:1))),0);
 const save=()=>{try{localStorage.setItem("object_perk_v1",JSON.stringify({mkt:perk("마케팅")}));localStorage.setItem(KS,JSON.stringify(ST));localStorage.setItem(KP,JSON.stringify(PO))}catch{}};
 export const say=t=>{ST.log=[{at:Date.now(),t},...ST.log].slice(0,30)};
 export const notify=(title,text,app="admin",hash="ops")=>{try{const q=JSON.parse(localStorage.getItem(KQ)||"[]");q.push({title,text,app,hash,at:Date.now()});localStorage.setItem(KQ,JSON.stringify(q.slice(-10)))}catch{}};
@@ -48,7 +48,7 @@ const capOf=e=>e.role==="고객응대"?2+Math.floor(e.skill/25):1+Math.floor(e.s
 const track=(e,items)=>{const load=Math.min(2,items/capOf(e));e.st.days=(e.st.days||0)+1;e.st.loadSum=(e.st.loadSum||0)+load;e.load=load;return load};
 async function csWork(e,ctx){
  const all=(ctx.reviews||[]).filter(r=>r.type!=="offer"&&r.type!=="review"&&r.status!=="답변 완료").sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0)),load=track(e,all.length),open=all.slice(0,capOf(e));
- for(const r of open){const good=Math.random()<.1+e.skill/100*.88-Math.max(0,load-1)*.3;
+ for(const r of open){const good=Math.random()<.1+e.skill/100*.88-Math.max(0,load-1)*.3+(e.scoldUntil>Date.now()?.2:0);
   const text=good?"안녕하세요! 문의 주셔서 감사합니다. 확인 후 안내드려요. 더 궁금한 점은 언제든 문의해 주세요":pick(["네.","확인해 보겠습니다.","몰라요 ㅠ"]);
   try{await updateDoc(doc(db,"shoppingmall_reviews",r.id),{status:"답변 완료",reply:text,repliedAt:Date.now(),repliedBy:e.name});r.status="답변 완료";r.reply=text;
    e.st.answered++;if(!good){e.st.bad++;const k="shoppingmall_reputation";localStorage.setItem(k,String(Number(localStorage.getItem(k)||0)-1));say(e.name+" · 부실 답변으로 평판 하락 ("+(r.productName||"문의")+")")}}catch(x){break}}
@@ -115,7 +115,7 @@ export function staffTalkApply(id,{m=0,cost=0,raise=0,quit=false}){sync();const 
  if(quit){const days=(Date.now()-e.hiredAt)/D,sev=days>=365?Math.round(e.salary*days/365):0,part=Math.round(e.salary*(Date.now()-e.paidAt)/MONTH);cash("expense",-(part+sev),"퇴사 정산 · "+e.name+" (면담 후 퇴사)");ST.staff.splice(i,1);say(e.name+" 면담 후 퇴사 · 정산 "+money(part+sev))}
  else say(e.name+" 면담 (사기 "+(m>=0?"+":"")+m+")");save()}
 // 꾸짖기: 응대 태만을 혼내는 것. 사기가 10 떨어지고, 하루에 한 번만 할 수 있다
-export function staffScold(id){sync();const e=ST.staff.find(x=>x.id===id);if(!e)return"직원을 찾을 수 없어요";if(Date.now()-(e.scoldAt||0)<D)return"꾸짖기는 하루에 한 번만 할 수 있어요";e.scoldAt=Date.now();e.morale=Math.max(0,(e.morale??70)-10);say(e.name+" 꾸짖음 (사기 -10)");save();return e.name+"님을 꾸짖었어요. 사기가 떨어졌어요"}
+export function staffScold(id){sync();const e=ST.staff.find(x=>x.id===id);if(!e)return"직원을 찾을 수 없어요";if(Date.now()-(e.scoldAt||0)<D)return"꾸짖기는 하루에 한 번만 할 수 있어요";e.scoldAt=Date.now();e.scoldUntil=Date.now()+D;e.morale=Math.max(0,(e.morale??70)-10);say(e.name+" 꾸짖음 (사기 -10, 하루 동안 응대·업무 향상)");save();return e.name+"님을 꾸짖었어요. 사기가 떨어졌어요"}
 export const staffView=()=>{sync();return ST.staff.map(e=>({...e,rankName:RANKS[e.rank||0],cost:monthlyCost(e),cap:capOf(e),avgLoad:e.st.days?e.st.loadSum/e.st.days:0,market:Math.round(BASE[e.role]*1.15),tasks:(e.st.answered||0)+(e.st.orders||0)}))};
 async function payroll(){const now=Date.now();
  for(const e of ST.staff){while(now-e.paidAt>=MONTH){e.paidAt+=MONTH;const ins=Math.round(e.salary*insRate);cash("expense",-(e.salary+ins),"급여 · "+e.name+" (월급 "+money(e.salary)+" + 4대보험 사업주분 "+money(ins)+")");e.accrued+=e.salary/12;e.st.paid+=e.salary+ins}}}

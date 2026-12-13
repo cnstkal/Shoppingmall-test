@@ -63,8 +63,10 @@ const DML={
   dec:["네, 알겠어요 ㅠㅠ","괜찮아요! 다음에 또 연락 주세요~","넵 알겠습니다. 좋은 하루 보내세요!"]},
 };
 const dml=(inf,k,v={})=>{const r=DML.c[k];return pick(r).replace(/\{a\}/g,v.a||"").replace(/\{p\}/g,v.p||"")};
-export function dmThread(inf){sync();const id=inf.id,t=X.dm[id];if(t&&t.status==="refused"&&Date.now()>t.until){delete X.dm[id];save()}return X.dm[id]||{free:inf.free,msgs:[["i",dml(inf,inf.free?"free":"open")]],tries:3,status:"open"}}
-const th=inf=>{const t=dmThread(inf);X.dm[inf.id]={...t,inf:t.inf||{...inf},at:t.at||Date.now()};return X.dm[inf.id]};
+// peek: sync 없이 현재 X에서 읽는다 (루프 안에서 sync하면 앞에서 쓴 스레드가 날아간다)
+const peek=inf=>X.dm[inf.id]||{free:inf.free,msgs:[["i",dml(inf,inf.free?"free":"open")]],tries:3,status:"open"};
+export function dmThread(inf){sync();const t=X.dm[inf.id];if(t&&t.status==="refused"&&Date.now()>t.until){delete X.dm[inf.id];save()}return peek(inf)}
+const th=inf=>{const t=peek(inf);X.dm[inf.id]={...t,inf:t.inf||{...inf},at:t.at||Date.now()};return X.dm[inf.id]};
 export function dmSend(id,pid,fee,ps){sync();const inf=dmRoster().find(i=>i.id===id),p=(ps||[]).find(x=>String(x.id)===String(pid));fee=Math.round(Number(fee)||0);
  if(!inf)return"상대를 찾을 수 없어요";if(!p)return"홍보할 상품을 골라 주세요";if(fee<1e4)return"광고비를 10,000원 이상으로 제안해 주세요";
  if(X.posts.some(x=>!x.res&&x.pid===String(pid)))return"이 상품 홍보 결과를 기다리는 중이에요";
