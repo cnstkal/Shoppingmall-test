@@ -30,13 +30,13 @@ function jobsRefresh(){sync();const now=Date.now();let ch=false;
  ST.jobs=ST.jobs.filter(j=>j.until>now||(ch=true,false));
  for(const j of ST.jobs){const hrs=Math.min(48,Math.floor((now-j.last)/3600000));if(hrs<1)continue;j.last+=hrs*3600000;ch=true;
   const ratio=j.wage/BASE[j.role],lam=Math.max(.05,(.5+(j.scale||1)*.4)*Math.max(.3,Math.min(2.2,Math.pow(ratio,2))));
-  for(let h=0;h<hrs;h++)if(ST.cands.filter(c=>c.job===j.id).length<12&&Math.random()<lam/24){const skill=Math.round(Math.max(15,Math.min(98,rnd(15,55)+(ratio-1)*150+rnd(-8,8))));
+  for(let h=0;h<hrs;h++)if(ST.cands.filter(c=>c.job===j.id).length<12&&Math.random()<Math.min(.9,lam/4)){const skill=Math.round(Math.max(15,Math.min(98,rnd(15,55)+(ratio-1)*150+rnd(-8,8))));
    ST.cands.push({id:"c"+now+Math.random().toString(36).slice(2,6),job:j.id,name:pick(NAMES),role:j.role,skill,months:Math.max(0,Math.round(skill/3+rnd(-8,8))),ask:j.wage,at:j.last})}}
  if(ch)save();return ST}
 export function jobsState(){const s=jobsRefresh();return{jobs:s.jobs,cands:s.cands,staff:s.staff,base:BASE,unlocked:s.unlocked}}
 export function jobsPost(role,wage){jobsRefresh();wage=Math.round(Number(wage)||0);if(wage<BASE[role])return"최저 시급 기준보다 낮은 월급은 올릴 수 없어요 ("+money(BASE[role])+" 이상)";
  if(ST.jobs.some(j=>j.role===role))return"같은 직무 공고가 이미 올라가 있어요.";
- ST.jobs.push({id:"j"+Date.now(),role,wage,until:Date.now()+7*D,last:Date.now(),scale:ST.scale||1});save();return""}
+ ST.jobs.push({id:"j"+Date.now(),role,wage,until:Date.now()+7*D,last:Date.now()-6*36e5,scale:ST.scale||1});save();return""}
 export function jobsEdit(id,wage){jobsRefresh();const j=ST.jobs.find(x=>x.id===id);wage=Math.round(Number(wage)||0);if(!j)return"공고를 찾을 수 없어요.";if(wage<BASE[j.role])return"월급은 "+money(BASE[j.role])+" 이상이어야 해요.";j.wage=wage;save();return""}
 export function jobsDel(id){jobsRefresh();ST.jobs=ST.jobs.filter(x=>x.id!==id);ST.cands=ST.cands.filter(c=>c.job!==id);save()}
 export function jobsHire(id){jobsRefresh();const c=ST.cands.find(x=>x.id===id);if(!c)return"이미 사라진 지원자예요.";if(ST.staff.length>=8)return"직원은 최대 8명까지예요.";
