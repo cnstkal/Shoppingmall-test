@@ -1,6 +1,8 @@
 import { ask } from "./dlg.js";
 // 알바모아: 직원 구인 공고를 올리고 지원자를 받아 채용한다. (규모가 커진 뒤 설치할 수 있는 앱)
-import {jobsEdit,jobsDel,jobsState,jobsPost,jobsHire,jobsPass,jobsImpress,jobsBase,staffView,staffFire,staffRaise,staffPromote,staffTalkInfo,fireQuote,caseState,caseAct} from "./ops.js";
+import {jobsState,jobsPost,jobsHire,jobsPass,jobsImpress,jobsBase,staffView,staffFire,staffRaise,staffPromote,staffTalkInfo,fireQuote,caseState,caseAct} from "./ops.js";
+import * as O from "./ops.js"; // 옛 캐시와 섞여도 화면이 죽지 않게 새 함수는 따로 안전하게 호출
+const jobsEdit=(...a)=>O.jobsEdit?O.jobsEdit(...a):"새로고침이 필요해요 (캐시 삭제)",jobsDel=(...a)=>O.jobsDel&&O.jobsDel(...a);
 import {ic} from "./icons.js";
 import {talk} from "./talk.js";
 const $=s=>document.querySelector(s),money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
