@@ -621,7 +621,7 @@ let supportToday={key:"",n:0};
 async function postSupportInquiry(){
  const dk=localDayKey(Date.now());
  if(supportToday.key!==dk)supportToday={key:dk,n:0};
- if(!state.customers.length||!chance(0.008))return;
+ if(!state.customers.length||!chance(0.004))return;
  const c=pick(state.customers);
  const cat=chance(0.7)?"제품 요청":"추천 요청";
  const genres=WORKS;
