@@ -52,7 +52,7 @@
 - `ai-simulator.js`(781줄) **AI(가상) 손님 시뮬레이터**: 방문→구경→구매/이탈, 문의, 후기, 쿠지 뽑기, 경매 입찰, 특가·바이럴. 관리자 화면이 **열려 있고 영업 중일 때만** 돈다(`shoppingmall_ai_simulator_enabled`). Gemini 키 없어도 규칙 기반으로 동작.
   - 손님 수 = `openFactor()`: **누적 판매량·평판에 비례, 상한 없음**(시간·상품 수와 무관). 간격 `nextDelay()`.
 - `ops.js` 직원/팝업스토어 + `cash(type,amount,note)` 장부 기록, `notify(title,text,app,hash)` 알림 / `cash.js` 현금 패널·마진 계산 / `biz.js` 해외판매·광고 / `events.js` `surprise.js`(비밀 이벤트, **내용 설명 금지**) `season.js` `rival.js` `yearend.js` 사건·시즌·경쟁사·연말결산
-- `works.js` 작품 이름 300개(문의·상품 요청용). `cslib.js`+`cs.js`: CS 채팅. 손님 성격 normal/chatty(질문 폭탄)/jerk(진상). 손님 말은 Gemini 키 있으면 AI, 없으면 `textgen.js` 문장. 자동응답 버튼(배송/재입고/소재/제안검토).
+- `works.js` 작품 이름 약 290개(드라마 제외)(문의·상품 요청용). `cslib.js`+`cs.js`: CS 채팅. 손님 성격 normal/chatty(질문 폭탄)/jerk(진상). 손님 말은 Gemini 키 있으면 AI, 없으면 `textgen.js` 문장. 자동응답 버튼(배송/재입고/소재/제안검토).
 - `xlib.js`+`x.js`: X 홍보. 홍보글을 AI가 채점(`gradePost`), 3일마다 AI에게 인기 장르를 물어 수요 반영(`aiTrend`), 결과는 게시 후 1분. 수요 배수 `xMult`, 추가 방문 `xHot`.
 - `nego.js`+`messenger.js`+`talkpool.js` 도매 협상, `talk.js` 직원 면담, `jobs.js` `taxlib.js`+`tax.js` `whlib.js`+`wh.js` `bank.js` `stats.js` `lucky.js`(럭키백)
 - `used.js`+`used-items.js`: 줍줍마켓. **매물은 실제 판매 중인 굿즈만**(사용자가 목록 제공, 임의로 만들지 말 것). 경매는 봉인 입찰(시작가만 공개).
