@@ -8,7 +8,7 @@ const money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>Str
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const load=(k,d)=>{try{return{...d,...JSON.parse(localStorage.getItem(k)||"{}")}}catch{return d}};
 let ST,PO;
-const sync=()=>{ST=load(KS,{staff:[],cands:[],log:[],lastDay:Date.now(),paid:0,jobs:[],unlocked:false,cases:[],taxNotified:false});PO=load(KP,{proposal:null,active:null,history:[],last:0,sales:0,store:null,sProposal:null,sLast:0})};
+const sync=()=>{ST=load(KS,{staff:[],cands:[],log:[],lastDay:Date.now(),paid:0,jobs:[],unlocked:true,cases:[],taxNotified:false});ST.unlocked=true;PO=load(KP,{proposal:null,active:null,history:[],last:0,sales:0,store:null,sProposal:null,sLast:0})};
 sync();
 const perk=r=>ST.staff.filter(e=>e.role===r&&(e.morale??70)>=30).reduce((m,e)=>Math.max(m,Math.min(1.2,e.skill/100*(1+(e.rank||0)*.1))),0);
 const save=()=>{try{localStorage.setItem("object_perk_v1",JSON.stringify({mkt:perk("마케팅")}));localStorage.setItem(KS,JSON.stringify(ST));localStorage.setItem(KP,JSON.stringify(PO))}catch{}};
@@ -20,11 +20,11 @@ const INS=[["국민연금",4.5],["건강보험",3.545],["장기요양",.459],["�
 const monthlyCost=e=>Math.round(e.salary*(1+insRate)+e.salary/12); // 급여 + 4대보험 + 퇴직금 충당
 // ── 채용 ──
 const NAMES=["김하늘","이도윤","박서연","최민준","정유진","한지후","오세린","강태오","윤아름","서진우","문채원","임도현"],ROLES=["고객응대","구매담당","매니저","MD","물류","마케팅"],RANKS=["사원","대리","팀장"],BASE={고객응대:MIN_WAGE,구매담당:Math.round(MIN_WAGE*1.1/1e4)*1e4,매니저:Math.round(MIN_WAGE*1.5/1e4)*1e4,MD:Math.round(MIN_WAGE*1.25/1e4)*1e4,물류:Math.round(MIN_WAGE*1.05/1e4)*1e4,마케팅:Math.round(MIN_WAGE*1.2/1e4)*1e4};
-const UNLOCK_JOBS=3e6,UNLOCK_POPUP=5e6,UNLOCK_STORE=15e6;
+const UNLOCK_JOBS=0,UNLOCK_POPUP=5e6,UNLOCK_STORE=15e6;
 const revenueOf=ctx=>(ctx.orders||[]).reduce((s,o)=>s+(/취소|환불|실패/.test(String(o.status||"")+String(o.paymentStatus||""))?0:Number(o.total||0)),0);
 const impress=c=>{const j=Math.max(0,Math.min(3,(c.skill>=75?0:c.skill>=55?1:c.skill>=35?2:3)+pick([-1,0,0,1])));return["유능해 보여요","무난해요","경험이 부족해 보여요","불안해 보여요"][j]};
 // ── 알바모아(구인구직 앱) ──
-export const jobsInstalled=()=>localStorage.getItem("object_app_jobs")==="1";
+export const jobsInstalled=()=>{localStorage.setItem("object_app_jobs","1");return true};
 export const jobsBase=BASE;
 function jobsRefresh(){sync();const now=Date.now();let ch=false;
  ST.jobs=ST.jobs.filter(j=>j.until>now||(ch=true,false));

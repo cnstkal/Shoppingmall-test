@@ -1,7 +1,7 @@
 // 폰 셸: 홈 화면 + 앱(iframe) 전환. 앱은 서로 postMessage로 대화한다.
 const $=s=>document.querySelector(s),home=$("#phHome"),frame=$("#phApp");
 const APPS={shop:"index.html",messenger:"messenger.html",admin:"admin.html",jobs:"jobs.html",tax:"tax.html",wh:"wh.html",bank:"bank.html",stats:"stats.html",cs:"cs.html",used:"used.html",x:"x.html"};
-const syncJobs=()=>{for(const a of ["jobs","tax"]){const b=document.querySelector(".icons [data-app="+a+"]");if(b)b.hidden=localStorage.getItem("object_app_"+a)!=="1"}};syncJobs();addEventListener("storage",syncJobs);
+const syncJobs=()=>{localStorage.setItem("object_app_jobs","1");for(const a of ["jobs","tax"]){const b=document.querySelector(".icons [data-app="+a+"]");if(b)b.hidden=localStorage.getItem("object_app_"+a)!=="1"}};syncJobs();addEventListener("storage",syncJobs);
 const pad=n=>String(n).padStart(2,"0");
 function tick(){try{const t=JSON.parse(localStorage.getItem("object_shoptier_v1")||"{}");$("#phTier").textContent=(t.name||"동네 가게")+" · "+(t.line||"오늘도 문 열었어요")}catch{}const d=new Date();$("#phClock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());$("#phDate").textContent="D+"+(Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5)+1)+" · "+d.toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"long"})}
 tick();setInterval(tick,20000);
