@@ -246,6 +246,7 @@ async function getCustomer(){
  }
  const referrers=state.customers.filter(x=>(x.orders||0)>=1),rf=referrers.length&&chance(0.08)?pick(referrers):null;const c=createPersona();if(rf){c.referredBy=rf.id;c.interests=[...rf.interests];c.type="추천받은 "+c.type;log(""+rf.name+"님 추천으로 신규 고객 유입");}const ref=await addDoc(collection(db,"shoppingmall_ai_customers"),c);c.id=ref.id;state.customers.push(c);return c;
 }
+const saleMult=p=>{const s=Number(p.salePrice||0),b=Number(p.price||0);return s>0&&s<b?Math.min(2.2,1+(1-s/b)*(1.5+Math.random()*2.5)):1}; // 세일 중이면 더 잘 팔림(운에 따라 폭이 다름)
 const price=p=>{const s=Number(p.salePrice||0);return s>0&&s<Number(p.price)?s:Number(p.price||0)};
 // 고객별 구매 습관: 특정 작품만 / 신상품 즉시 / 세일 대기 / 쿠폰 단골 (재입고 대기는 waitlist 고객이 따로 있음)
 function habits(){const h={},gs=[...new Set(state.products.map(p=>p.genre).filter(Boolean))];
@@ -268,7 +269,7 @@ function rankProduct(c,p){
  if(state.fever&&state.fever.id===String(p.id)&&now()<state.fever.until)score+=6;
  if(Number(p.stock)<=0)score=-100;if(p.type==="limited"){score+=p.demand==="high"?5:p.demand==="low"?-2:1;if(p.rarity==="rare")score+=4;}
  const cat=catOfProduct(p);score+=Math.min(4,affinityOf(c,cat)*0.4);if(p.genre)score+=Math.min(3,affinityOf(c,"g:"+p.genre)*0.5);if(c.lastCategory===cat)score+=0.5;
- if(score>0)score*=viralMult(p)*boostOf(p)*pickBoostOf(p)*rivalMult(p)*seasonMult(p)*xMult(p)*habitMult(c,p);
+ if(score>0)score*=viralMult(p)*boostOf(p)*pickBoostOf(p)*rivalMult(p)*seasonMult(p)*xMult(p)*habitMult(c,p)*saleMult(p);
  if(flashFor(p))score*=2;
  return score;
 }
@@ -308,7 +309,7 @@ function localDecision(customer,product,sit={}){
  if(ratio>1)buy-=Math.min(0.35,(ratio-1)*0.18+Number(customer.priceSensitivity||0.5)*(1-TIER_BENEFIT[tierOf(customer)].price)*0.08);
  if(product.type==="limited"){if(product.demand==="high")buy+=0.12;if(product.rarity==="rare")buy+=0.10;if(product.demand==="low"&&product.rarity!=="rare")buy-=0.12;}
  buy=Math.max(0.02,Math.min(0.72,buy+(sit.buy||0)+reviewBoost(product)+repBoost()+feverBoost(product)+trendBoost(customer,product)+seasonBoost(product)));
- buy=Math.max(0.01,Math.min(0.85,buy*rivalMult(product)*seasonMult(product)*xMult(product)*habitMult(customer,product)*popupMult()*adMult()*evMult("demand")));
+ buy=Math.max(0.01,Math.min(0.85,buy*rivalMult(product)*seasonMult(product)*xMult(product)*habitMult(customer,product)*saleMult(product)*popupMult()*adMult()*evMult("demand")));
  const vm=viralMult(product);if(vm>1)buy=Math.min(0.85,buy*vm);
  if(flashFor(product))buy=Math.min(0.9,buy+0.25);
  const r=Math.random();if(r<buy)return {action:"purchase",quantity:(ratio<0.45&&customer.impulse>0.7)||(tierOf(customer)==="다이아"&&chance(0.3))?2:1};
