@@ -13,7 +13,7 @@ const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(
 const MAXO=100;
 const SELLERS=[["고집불통 김씨",2],["보통 박씨",3],["느긋한 이씨",5],["급처분 최씨",5],["까칠한 정씨",2]];
 var held=null;let S;const sync=()=>{try{S={list:[],log:[],lastGen:0,seq:0,...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={list:[],log:[],lastGen:0,seq:0}}try{if(sel&&held&&held.id===sel&&!S.list.some(l=>l.id===sel))S.list.push(held)}catch{}};sync();const save=()=>{try{S.list=[...S.list.filter(l=>l.status!=="gone"&&l.status!=="lost"||l.id===sel),...S.list.filter(l=>(l.status==="gone"||l.status==="lost")&&l.id!==sel).slice(-30)].sort((a,b)=>a.born-b.born);localStorage.setItem(K,JSON.stringify(S))}catch{}};
-function gen(){const o=new Set(S.list.filter(l=>l.status==="open").map(l=>l.title)),pool=ITEMS.filter(x=>!o.has(x[0]));if(!pool.length)return;const [title,base,cat,emo]=pick(pool),market=r1(base*rn(.9,1.35)),[seller,pat]=pick(SELLERS),r=Math.random(),now=Date.now(),kind=r<.14?"deal":r<.34?"auction":"normal";
+function gen(fk){const o=new Set(S.list.filter(l=>l.status==="open").map(l=>l.title)),pool=ITEMS.filter(x=>!o.has(x[0]));if(!pool.length)return;const [title,base,cat,emo]=pick(pool),market=r1(base*rn(.9,1.35)),[seller,pat]=pick(SELLERS),r=Math.random(),now=Date.now(),kind=fk||(r<.14?"deal":r<.34?"auction":"normal");
  const l={id:"u"+now+(S.seq++),title,cat,emo,views:ri(20,300),likes:ri(2,40),market,est:[r1(market*rn(.75,.95)),r1(market*rn(1.05,1.3))],seller,pat,kind,born:now,msgs:[],status:"open",mine:false,tickAt:now};
  if(kind==="deal"){l.ask=r1(market*rn(.35,.55));l.floor=l.ask;l.exp=now+2*H}
  else if(kind==="auction"){l.cur=r1(market*rn(.4,.6));l.ask=l.cur;l.exp=now+rn(.7,2)*MIN;const n=ri(2,4); // 경매는 2분 안에 마감
@@ -21,6 +21,7 @@ function gen(){const o=new Set(S.list.filter(l=>l.status==="open").map(l=>l.titl
  else{l.ask=r1(market*rn(1,1.5));l.floor=r1(market*rn(.8,1.02));l.exp=now+ri(6,24)*H;l.msgs=[["s",sSay("hi",l)]]}
  S.list.push(l)}
 function tick(){sync();const now=Date.now();
+ for(let i=S.list.filter(l=>l.kind==="auction"&&l.status==="open").length;i<2;i++)gen("auction"); // 경매는 항상 2개 이상 열려 있음
  const n=Math.min(12,Math.floor((now-S.lastGen)/(10*MIN)));for(let i=0;i<n&&S.list.filter(l=>l.status==="open").length<MAXO;i++)gen();if(n>0||!S.lastGen)S.lastGen=now;if(S.list.filter(l=>l.status==="open").length<MAXO/2)for(let i=0;i<MAXO;i++)gen();
  for(const l of S.list){if(l.status!=="open")continue;const steps=Math.floor((now-l.tickAt)/(3*MIN));
   if(steps>0)l.tickAt+=steps*3*MIN;
