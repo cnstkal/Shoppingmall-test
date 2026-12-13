@@ -3,7 +3,9 @@ import {watch} from "./live.js";
 import {ic} from "./icons.js";
 import {db} from "./firebase.js";
 import {doc,updateDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import {csState,csChoices,csReply,csAuto,csTick,csStaff,csReqs,csReqDone} from "./cslib.js";
+import {csState,csChoices,csReply,csAuto,csTick,csStaff} from "./cslib.js";
+import * as CL from "./cslib.js"; // 옛 캐시 파일과 섞여도 화면이 죽지 않게 요청함 함수는 따로 안전하게 호출
+const csReqs=()=>CL.csReqs?CL.csReqs():[],csReqDone=(a,b)=>CL.csReqDone&&CL.csReqDone(a,b);
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2200)},hm=t=>new Date(t).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
 let tab=localStorage.getItem("object_cs_tab")||"live",room=null,rows=[],err="",typing=false;
