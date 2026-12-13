@@ -42,9 +42,11 @@ const EX={"배송 문의":[["일단 기다리세요",-12,"택배는 원래 좀 �
 "진상 고객":[["감정 먼저 공감",32,"많이 불편하셨죠. 그 마음 충분히 이해해요. 제가 할 수 있는 선에서 최선을 다해 볼게요."],["똑같이 화내기",-45,"저한테 그렇게 말씀하시면 곤란해요."],["작은 서비스",14,"가격은 어렵지만 작은 사은품 하나 챙겨 드릴게요. 오늘만 특별히요!"]],
 "상품 요청":[["담당자 전달",28,"좋은 제안 감사해요! 담당자에게 정확한 상품명으로 전달해 두겠습니다. 입고되면 알려 드릴게요."],["수요 부족이라 어려움",-10,"그건 수요가 적어서 어려울 것 같아요."],["설문 올릴게요",18,"다른 분들 의견도 궁금하니 설문을 올려 볼게요. 투표가 많으면 입고 검토할게요!"]],
 "소재 문의":[["성분 확인 약속",30,"알레르기가 있으시다니 꼼꼼히 확인할게요. 소재 표기와 성분을 바로 찾아서 알려 드릴게요."],["대충 안전해요",-30,"아마 괜찮을 거예요. 보통 문제없어요."],["제조사 문의",20,"제조사에 정확한 소재를 한 번 더 확인해서 알려 드릴게요. 잠시만요!"]]};
-const choiceSet=r=>r.round>=1?FU:[...topicOf(r).r,...(EX[r.topic]||[])];
+const GP=[["공감 먼저",24,"그러셨군요, 얼마나 답답하셨을지 이해해요. 제가 끝까지 챙겨 드릴게요."],["이름 불러 인사",14,"안녕하세요 고객님! 문의 주셔서 정말 감사해요. 천천히 하나씩 도와드릴게요."],["바로 확인할게요",22,"지금 바로 확인해 보고 결과를 알려 드릴게요. 잠깐만 기다려 주세요!"],["제 담당 아니에요",-32,"그건 제 담당이 아니라서 잘 모르겠어요."],["읽고 잠수",-24,"네 확인했습니다."],["ㅎㅎ 괜찮죠?",-16,"그 정도는 괜찮지 않을까요 ㅎㅎ"],["감사 인사만",8,"소중한 문의 감사합니다. 좋은 하루 보내세요!"]];
+// 질문 주제 + 대화 진행(턴)에 따라 선택지가 달라짐: 큰 풀에서 6개를 섞어 뽑고, 좋은 답이 하나는 꼭 들어감
+const choiceSet=r=>{const pool=[...topicOf(r).r,...(EX[r.topic]||[]),...GP,...(r.round>=1?FU:[])];let h=[...String(r.id)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)+(r.round||0)*977+(r.msgs?.length||0)*131;const rnd=()=>(h=(h*1103515245+12345)>>>0)/4294967296,a=pool.map(x=>[rnd(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]).slice(0,6);if(!a.some(x=>x[1]>=26)){const b=[...pool].sort((x,y)=>y[1]-x[1])[0];a[5]=b}return a};
 // 미연시처럼 고르는 답변 선택지: 이름 + 답변 앞부분 미리보기, 순서는 방마다 섞임
-export const csChoices=id=>{sync();const r=S.rooms.find(x=>x.id===id);if(!r)return[];const h=[...String(r.id)].reduce((a,c)=>a+c.charCodeAt(0),r.round||0);return choiceSet(r).map((x,i)=>({l:x[0],p:x[2].slice(0,22)+(x[2].length>22?"…":""),k:(i*7+h)%5})).sort((a,b)=>a.k-b.k)};
+export const csChoices=id=>{sync();const r=S.rooms.find(x=>x.id===id);return r?choiceSet(r).map(x=>({l:x[0],p:""})):[]};
 function reply(r,label,text,by){const tp=topicOf(r),q=choiceSet(r).find(x=>x[0]===label);let d=q?q[1]:(text.trim().length>=12?12:-10);
  r.msgs.push({from:"me",t:q?q[2]:text.trim(),at:Date.now(),by});if(!q&&r.prod&&ASKP.test(text)){r.askProd=1;d=8}r.mood+=d;r.wait=false;r.react=Date.now()+ri(2,5)*1e3;r.lastAt=Date.now()}
 export function csReply(id,label,text){sync();const r=S.rooms.find(x=>x.id===id);if(!r||r.status!=="open"||!r.wait)return"";if(!label&&!(text||"").trim())return"내용을 입력해 주세요";reply(r,label,text||"",label?"":"직접");save();return"보냈어요"}
