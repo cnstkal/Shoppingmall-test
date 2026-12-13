@@ -1,6 +1,6 @@
 import { ask } from "./dlg.js";
 // 알바모아: 직원 구인 공고를 올리고 지원자를 받아 채용한다. (규모가 커진 뒤 설치할 수 있는 앱)
-import {jobsState,jobsPost,jobsHire,jobsPass,jobsImpress,jobsBase,staffView,staffFire,staffRaise,staffPromote,staffTalkInfo,fireQuote,caseState,caseAct} from "./ops.js";
+import {jobsState,jobsPost,jobsHire,jobsPass,jobsImpress,jobsBase,staffView,staffFire,staffRaise,staffPromote,staffTalkInfo,staffScold,fireQuote,caseState,caseAct} from "./ops.js";
 import * as O from "./ops.js"; // 옛 캐시와 섞여도 화면이 죽지 않게 새 함수는 따로 안전하게 호출
 const jobsEdit=(...a)=>O.jobsEdit?O.jobsEdit(...a):"새로고침이 필요해요 (캐시 삭제)",jobsDel=(...a)=>O.jobsDel&&O.jobsDel(...a);
 import {ic} from "./icons.js";
@@ -23,14 +23,15 @@ function draw(){const s=jobsState();if(!wage||wage<jobsBase[role])wage=jobsBase[
   +(()=>{const acc=e.tasks?1-e.st.bad/e.tasks:.85,lw=SP2.includes(e.role)?1:Math.max(0,1-Math.max(0,ld-1)*.8),sc=Math.max(0,Math.min(100,e.skill*.35+acc*100*.25+mr*.25+lw*100*.15)),st=sc/20,g=sc>=80?["최우수","#1a9e5c"]:sc>=65?["우수","#2d6bd6"]:sc>=50?["보통","#888"]:["미흡","#d33"],bar=(l,v,c)=>'<span style="display:flex;align-items:center;gap:6px;font-size:12px;color:#666"><span style="width:44px">'+l+'</span><i style="flex:1;height:6px;border-radius:9px;background:#eee;overflow:hidden"><u style="display:block;height:100%;width:'+Math.round(Math.max(3,Math.min(100,v)))+'%;background:'+c+'"></u></i><b style="width:30px;text-align:right">'+Math.round(v)+'</b></span>';return'<div style="margin:8px 0;padding:10px;border-radius:12px;background:#f6f7fb"><b style="color:'+g[1]+'">종합 평점 ★ '+st.toFixed(1)+' · '+g[0]+'</b>'+bar("능력",e.skill,"#6c4ee0")+bar("정확도",acc*100,"#1a9e5c")+bar("사기",mr,"#ec407a")+bar("업무도",SP2.includes(e.role)?Math.min(100,((e.st.posts||e.tasks||0)/Math.max(1,e.st.days||1))*50):Math.min(100,ld*100),ld>1.2?"#d33":"#f0a020")+'</div>'})()
   +'<div class="jb-stats"><span>능력치<b>'+e.skill+'</b></span><span>결근<b>'+(e.st.abs||0)+'회</b></span><span>월급<b>'+money(e.salary)+'</b></span><span>월 인건비<b>'+money(e.cost)+'</b></span><span>업무량<b class="'+(ld>1?"bad":"")+'">'+(SP2.includes(e.role)?"-":Math.round(ld*100)+"%")+'</b></span><span>실수<b class="'+(err>25?"bad":"")+'">'+e.st.bad+'건'+(e.tasks?' ('+err+'%)':'')+'</b></span><span>효율<b>'+(SP2.includes(e.role)?"-":eff+'건/만원')+'</b></span><span>사기<b class="'+(mr<35?"bad":"")+'">'+mr+'</b></span></div>'
   +(e.role==='마케팅'?'<small>홍보글 '+(e.st.posts||0)+'건 · 최근 한 일</small>'+(e.log||[]).slice(-4).reverse().map(l=>'<small>· '+new Date(l.t).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})+' '+esc(l.m)+'</small>').join(''):'')+'<small>처리 '+e.tasks+'건 · 시세 월급 '+money(e.market)+(e.salary<e.market?' <b class="bad">(시세보다 낮아요)</b>':'')+'</small>'
-  +'<div class="jb-act" style="margin-top:8px"><button class="jb-btn sm" data-talk="'+e.id+'">면담</button><button class="jb-btn sm" data-promo="'+e.id+'">승진</button><button class="jb-btn sm" data-raise="'+e.id+'" data-s="'+e.salary+'">월급 조정</button><button class="jb-btn sm gray" data-fire="'+e.id+'">퇴사 처리</button></div></div>'}).join(""):'<p class="jb-empty">아직 직원이 없어요.</p>')+'</section>';
+  +'<div class="jb-act" style="margin-top:8px"><button class="jb-btn sm" data-talk="'+e.id+'">면담</button><button class="jb-btn sm gray" data-scold="'+e.id+'">꾸짖기</button><button class="jb-btn sm" data-promo="'+e.id+'">승진</button><button class="jb-btn sm" data-raise="'+e.id+'" data-s="'+e.salary+'">월급 조정</button><button class="jb-btn sm gray" data-fire="'+e.id+'">퇴사 처리</button></div></div>'}).join(""):'<p class="jb-empty">아직 직원이 없어요.</p>')+'</section>';
 }
 document.addEventListener("change",e=>{if(e.target.id==="jbRole"){role=e.target.value;wage=0;draw()}});
 document.addEventListener("input",e=>{if(e.target.id==="jbWage")wage=Number(e.target.value)||0});
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-tab],[data-post],[data-jedit],[data-jdel],[data-hire],[data-pass],[data-raise],[data-promo],[data-talk],[data-fire],[data-case]");if(!b)return;
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-tab],[data-post],[data-jedit],[data-jdel],[data-hire],[data-pass],[data-raise],[data-promo],[data-talk],[data-scold],[data-fire],[data-case]");if(!b)return;
  if(b.dataset.tab){tab=b.dataset.tab;return draw()}
  if(b.dataset.case){const [m,id]=b.dataset.case.split("|");toast(caseAct(id,m));return draw()}
  if(b.dataset.talk){const i=staffTalkInfo(b.dataset.talk);if(!i)return;if(i.wait)return toast("면담은 3일에 한 번만 해요 ("+i.wait+"일 뒤)");return talk(b.dataset.talk,draw)}
+ if(b.dataset.scold){if(await ask("직원을 꾸짖을까요?\n사기가 10 떨어져요. 하루에 한 번만 할 수 있어요"))toast(staffScold(b.dataset.scold));return draw()}
  if(b.dataset.promo){toast(staffPromote(b.dataset.promo));return draw()}
  if(b.dataset.raise){const v=await __dlg.text("새 월급을 입력하세요","올리면 사기가 오르고, 내리면 크게 떨어져요",b.dataset.s,"number");if(v!==null)toast(staffRaise(b.dataset.raise,v));return draw()}
  if(b.dataset.fire){const q=fireQuote(b.dataset.fire);if(q&&await ask(q.name+"님 퇴사 처리\n일할 급여 "+money(q.part)+" + "+(q.sev?"퇴직금 "+money(q.sev):"퇴직금 없음(1년 미만)")+" + 해고예고수당 "+money(q.notice)+"\n진행할까요?"))toast(staffFire(b.dataset.fire));return draw()}
