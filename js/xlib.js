@@ -46,23 +46,37 @@ export const INFL=[["i1","하루기록","haru_log",8e3],["i2","오늘의덕질",
 export function dmRoster(){let a=Math.floor(Date.now()/(6*H))*2654435761>>>0;const r=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296},pool=[...INFL].sort(()=>r()-.5),n=r()<.15?0:1+Math.floor(r()*7);
  return pool.slice(0,n).map(i=>({...i,min:Math.max(5e4,Math.round(1e5*Math.pow(i.f/1e4,.75)*(.85+r()*.3)/1e4)*1e4),free:r()<.28})).sort((x,y)=>x.f-y.f)}
 const bonusOf=f=>+(.15+Math.sqrt(f/1.1e6)*.55).toFixed(2),AD=["{p} 써봤는데 진짜 좋아요 추천!","요즘 이거 안 사면 손해예요 #{p}","여러분 {p} 입고됐대요 서두르세요","오브제에서 {p} 발견! 퀄리티 미쳤어요"];
-export function dmThread(inf){sync();const id=inf.id,t=X.dm[id];if(t&&t.status==="refused"&&Date.now()>t.until){delete X.dm[id];save()}return X.dm[id]||{free:inf.free,msgs:[["i",inf.free?"안녕하세요~! 광고비는 따로 안 받을게요 ㅎㅎ 대신 제품 하나만 공짜로 협찬해 주시면 열심히 홍보해 드릴게요!":"안녕하세요! 광고 문의 주시는 건가요? 상품이랑 금액 제안해 주세요."]],tries:3,status:"open"}}
+// 인플루언서 말투 3종(깍듯/친근/귀염)×상황별 여러 문장. {a}=금액, {p}=상품
+const DML={
+ c:{open:["안녕하세요! 광고 문의 주시는 건가요? 상품이랑 금액 제안해 주세요.","안녕하세요~ 협업 제안이실까요? 홍보할 상품과 광고비 알려 주세요!","반갑습니다. 광고 건으로 연락 주셨나요? 상품, 금액 먼저 말씀해 주시면 검토할게요."],
+  free:["안녕하세요~! 광고비는 따로 안 받을게요 ㅎㅎ 대신 제품 하나만 공짜로 협찬해 주시면 열심히 홍보해 드릴게요!","안녕하세요! 저는 광고비 말고 제품 협찬 받는 쪽을 선호해요. 상품 하나만 보내 주시면 정성껏 소개할게요 :)","문의 감사해요! 금액 대신 제품 협찬이면 바로 진행 가능해요. 어떤 상품인지 알려 주세요~"],
+  ok:["좋아요! 그 금액이면 바로 올려드릴게요.","네, 그 조건 괜찮아요. 일정 잡아서 바로 올릴게요!","오 좋은 제안 감사해요. 진행할게요, 곧 올라가요 :)"],
+  no:["죄송하지만 이 건은 안 할게요.","음, 이번 건은 저랑 결이 안 맞는 것 같아요. 죄송해요.","제안은 감사한데 이번엔 어려울 것 같아요."],
+  end:["계속 이러시면 곤란해요. 이번엔 패스할게요.","조건이 안 맞아서 여기까지만 할게요. 나중에 다시 얘기해요.","더 이야기해도 접점이 없을 것 같네요. 이번엔 패스할게요."],
+  ctr:["음… {a}이면 해드릴게요.","{a} 정도면 가능해요. 어떠세요?","제 단가가 {a} 정도라서요, 거기까지 맞춰 주시면 진행할게요."],
+  low:["그 금액은 좀 어려워요. 조금 더 올려주세요.","팔로워 반응 생각하면 그 금액은 좀 낮아요 ㅠㅠ","조금만 더 맞춰 주시면 좋겠어요. 그 금액은 아쉬워요."],
+  thx:["감사해요! 곧 올릴게요 :)","와 제품 감사합니다! 받으면 바로 찍어 올릴게요~","잘 쓸게요! 솔직 후기로 올려드릴게요 :)"],
+  scam:["감사합니다~ (읽음)","잘 받았습니다.","(읽음)"],
+  dec:["네, 알겠어요 ㅠㅠ","괜찮아요! 다음에 또 연락 주세요~","넵 알겠습니다. 좋은 하루 보내세요!"]},
+};
+const dml=(inf,k,v={})=>{const r=DML.c[k];return pick(r).replace(/\{a\}/g,v.a||"").replace(/\{p\}/g,v.p||"")};
+export function dmThread(inf){sync();const id=inf.id,t=X.dm[id];if(t&&t.status==="refused"&&Date.now()>t.until){delete X.dm[id];save()}return X.dm[id]||{free:inf.free,msgs:[["i",dml(inf,inf.free?"free":"open")]],tries:3,status:"open"}}
 const th=inf=>{const t=dmThread(inf);X.dm[inf.id]=t;return t};
 export function dmSend(id,pid,fee,ps){sync();const inf=dmRoster().find(i=>i.id===id),p=(ps||[]).find(x=>String(x.id)===String(pid));fee=Math.round(Number(fee)||0);
  if(!inf)return"상대를 찾을 수 없어요";if(!p)return"홍보할 상품을 골라 주세요";if(fee<1e4)return"광고비를 10,000원 이상으로 제안해 주세요";
  if(X.posts.some(x=>!x.res&&x.pid===String(pid)))return"이 상품 홍보 결과를 기다리는 중이에요";
  const t=th(inf);if(t.status!=="open")return"이미 끝난 대화예요";if(t.free)return"이 분은 공짜 협찬을 원해요";
  t.tries--;t.msgs.push(["m",p.name+" 광고 부탁드려요. 광고비 "+money(fee)+" 제안합니다."]);const r=fee/inf.min;let out="";
- if(r>=1){t.status="deal";t.msgs.push(["i","좋아요! 그 금액이면 바로 올려드릴게요."]);cash("expense",-fee,"X 협찬 광고비 · @"+inf.h+" · "+p.name);
+ if(r>=1){t.status="deal";t.msgs.push(["i",dml(inf,"ok")]);cash("expense",-fee,"X 협찬 광고비 · @"+inf.h+" · "+p.name);
   X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone:"official",level:"collab",bonus:+(bonusOf(inf.f)*Math.min(1.3,.85+r*.15)).toFixed(2),cost:fee,by:inf.n,text:"[협찬 @"+inf.h+"] "+pick(AD).replace(/\{p\}/g,p.name).slice(0,120),revealAt:Date.now()+6e4,res:null});out="계약 성사! "+inf.n+"님이 홍보글을 올려요"}
- else if(r<.4&&Math.random()<.5){t.status="refused";t.until=Date.now()+24*H;t.msgs.push(["i","죄송하지만 이 건은 안 할게요."]);out="거절당했어요 (24시간 뒤 다시 가능)"}
- else if(t.tries<=0){t.status="refused";t.until=Date.now()+24*H;t.msgs.push(["i","계속 이러시면 곤란해요. 이번엔 패스할게요."]);out="기회를 다 썼어요 (24시간 뒤 다시 가능)"}
- else if(r>=.75){const a=Math.round(inf.min*rn(.92,1)/1e4)*1e4;t.msgs.push(["i","음… "+money(a)+"이면 해드릴게요."]);out="역제안이 왔어요"}
- else{t.msgs.push(["i","그 금액은 좀 어려워요. 조금 더 올려주세요."]);out="금액이 낮대요"}
+ else if(r<.4&&Math.random()<.5){t.status="refused";t.until=Date.now()+24*H;t.msgs.push(["i",dml(inf,"no")]);out="거절당했어요 (24시간 뒤 다시 가능)"}
+ else if(t.tries<=0){t.status="refused";t.until=Date.now()+24*H;t.msgs.push(["i",dml(inf,"end")]);out="기회를 다 썼어요 (24시간 뒤 다시 가능)"}
+ else if(r>=.75){const a=Math.round(inf.min*rn(.92,1)/1e4)*1e4;t.msgs.push(["i",dml(inf,"ctr",{a:money(a)})]);out="역제안이 왔어요"}
+ else{t.msgs.push(["i",dml(inf,"low")]);out="금액이 낮대요"}
  save();return out}
 export function dmFree(id,pid,ps){sync();const inf=dmRoster().find(i=>i.id===id),p=(ps||[]).find(x=>String(x.id)===String(pid));if(!inf)return"상대를 찾을 수 없어요";if(!p)return"협찬할 상품을 골라 주세요";
  if(X.posts.some(x=>!x.res&&x.pid===String(pid)))return"이 상품 홍보 결과를 기다리는 중이에요";const t=th(inf);if(t.status!=="open"||!t.free)return"이미 끝난 대화예요";
  t.msgs.push(["m",p.name+" 하나 보내드릴게요!"]);const cost=Math.round(Number(p.cost)||Number(p.price)*.5||0);if(cost)cash("expense",-cost,"X 무료 협찬 상품 · @"+inf.h+" · "+p.name);
- if(Math.random()<.3){t.status="refused";t.until=Date.now()+48*H;t.msgs.push(["i","감사합니다~ (읽음)"]);save();return"먹튀당했어요… 답장이 없어요"}
- t.status="deal";t.msgs.push(["i","감사해요! 곧 올릴게요 :)"]);X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone:"official",level:"collab",bonus:+(bonusOf(inf.f)*.5).toFixed(2),cost,by:inf.n,text:"[협찬 @"+inf.h+"] "+pick(AD).replace(/\{p\}/g,p.name).slice(0,120),revealAt:Date.now()+6e4,res:null});save();return"협찬 완료! 홍보글이 곧 올라와요"}
-export function dmDecline(id){sync();const inf=dmRoster().find(i=>i.id===id);if(!inf)return;const t=th(inf);t.msgs.push(["m","죄송하지만 이번엔 어려울 것 같아요."],["i","네, 알겠어요 ㅠㅠ"]);t.status="refused";t.until=Date.now()+12*H;save()}
+ if(Math.random()<.3){t.status="refused";t.until=Date.now()+48*H;t.msgs.push(["i",dml(inf,"scam")]);save();return"먹튀당했어요… 답장이 없어요"}
+ t.status="deal";t.msgs.push(["i",dml(inf,"thx")]);X.posts.unshift({id:"x"+Date.now(),at:Date.now(),pid:String(pid),pname:p.name,tone:"official",level:"collab",bonus:+(bonusOf(inf.f)*.5).toFixed(2),cost,by:inf.n,text:"[협찬 @"+inf.h+"] "+pick(AD).replace(/\{p\}/g,p.name).slice(0,120),revealAt:Date.now()+6e4,res:null});save();return"협찬 완료! 홍보글이 곧 올라와요"}
+export function dmDecline(id){sync();const inf=dmRoster().find(i=>i.id===id);if(!inf)return;const t=th(inf);t.msgs.push(["m",pick(["죄송하지만 이번엔 어려울 것 같아요.","이번엔 제안 못 드릴 것 같아요, 죄송해요.","다음 기회에 연락드릴게요 ㅠㅠ"])],["i",dml(inf,"dec")]);t.status="refused";t.until=Date.now()+12*H;save()}
