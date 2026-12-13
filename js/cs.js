@@ -38,7 +38,8 @@ function inq(){const l=rows.filter(r=>r.type!=="offer"&&r.type!=="review"&&r.sta
 function off(){const l=rows.filter(r=>r.type==="offer"&&(!r.status||["미답변","미확인"].includes(r.status)));
  return l.map(r=>'<div class="jb-card"><b>'+esc(r.title||"판매 제안")+' · '+esc(r.name||"")+'</b><p>'+esc(r.text)+'</p><div style="display:flex;gap:8px"><button class="jb-btn sm" data-of="'+esc(r.id)+'|좋아">좋아</button><button class="jb-btn sm gray" data-of="'+esc(r.id)+'|싫어">싫어</button></div></div>').join("")||'<p class="jb-empty">처리할 제안이 없어요</p>'}
 function draw(){if(typing)return;const n=rows.filter(r=>r.type!=="offer"&&r.type!=="review"&&r.status!=="답변 완료").length,o=rows.filter(r=>r.type==="offer"&&(!r.status||["미답변","미확인"].includes(r.status))).length,lv=csState().rooms.filter(r=>r.status==="open"&&r.wait).length;
- $("#jbBody").innerHTML=(err?'<p class="jb-empty" style="color:#d33">'+esc(err)+'</p>':"")+(room?"":'<div class="pp-tabs">'+[["live","실시간 "+lv],["inq","문의 "+n],["off","제안 "+o]].map(([k,l])=>'<button data-tab="'+k+'" class="'+(tab===k?"on":"")+'">'+l+'</button>').join("")+'</div>')+(tab==="live"?live():tab==="inq"?inq():off());
+ // 탭 없이 한 화면: 채팅 목록 → (있을 때만) 상품 문의·판매 제안 카드
+ $("#jbBody").innerHTML=(err?'<p class="jb-empty" style="color:#d33">'+esc(err)+'</p>':"")+(room?live():live()+(n?inq():"")+(o?off():""));
  const m=$(".cs-msgs");if(m)m.scrollTop=m.scrollHeight}
 async function upd(id,p){try{await updateDoc(doc(db,"shoppingmall_reviews",id),p);rows=rows.map(r=>String(r.id)===id?{...r,...p}:r);toast("처리했어요")}catch(e){toast("실패: "+(e.code||e.message))}draw()}
 document.addEventListener("click",e=>{const t=e.target;let b;
