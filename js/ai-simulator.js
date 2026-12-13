@@ -136,7 +136,9 @@ $("#aiCustomerMultiplier").value=String(customerMultiplier());$("#aiCustomerMult
  log("손님 유입 배수 "+value+"배 적용 · 시간은 현실과 동일하게 진행");
 };
 $("#aiSaveKey").onclick=()=>{const keys=[...new Set([...panel.querySelectorAll(".aiKeyInput")].map(i=>i.value.trim()).filter(Boolean))];localStorage.setItem(KEY_STORE,JSON.stringify(keys));localStorage.removeItem("shoppingmall_gemini_api_key");keyRest.clear();log("Gemini API 키 "+keys.length+"개를 저장했어.");};
+const PAYTAG=m=>/(원 구매|구매$|쿠지 \d+회)/.test(m)&&!/실패|이탈|취소/.test(m)?"💳 "+m:m; // 결제된 건 표시
 const log = message => {
+ message=PAYTAG(String(message));
  const at=state.clock||Date.now(),entry={at,message,time:new Date(at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})};
  state.logs.unshift(entry);state.logs=state.logs.slice(0,40);window.shoppingmallAiLogs=state.logs;
  const mount=document.querySelector("#aiActivityLog");
@@ -217,7 +219,7 @@ async function loadData(){
 function activityMessage(a){
  const d=a.details||{},name=a.customerName||"가상 고객";
  if(a.action==="visit")return ""+name+" 방문";
- if(a.action==="purchase")return ""+name+" 구매 · "+(d.productName||"상품")+" · "+money(d.total||0);
+ if(a.action==="purchase")return "💳 "+name+" 구매 · "+(d.productName||"상품")+" · "+money(d.total||0);
  if(a.action==="add_to_cart")return ""+name+" · "+(d.productName||"상품")+" 장바구니 담고 이탈";
  if(a.action==="leave")return name+" 상품 구경 후 이탈";
  if(a.action==="question")return ""+name+" 상품 문의";
