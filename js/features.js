@@ -99,7 +99,7 @@ function mountAdmin(){
     {title:"상품 · 매입",keys:["products","procurement","auction"]},
     {title:"주문 · 고객",keys:["orders","customers","claims","ranking"]},
     {title:"콘텐츠 · 혜택",keys:["notices","coupons","reviews","kujiLog"]},
-    {title:"분석 · 시뮬레이션",keys:["analytics","popular","ai-simulator"]}
+    {title:"분석 · 시뮬레이션",keys:["analytics","popular","biz","ai-simulator"]}
   ];
   if(!byKey.auction){const a=document.createElement("a");a.href="#auction";a.dataset.view="auction";a.textContent="경매 관리";byKey.auction=a}
   nav.replaceChildren();
