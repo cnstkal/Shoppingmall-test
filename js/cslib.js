@@ -20,7 +20,7 @@ const GEN=WORKS,GOODS=["아크릴 스탠드","아크릴 키링","캔뱃지","포
 const reqText=()=>{const g=pick(GEN),o=pick(GOODS);return pick([g+" "+o+" 입고해 주실 수 있나요?",g+" "+o+" 종류 좀 늘려 주세요!","혹시 "+g+" "+o+" 들여올 계획 있어요?","요즘 "+g+" 푹 빠졌는데 "+o+" 나오면 바로 살게요","제가 찾는 게 "+g+" "+o+"인데 여기서는 안 파나요?"])};
 const opener=tp=>tp.t==="상품 요청"?reqText():csOpen(tp.t,pick(tp.o));
 const FOLLOW=["그래서 해결은 되는 건가요?","좀 더 자세히 알려주세요.","아직 잘 모르겠어요."];
-let S;const sync=()=>{try{S={rooms:[],lastSpawn:Date.now(),next:ri(15,40)*MIN,seq:0,stats:{done:0,left:0},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={rooms:[],lastSpawn:Date.now(),next:5*MIN,seq:0,stats:{done:0,left:0}}}};sync();
+let S;const sync=()=>{try{S={rooms:[],lastSpawn:Date.now(),next:ri(4,12)*MIN,seq:0,stats:{done:0,left:0},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={rooms:[],lastSpawn:Date.now(),next:5*MIN,seq:0,stats:{done:0,left:0}}}};sync();
 const save=()=>{try{S.rooms=S.rooms.slice(-40);localStorage.setItem(K,JSON.stringify(S))}catch{}},rep=d=>localStorage.setItem(REP,String(Number(localStorage.getItem(REP)||0)+d));
 export function csSpawn({name,topic,text,persona}){sync();const tp=TOPICS.find(x=>x.t===topic)||TOPICS[0],now=Date.now();if(S.rooms.filter(r=>r.status==="open").length>=5)return false;S.rooms.push({id:"c"+now+(S.seq++),name:(name||pick(NAMES))+" 고객님",topic:tp.t,msgs:[{from:"c",t:text||opener(tp),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona:persona||"normal",qleft:persona==="chatty"?ri(2,4):0});save();notify("CS","새 실시간 문의 1건이 도착했어요","cs","");return true}
 const topicOf=r=>TOPICS.find(x=>x.t===r.topic)||TOPICS[0];
