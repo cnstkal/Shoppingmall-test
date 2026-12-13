@@ -34,7 +34,7 @@ async function endFlash(){
  log(Number(f.remaining)>0?"특가 종료 · 미판매 "+f.remaining+"개 · 재고 부담 "+money(burden):"특가 완판 · "+f.qty+"개");
 }
 async function catalogOffer(){
- if(!chance(0.012))return false;
+ if(!chance(0.04))return false;
  const have=new Set(state.products.map(p=>p.name)),c=(await catalog()).filter(x=>!have.has(x.name));
  if(!c.length)return false;
  const x=pick(c),qty=rand(5,20),unitPrice=x.cost,totalPrice=unitPrice*qty;
