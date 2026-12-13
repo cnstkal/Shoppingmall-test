@@ -41,3 +41,6 @@ html,body{height:auto;margin:0;background:var(--soft);color:var(--ink);font-fami
 .cs-pick button:active{background:#eef1ff}
 
 .cs-fav{display:flex;align-items:center;gap:8px;padding:6px 16px;background:#fff;border-bottom:1px solid #eee;font-size:12px;color:#e0457b;font-weight:700}.cs-fav i{flex:1;height:8px;border-radius:99px;background:#fde3ec;overflow:hidden}.cs-fav u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff9ab8,#ec407a);transition:width .5s}
+
+.cs-pick{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}.cs-pick>small{grid-column:1/-1}
+.cs-pick button{align-items:center!important;justify-content:center;text-align:center!important;padding:16px 8px!important}.cs-pick button b{font-size:17px!important}
