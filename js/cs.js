@@ -3,7 +3,7 @@ import {watch} from "./live.js";
 import {ic} from "./icons.js";
 import {db} from "./firebase.js";
 import {doc,updateDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import {csState,csChoices,csReply,csTick,csStaff} from "./cslib.js";
+import {csState,csChoices,csReply,csAuto,csTick,csStaff} from "./cslib.js";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2200)},hm=t=>new Date(t).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
 let tab=localStorage.getItem("object_cs_tab")||"live",room=null,rows=[],err="",typing=false;
@@ -17,6 +17,11 @@ function ans(r,k,x){const pn=matchP(r)?.name;
  if(k==="sug")return "소중한 의견 정말 감사합니다! 제안해 주신 내용은 가능 여부와 수요를 꼼꼼히 살펴보고 신중하게 검토해 볼게요. 더 좋은 상품과 서비스로 보답할 수 있도록 노력하겠습니다.";
  if(k==="mat"){const ms=[...new Set(prods.filter(p=>p.category===x[0]&&p.material).map(p=>p.material))];return "소재가 궁금하셨군요, 문의해 주셔서 감사합니다! "+x[0]+" 카테고리 상품은 "+(ms.length?ms.join(", ")+" 소재로 만들어졌어요. 상품마다 조금씩 다를 수 있어서, 구매 전에 상세 페이지의 '소재' 항목도 함께 확인해 주시면 좋아요. 알레르기 등 걱정되는 점이 있으면 편하게 말씀해 주세요.":"상품마다 소재가 달라요. 상세 페이지의 '소재' 항목에서 정확한 소재를 확인하실 수 있어요. 특별히 궁금한 상품이 있으면 이름을 알려 주세요, 자세히 안내해 드릴게요.")}
  return ""}
+function chatBtns(r){const o=openM["r"+r.id],b=(k,l,x,on)=>'<button'+(on?' class="on"':'')+' data-qa="'+k+(x!==undefined?'|'+esc(x):'')+'">'+l+'</button>',m=(k,l)=>'<button'+(o===k?' class="on"':'')+' data-qm="'+k+'">'+l+'</button>',cats=[...new Set(prods.map(p=>p.category).filter(Boolean))],ctx={text:r.msgs[0]?.t||""};
+ let h='<div class="cs-chips cs-auto">'+b("ship","배송")+m("rs","재입고")+m("mat","소재")+b("sug","제안검토")+'</div>';
+ if(o==="rs")h+='<div class="cs-chips cs-sub2">'+b("rs1","재고 있음")+b("rs0","재고 없음")+'</div>';
+ if(o==="mat")h+='<div class="cs-chips cs-sub2">'+(cats.length?cats.map(c=>b("mat","소재 · "+esc(c),c)).join(""):'<small>등록된 카테고리가 없어요</small>')+'</div>';
+ return h}
 const openM={}; // 카드별로 펼친 메뉴 (rs=재입고, mat=소재)
 function btns(r){const id=esc(r.id),b=(k,l,x,on)=>'<button'+(on?' class="on"':'')+' data-iq="'+id+'|'+k+(x!==undefined?'|'+esc(x):'')+'">'+l+'</button>',o=openM[r.id];
  const cats=[...new Set(prods.map(p=>p.category).filter(Boolean))];
@@ -26,7 +31,7 @@ function btns(r){const id=esc(r.id),b=(k,l,x,on)=>'<button'+(on?' class="on"':''
  return h}
 function live(){const {rooms,stats}=csState(),st=csStaff();
  if(room){const r=rooms.find(x=>x.id===room);if(!r){room=null;return live()}
-  return '<div class="cs-room"><div class="cs-rh"><button data-back>'+ic("back",24)+'</button><b>'+esc(r.name)+'</b><span class="cs-chip">'+esc(r.topic)+'</span><span class="cs-mood" title="고객 기분">'+ic(r.mood>=60?"smile":r.mood>=35?"meh":"frown",22)+'</span></div>' +'<div class="cs-msgs">'+r.msgs.map(m=>'<div class="cs-b '+m.from+'">'+esc(m.t)+'<small>'+hm(m.at)+(m.by&&m.by!=="직접"?" · "+esc(m.by):"")+'</small></div>').join("")+(r.status==="open"&&!r.wait?'<div class="cs-b c cs-dots">…</div>':"")+(r.status==="done"?'<p class="cs-end">'+ic("check",14)+' 해결 완료</p>':r.status==="left"?'<p class="cs-end" style="color:#d33">고객이 떠났어요</p>':"")+'</div>' +(r.status==="open"&&r.wait?'<div class="cs-chips">'+csChoices(r.id).map(l=>'<button data-q="'+esc(l)+'">'+esc(l)+'</button>').join("")+'</div><form class="cs-in" data-send><input id="csTxt" placeholder="직접 답변 입력" autocomplete="off"><button>전송</button></form>':"")+'</div>'}
+  return '<div class="cs-room"><div class="cs-rh"><button data-back>'+ic("back",24)+'</button><b>'+esc(r.name)+'</b><span class="cs-chip">'+esc(r.topic)+'</span><span class="cs-mood" title="고객 기분">'+ic(r.mood>=60?"smile":r.mood>=35?"meh":"frown",22)+'</span></div>' +'<div class="cs-msgs">'+r.msgs.map(m=>'<div class="cs-b '+m.from+'">'+esc(m.t)+'<small>'+hm(m.at)+(m.by&&m.by!=="직접"?" · "+esc(m.by):"")+'</small></div>').join("")+(r.status==="open"&&!r.wait?'<div class="cs-b c cs-dots">…</div>':"")+(r.status==="done"?'<p class="cs-end">'+ic("check",14)+' 해결 완료</p>':r.status==="left"?'<p class="cs-end" style="color:#d33">고객이 떠났어요</p>':"")+'</div>' +(r.status==="open"&&r.wait?chatBtns(r)+'<div class="cs-chips">'+csChoices(r.id).map(l=>'<button data-q="'+esc(l)+'">'+esc(l)+'</button>').join("")+'</div><form class="cs-in" data-send><input id="csTxt" placeholder="직접 답변 입력" autocomplete="off"><button>전송</button></form>':"")+'</div>'}
  return '<div class="cs-top"><span>'+(st.length?ic("headset",16)+" 고객응대 직원 "+st.length+"명이 답변 중":"직원이 없어서 사장님이 직접 응대해요")+'</span><small>해결 '+stats.done+' · 이탈 '+stats.left+'</small></div>' +(rooms.length?rooms.map(r=>'<div class="cs-li" data-room="'+r.id+'"><i>'+ic(r.status==="open"?(r.wait?"bell":"chat"):r.status==="done"?"check":"exit",22)+'</i><span><b>'+esc(r.name)+'</b> <em>'+esc(r.topic)+'</em><small>'+esc(r.msgs[r.msgs.length-1].t.slice(0,34))+'</small></span><small>'+(r.status==="open"&&r.wait?Math.max(0,30-Math.floor((Date.now()-r.lastAt)/6e4))+"분 남음":hm(r.lastAt))+'</small></div>').join(""):'<p class="jb-empty">아직 들어온 채팅이 없어요. 잠시 기다려 주세요!</p>')}
 function inq(){const l=rows.filter(r=>r.type!=="offer"&&r.type!=="review"&&r.status!=="답변 완료").sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
  return '<div class="cs-top"><span>'+(csStaff().length?"직원이 순서대로 답변 중이에요":"직접 답변해 주세요")+'</span><small>미답변 '+l.length+'</small></div>'+(l.map(r=>'<div class="jb-card"><b>'+esc(r.productName||r.title||"문의")+'</b><p style="margin:6px 0">'+esc(r.name)+' · '+esc(r.text)+'</p><div class="cs-chips">'+btns(r)+'</div><form class="cs-in" data-iform="'+esc(r.id)+'"><input placeholder="직접 답변" autocomplete="off"><button>전송</button></form></div>').join("")||'<p class="jb-empty">미답변 문의가 없어요</p>')}
@@ -39,6 +44,8 @@ async function upd(id,p){try{await updateDoc(doc(db,"shoppingmall_reviews",id),p
 document.addEventListener("click",e=>{const t=e.target;let b;
  if(b=t.closest("[data-tab]")){tab=b.dataset.tab}else if(b=t.closest("[data-room]")){room=b.dataset.room}else if(t.closest("[data-back]")){room=null}
  else if(b=t.closest("[data-q]")){toast(csReply(room,b.dataset.q))}
+ else if(b=t.closest("[data-qm]")){const k="r"+room;openM[k]=openM[k]===b.dataset.qm?"":b.dataset.qm}
+ else if(b=t.closest("[data-qa]")){const [k,x]=b.dataset.qa.split("|"),r=csState().rooms.find(v=>v.id===room);toast(csAuto(room,k,ans({text:r?.msgs[0]?.t||""},k,[x||""])))}
  else if(b=t.closest("[data-iq]")){const [id,k,...x]=b.dataset.iq.split("|"),r=rows.find(v=>String(v.id)===id);if(!r)return;if(k==="menu"){openM[id]=openM[id]===x[0]?"":x[0];draw();return}return upd(id,{status:"답변 완료",reply:ans(r,k,x),repliedAt:Date.now(),repliedBy:"사장"})}
  else if(b=t.closest("[data-of]")){const [id,a]=b.dataset.of.split("|");return upd(id,{status:a,decidedAt:Date.now()})}else return;draw()});
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.querySelector("input").value.trim();if(f.dataset.send!==undefined){toast(csReply(room,"",v))}else if(f.dataset.iform){if(!v)return toast("내용을 입력해 주세요");return upd(f.dataset.iform,{status:"답변 완료",reply:v,repliedAt:Date.now(),repliedBy:"사장"})}draw()});

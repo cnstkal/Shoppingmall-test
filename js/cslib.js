@@ -25,19 +25,36 @@ export const csChoices=id=>{sync();const r=S.rooms.find(x=>x.id===id);return r?[
 function reply(r,label,text,by){const tp=topicOf(r),q=tp.r.find(x=>x[0]===label),d=q?q[1]:(text.trim().length>=12?12:-10);
  r.msgs.push({from:"me",t:q?q[2]:text.trim(),at:Date.now(),by});r.mood+=d;r.wait=false;r.react=Date.now()+ri(2,5)*1e3;r.lastAt=Date.now()}
 export function csReply(id,label,text){sync();const r=S.rooms.find(x=>x.id===id);if(!r||r.status!=="open"||!r.wait)return"";if(!label&&!(text||"").trim())return"내용을 입력해 주세요";reply(r,label,text||"",label?"":"직접");save();return"보냈어요"}
+// 자동응답 버튼(배송/재입고/소재/제안검토)으로 답하기: 주제와 맞으면 크게 +, 엉뚱하면 -
+const REL={ship:["배송 문의"],rs1:["재입고"],rs0:["재입고"],mat:["소재 문의"],sug:["상품 요청"]};
+export function csAuto(id,key,text){sync();const r=S.rooms.find(x=>x.id===id);if(!r||r.status!=="open"||!r.wait||!text)return"";
+ const d=(REL[key]||[]).includes(r.topic)?34:r.topic==="진상 고객"?8:-8;
+ r.msgs.push({from:"me",t:text,at:Date.now(),by:"직접"});r.mood+=d;r.wait=false;r.nudge=0;r.react=Date.now()+ri(2,5)*1e3;r.lastAt=Date.now();save();return d>0?"보냈어요":"보냈어요 (질문과 조금 달라요)"}
+// 손님 말: Gemini 키가 있으면 대화 흐름에 맞춰 AI가 쓰고, 없거나 실패하면 준비된 문장을 씀
+const THANKS=["감사합니다! 덕분에 해결됐어요!","친절하게 답해주셔서 고마워요 :)","오 이해됐어요! 자세히 알려주셔서 감사해요.","넵 알겠습니다~ 도움 많이 됐어요!","이렇게 꼼꼼히 답해주시다니 감동이에요 ㅠㅠ 고마워요!","아하 그렇군요. 궁금한 게 다 풀렸어요, 감사합니다.","답변 빨라서 좋네요. 앞으로도 여기서 살게요!","알겠어요, 설명 감사합니다. 좋은 하루 되세요!"],
+ LEAVE=["됐어요. 다신 안 올게요.","이 가게 별로네요 ㅡㅡ","답이 너무 성의 없네요… 다른 데서 살게요.","실망이에요. 후기에도 남길게요.","하… 그냥 나갈게요."];
+async function aiLine(r,kind){let ks=[];try{ks=JSON.parse(localStorage.getItem("shoppingmall_gemini_api_keys"))||[]}catch{}if(!ks.length)return null;
+ const talk=r.msgs.slice(-8).map(m=>(m.from==="me"?"[상점] ":"[고객] ")+m.t).join("\n"),goal={thanks:"상점의 답변에 만족해 감사 인사를 하며 대화를 마무리한다. 어떤 점이 좋았는지 구체적으로 한 가지 언급한다.",follow:"상점의 답변을 읽고도 궁금한 게 남아 같은 주제로 자연스럽게 한 가지를 더 묻는다.",leave:"답변이 성의 없거나 도움이 안 돼 실망해서 대화를 끝낸다. 이유를 구체적으로 말한다.",jerk:"진상 손님이라 답변에 만족하지 않고 더 따지거나 무리한 요구를 한다. 욕설은 쓰지 않는다."}[kind];
+ const prompt="너는 굿즈 쇼핑몰 고객센터 채팅의 손님이야. 주제: "+r.topic+" / 손님 성격: "+(r.persona==="jerk"?"까다로운 진상":r.persona==="chatty"?"질문이 많은 수다쟁이":"평범한 손님")+"\n지금까지 대화:\n"+talk+"\n\n할 일: "+goal+"\n말투는 매번 다르게(존댓말/반말 섞기, 이모티콘이나 ㅎㅎ·ㅠㅠ 가끔), 1~2문장 90자 이내. JSON만 반환: {\"text\":\"...\"}";
+ try{const c=new AbortController(),t=setTimeout(()=>c.abort(),7000),res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",signal:c.signal,headers:{"Content-Type":"application/json","x-goog-api-key":ks[0]},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:.9,maxOutputTokens:120}})});clearTimeout(t);if(!res.ok)return null;
+  const o=JSON.parse((await res.json()).candidates?.[0]?.content?.parts?.[0]?.text||"{}");return String(o.text||"").trim().slice(0,160)||null}catch{return null}}
+// 손님 메시지를 붙임(AI 문장 대기 중에는 "…" 표시). 대기 중 상태가 바뀌어도 방 id로 다시 찾아서 안전하게 추가
+const isBusy=r=>r.busy&&Date.now()-r.busy<10000;
+function custSay(r,kind,fb,after){const id=r.id,add=t=>{sync();const q=S.rooms.find(x=>x.id===id);if(!q)return;q.msgs.push({from:"c",t,at:Date.now()});q.busy=0;q.lastAt=Date.now();after&&after(q);save()};
+ r.busy=Date.now();aiLine(r,kind).then(t=>add(t||fb)).catch(()=>add(fb))}
 export function csTick(){sync();const now=Date.now();let ch=false,fresh=0,fol=0;
  let n=0;while(now-S.lastSpawn>=S.next&&n++<3&&S.rooms.filter(r=>r.status==="open").length<8){S.lastSpawn=Math.min(now,S.lastSpawn+S.next);S.next=ri(3,8)*MIN;const pr=Math.random(),persona=pr<.12?"jerk":pr<.3?"chatty":"normal",tp=persona==="jerk"?TOPICS.find(x=>x.t==="진상 고객"):pick(TOPICS.filter(x=>x.t!=="진상 고객"));S.rooms.push({id:"c"+Date.now()+(S.seq++),name:pick(NAMES)+" 고객님",topic:tp.t,msgs:[{from:"c",t:csOpen(tp.t,pick(tp.o)),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona,qleft:persona==="chatty"?ri(2,4):0});ch=true;fresh++}
  const staff=csStaff();let cap=staff.reduce((s,e)=>s+1+Math.floor(e.skill/50),0);
- for(const r of S.rooms){if(r.status!=="open")continue;
+ for(const r of S.rooms){if(r.status!=="open"||isBusy(r))continue;
   if(r.wait){if(now-r.lastAt>30*MIN){r.status="left";r.msgs.push({from:"c",t:"계속 답이 없어서 나갈게요. 다른 데서 살게요.",at:now});S.stats.left++;rep(-1);ch=true}
    else if(r.persona==="jerk"&&cap<=0&&(r.nudge||0)<3&&now-(r.nudgeAt||r.lastAt)>3*MIN){r.msgs.push({from:"c",t:pick(NUDGE),at:now});r.nudge=(r.nudge||0)+1;r.nudgeAt=now;r.mood-=6;fol++;ch=true}
    else if(cap>0&&now-r.lastAt>90e3){const e=pick(staff),good=Math.random()<.1+e.skill/100*.88,rs=[...topicOf(r).r].sort((a,b)=>b[1]-a[1]),q=good?rs[0]:rs[rs.length-1];reply(r,q[0],"",e.name);cap--;ch=true}}
   else if(now>=r.react){r.round++;r.nudge=0;r.nudgeAt=0;
-   if(r.persona==="jerk"&&r.mood<70){if(r.round>=4){r.msgs.push({from:"c",t:pick(["됐고, 후기 테러할 테니까 알아서 하세요.","이 가게 신고할 거예요. 두고 보세요."]),at:now});r.status="left";S.stats.left++;rep(-2)}else{r.msgs.push({from:"c",t:pick(JERK),at:now});r.mood-=8;r.topic="진상 고객";r.wait=true;fol++}r.lastAt=now;ch=true;continue}
-   if(r.persona==="chatty"&&r.qleft>0&&r.mood>=45){r.qleft--;const t2=pick(TOPICS.filter(x=>x.t!=="진상 고객"&&x.t!==r.topic));r.topic=t2.t;r.mood=ri(...t2.m);r.msgs.push({from:"c",t:pick(["아 감사해요! 그리고 하나만 더 물어볼게요.","네네, 근데 궁금한 게 또 있어요!","아 그리고요, 이것도요."])+" "+csOpen(t2.t,pick(t2.o)),at:now});r.wait=true;fol++;r.lastAt=now;ch=true;continue}
-   if(r.mood>=70||(r.round>=2&&r.mood>=55)){r.msgs.push({from:"c",t:pick(["감사합니다! 덕분에 해결됐어요!","친절하게 답해주셔서 고마워요!"]),at:now});r.status="done";S.stats.done++;rep(.5)}
-   else if(r.round>=2){r.msgs.push({from:"c",t:pick(["됐어요. 다신 안 올게요.","이 가게 별로네요 ㅡㅡ"]),at:now});r.status="left";S.stats.left++;rep(-1)}
-   else{r.msgs.push({from:"c",t:csFollow(),at:now});r.wait=true;fol++}r.lastAt=now;ch=true}}
+   if(r.persona==="jerk"&&r.mood<70){if(r.round>=4){r.msgs.push({from:"c",t:pick(["됐고, 후기 테러할 테니까 알아서 하세요.","이 가게 신고할 거예요. 두고 보세요."]),at:now});r.status="left";S.stats.left++;rep(-2)}else{r.mood-=8;r.topic="진상 고객";custSay(r,"jerk",pick(JERK),q=>{q.wait=true});fol++}r.lastAt=now;ch=true;continue}
+   if(r.persona==="chatty"&&r.qleft>0&&r.mood>=45){r.qleft--;const t2=pick(TOPICS.filter(x=>x.t!=="진상 고객"&&x.t!==r.topic));r.topic=t2.t;r.mood=ri(...t2.m);custSay(r,"follow",pick(["아 감사해요! 그리고 하나만 더 물어볼게요.","네네, 근데 궁금한 게 또 있어요!","아 그리고요, 이것도요."])+" "+csOpen(t2.t,pick(t2.o)),q=>{q.wait=true});fol++;r.lastAt=now;ch=true;continue}
+   if(r.mood>=70||(r.round>=2&&r.mood>=55)){custSay(r,"thanks",pick(THANKS));r.status="done";S.stats.done++;rep(.5)}
+   else if(r.round>=2){custSay(r,"leave",pick(LEAVE));r.status="left";S.stats.left++;rep(-1)}
+   else{custSay(r,"follow",csFollow(),q=>{q.wait=true});fol++}r.lastAt=now;ch=true}}
  if(fresh)notify("CS","새 실시간 문의 "+fresh+"건이 도착했어요","cs","");if(fol)notify("CS","고객이 답변을 기다리고 있어요 ("+fol+"건)","cs","");if(ch)save();return ch}
 
 // 게시판 문의/판매 제안이 새로 오면 알림 (처음 한 번은 기존 것을 기록만 해서 알림이 쏟아지지 않게)
