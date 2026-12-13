@@ -60,7 +60,7 @@ const KW=[[/알레르기/,[["알레르기 걱정 공감",32,"알레르기가 있
 const choiceSet=r=>{const lastC=[...(r.msgs||[])].reverse().find(m=>m.from==="c")?.t||"",fx=r.prod?[["상품명 확인",20,"{p} 맞으실까요? 확인하고 바로 도와드릴게요."]]:[],ctx=[...KW.filter(k=>k[0].test(lastC)).flatMap(k=>k[1]),...fx],pool=[...topicOf(r).r,...(EX[r.topic]||[]),...GP,...(r.round>=1?FU:[])].filter(x=>!ctx.some(c=>c[0]===x[0]));let h=[...String(r.id)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)+(r.round||0)*977+(r.msgs?.length||0)*131;const rnd=()=>(h=(h*1103515245+12345)>>>0)/4294967296,sh=l=>l.map(x=>[rnd(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]),a=[...sh(ctx).slice(0,3),...sh(pool)].slice(0,6);if(!a.some(x=>x[1]>=26)){a[5]=[...pool,...ctx].sort((x,y)=>y[1]-x[1])[0]}const pn=r.prod||"해당 상품";return sh(a).map(x=>[x[0],x[1],x[2].replace(/\{p\}/g,"「"+pn+"」")])};
 // 미연시처럼 고르는 답변 선택지: 이름 + 답변 앞부분 미리보기, 순서는 방마다 섞임
 export const csChoices=id=>{sync();const r=S.rooms.find(x=>x.id===id);return r?choiceSet(r).map(x=>({l:x[0],p:""})):[]};
-function reply(r,label,text,by){const tp=topicOf(r),q=choiceSet(r).find(x=>x[0]===label);let d=q?q[1]:(text.trim().length>=12?12:-10);
+function reply(r,label,text,by){const tp=topicOf(r),q=choiceSet(r).find(x=>x[0]===label)||(label&&tp.r.find(x=>x[0]===label));let d=q?q[1]:(text.trim().length>=12?12:-10);
  r.msgs.push({from:"me",t:q?q[2]:text.trim(),at:Date.now(),by});if(!q&&r.prod&&ASKP.test(text)){r.askProd=1;d=8}r.mood+=d;r.wait=false;r.react=Date.now()+ri(2,5)*1e3;r.lastAt=Date.now()}
 export function csReply(id,label,text){sync();const r=S.rooms.find(x=>x.id===id);if(!r||r.status!=="open"||!r.wait)return"";if(!label&&!(text||"").trim())return"내용을 입력해 주세요";reply(r,label,text||"",label?"":"직접");save();return"보냈어요"}
 // 자동응답 버튼(배송/재입고/소재/제안검토)으로 답하기: 주제와 맞으면 크게 +, 엉뚱하면 -
