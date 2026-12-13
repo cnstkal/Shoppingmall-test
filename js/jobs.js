@@ -4,7 +4,7 @@ import {jobsState,jobsPost,jobsHire,jobsPass,jobsImpress,jobsBase,staffView,staf
 import * as O from "./ops.js"; // 옛 캐시와 섞여도 화면이 죽지 않게 새 함수는 따로 안전하게 호출
 const jobsEdit=(...a)=>O.jobsEdit?O.jobsEdit(...a):"새로고침이 필요해요 (캐시 삭제)",jobsDel=(...a)=>O.jobsDel&&O.jobsDel(...a);
 import {ic} from "./icons.js";
-import {paint,officeSize,roleColor} from "./office.js?v=1797159686";
+import {paint,officeSize,roleColor} from "./office.js?v=1797160097";
 import {talk} from "./talk.js";
 const $=s=>document.querySelector(s),money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SP2=["매니저","MD","물류","마케팅"],toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2200)};

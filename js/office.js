@@ -1,11 +1,9 @@
-// 사무실 도트 뷰: 직원이 자리에 앉아 일하는 모습을 작은 캔버스에 그려 확대해서 보여준다 (인물은 assets/office/chars.png 스프라이트)
+// 사무실 도트 뷰: 직원이 자리에 앉아 일하는 모습을 작은 캔버스에 그려 확대해서 보여준다
 // 직원이 7명 이상이면 방이 한 줄 더 길어진다 (최대 8명)
 let OX=102,OY=50,D=8;const WH=44,P=(x,y,z=0)=>[OX+(x-y)*12,OY+(x+y)*6-z];
 export const officeSize=n=>{const d=n>6?11:8;return{d,w:(8+d)*12+16,h:OY+(8+d)*6+6}};
-const SPR=new Image();SPR.src="assets/office/chars.png?v=1797159686";
 const ROLE={고객응대:"#3f9d78",매니저:"#34457d",MD:"#d3a528",물류:"#bd6a22",마케팅:"#d4558a"};
 export const roleColor=r=>ROLE[r]||"#667";
-const HAIR=["#2a2118","#4b3322","#8a5a2b","#1d1d28","#9a9a9a","#6b3a2a"],SKIN=["#f3cfa9","#e6b58c","#c98f64","#93603f"];
 const hs=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),rgb=a=>"#"+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
 const sh=(h,f)=>rgb(hx(h).map(v=>v*f));
@@ -78,40 +76,29 @@ function chair(c,x,y){const [cx,cy]=P(x+.45,y+.45,0);shadow(c,x,y,.9,.9);
  px(c,cx-1,cy-9,2,6,"#3a3d4a");
  box(c,x+.05,y-.1,.8,.2,13,6,"#444a5c");
  box(c,x,y,.9,.9,2.5,6,"#4f566b")}
-function person(c,x,y,e,t,i,mon){if(SPR.complete&&SPR.naturalWidth)return sprite(c,x,y,e,t,i);return person0(c,x,y,e,t,i,mon)}
-// 첨부 디자인(10명)을 상체만 잘라 책상 뒤에 앉힌다. 손은 키보드 위에서 번갈아 움직인다
-function sprite(c,x,y,e,t,i){const h=hs(e.id||e.name),k=h%10,[bx,by]=P(x,y,13),bob=(t%18<2)?1:0,low=(e.morale??70)<35,K="#2b1d17";
- c.drawImage(SPR,k*24,0,24,38,bx-12,by-38-bob,24,38);
- const hd=(t>>1)%2,kb=P(x-.3,y+.95,12.5);px(c,kb[0]-6+hd,kb[1]-1,3,2,"#e8c29c");px(c,kb[0]+3-hd,kb[1]-1,3,2,"#e8c29c");
- if(low)px(c,bx+6,by-35,1,3,"#7fc6f0");
- if((t+i*7)%40<14){const ox=bx+11,oy=by-48;px(c,ox,oy,16,9,K);px(c,ox+1,oy+1,14,7,"#fff");px(c,ox+1,oy+9,3,2,K);px(c,ox+2,oy+8,2,2,"#fff");
+// 첨부 디자인 10명을 코드로 다시 그린 "의자에 앉은 3/4 측면" 인물 (책상 쪽을 보고 앉아 키보드를 친다)
+const LOOK=[{sk:"#f0c9a5",hr:"#7a5030",st:"bob",top:"#b9d1ee",collar:1,pants:"#2c3e6e",skirt:1,shoe:"#232a52"},
+{sk:"#f0c9a5",hr:"#b5603a",st:"wavy",top:"#cdb083",inner:"#f5f5f5",pants:"#66733f",shoe:"#9a9a8a"},
+{sk:"#efc7a0",hr:"#2a2a30",st:"bun",gl:1,top:"#e5707a",inner:"#f5f5f5",lap:1,pants:"#25252d",shoe:"#1a1a1a"},
+{sk:"#f3d1ae",hr:"#e8c860",st:"curly",top:"#3a9a97",inner:"#f0f0e8",pants:"#222a3e",skirt:1,legs:"#5a3d2b",shoe:"#8a5a30"},
+{sk:"#d9a982",hr:"#3b2a2a",st:"shoulder",top:"#8c2f3f",inner:"#cfcfd4",lap:1,pants:"#85858a",shoe:"#3a2a22"},
+{sk:"#f0c9a5",hr:"#2a2020",st:"messy",top:"#3f8a4a",hood:1,pants:"#263a63",shoe:"#f0f0f0"},
+{sk:"#f0c9a5",hr:"#7a5230",st:"sweep",gl:1,top:"#4f7dc0",collar:1,pants:"#cdb48c",shoe:"#7a5a3a"},
+{sk:"#e3b690",hr:"#1f1d1f",st:"neat",beard:1,top:"#9a9a9e",collar:1,pants:"#1f2540",shoe:"#6a4528"},
+{sk:"#e6c19b",hr:"#55504d",st:"bald",gl:1,top:"#2f2f33",inner:"#f2f2f2",pants:"#1d1d20",shoe:"#111"},
+{sk:"#dfb08a",hr:"#9b9b9b",st:"gray",top:"#c9a881",inner:"#232c3f",lap:1,pants:"#36506f",shoe:"#6a4528"}];
+// 첨부 디자인(assets/office/chars.png 10명)의 상체를 의자 위에 앉히고, 몸을 책상 쪽으로 숙여 모니터를 보게 한다
+const SPR=new Image();SPR.src="assets/office/chars.png?v=1797160097";
+function person(c,x,y,e,t,i){const h=hs(e.id||e.name),L=LOOK[h%10],[bx,by]=P(x,y,8.5),K="#2b1d17",bob=(t%18<2)?1:0,low=(e.morale??70)<35,a=(t>>1)%2;
+ // 다리: 의자 앞(책상 쪽)으로 뻗은 허벅지 + 정강이
+ const leg=(ox,oy,f)=>{const th=sh(L.pants,f),sc=sh(L.skirt?(L.legs||L.sk):L.pants,f);for(let k=0;k<=10;k++)px(c,bx+ox-k,by+oy+(k>>1)-3,1,4,th);px(c,bx+ox-13,by+oy+1,4,10,sc);px(c,bx+ox-16,by+oy+9,7,3,sh(L.shoe,f));px(c,bx+ox-16,by+oy+9,7,1,sh(L.shoe,f*1.25))};
+ leg(1,-1,.78);leg(5,1,1);
+ if(SPR.complete&&SPR.naturalWidth){const k=h%10,R=33;for(let r=0;r<R;r++){const lean=Math.round((R-r)/R*4),hd=r<14?1:0;c.drawImage(SPR,k*22,r,22,1,bx-11-lean-hd,by-R+r+(r<14?1+bob:0),22,1)}}
+ // 키보드를 치는 손
+ const kb=P(x-.3,y+.95,12.5);px(c,kb[0]-7+a,kb[1]-1,3,2,"#e8c29c");px(c,kb[0]+2-a,kb[1]-1,3,2,"#e8c29c");
+ if(low)px(c,bx-9,by-31,1,3,"#7fc6f0");
+ if((t+i*7)%40<14){const ox=bx+8,oy=by-45;px(c,ox,oy,16,9,K);px(c,ox+1,oy+1,14,7,"#fff");px(c,ox+1,oy+9,3,2,K);px(c,ox+2,oy+8,2,2,"#fff");
   if(low){px(c,ox+7,oy+2,2,3,"#d33");px(c,ox+7,oy+6,2,1,"#d33")}else{const q=((t>>2)+i)%3;for(let m=0;m<3;m++)px(c,ox+3+m*4,oy+4-(m===q?1:0),2,2,"#7a8190")}}}
-function person0(c,x,y,e,t,i,mon){const h=hs(e.id||e.name),[bx,by]=P(x,y,8),shirt=ROLE[e.role]||"#667",skin=SKIN[h%4],hair=HAIR[(h>>3)%6],sty=(h>>6)%3,a=(t>>1+i%2)%2,bob=(t%18<2)?1:0,low=(e.morale??70)<35,K="#2b1d17";
- // 몸통
- px(c,bx-8,by-13,16,13,shirt);px(c,bx-9,by-12,1,11,sh(shirt,.7));px(c,bx+8,by-12,1,11,sh(shirt,.7));px(c,bx-8,by-14,16,1,sh(shirt,.7));px(c,bx-3,by-14,6,2,"#fff");px(c,bx-1,by-13,2,4,sh(shirt,.78));
- if(e.role==="매니저"){px(c,bx-1,by-12,2,8,"#a8323c")}
- px(c,bx-8,by-13,16,1,sh(shirt,1.15));
- // 팔 (키보드 치는 중)
- px(c,bx-11,by-12+a,4,9,shirt);px(c,bx-11,by-12+a,4,1,sh(shirt,1.15));px(c,bx-11,by-3+a,4,3,skin);
- px(c,bx+7,by-12+(1-a),4,9,shirt);px(c,bx+7,by-12+(1-a),4,1,sh(shirt,1.15));px(c,bx+7,by-3+(1-a),4,3,skin);
- // 목 + 머리
- px(c,bx-2,by-16,4,3,sh(skin,.85));
- const hy=by-27-bob;px(c,bx-6,hy-1,12,13,K);px(c,bx-5,hy,10,11,skin);px(c,bx-5,hy+9,10,2,sh(skin,.92));
- // 머리카락
- px(c,bx-6,hy-3,12,5,K);px(c,bx-5,hy-2,10,4,hair);px(c,bx-6,hy,2,6,hair);px(c,bx+4,hy,2,6,hair);
- if(sty===0){px(c,bx-5,hy+2,10,2,hair);px(c,bx-2,hy+2,3,1,sh(hair,1.4))}
- else if(sty===1){px(c,bx-7,hy+1,2,12,hair);px(c,bx+5,hy+1,2,12,hair);px(c,bx-5,hy+2,10,2,hair)}
- else{px(c,bx-4,hy-5,2,3,hair);px(c,bx+1,hy-5,2,3,hair);px(c,bx-5,hy+2,10,1,hair)}
- px(c,bx-5,hy-2,4,1,sh(hair,1.5));
- // 얼굴
- const blink=(t+i*5)%24<1;
- for(const ex of [bx-3,bx+1]){if(blink)px(c,ex,hy+6,3,1,K);else{px(c,ex,hy+5,3,3,"#fff");px(c,ex+1,hy+5,2,3,K);px(c,ex+2,hy+5,1,1,"#fff")}}
- if(h%3===0){for(const ex of [bx-4,bx]){px(c,ex,hy+4,5,1,K);px(c,ex,hy+8,5,1,K);px(c,ex,hy+4,1,5,K);px(c,ex+4,hy+4,1,5,K)}px(c,bx+1,hy+6,1,1,K)}
- px(c,bx-4,hy+8,2,1,"#f19a8a");px(c,bx+3,hy+8,2,1,"#f19a8a");
- if(low){px(c,bx-1,hy+9,3,1,"#7b3a3a");px(c,bx+5,hy+1,1,2,"#7fc6f0")}else px(c,bx-1,hy+9,3,1,"#c46b5a");
- // 말풍선
- if((t+i*7)%40<14){const ox=bx+9,oy=by-42;px(c,ox,oy,16,9,K);px(c,ox+1,oy+1,14,7,"#fff");px(c,ox+1,oy+9,3,2,K);px(c,ox+2,oy+8,2,2,"#fff");
-  if(low){px(c,ox+7,oy+2,2,3,"#d33");px(c,ox+7,oy+6,2,1,"#d33")}else{const q=((t>>2)+i)%3;for(let k=0;k<3;k++)px(c,ox+3+k*4,oy+4-(k===q?1:0),2,2,"#7a8190")}}}
 function plant(c,x,y,t){shadow(c,x,y,.7,.7);box(c,x,y,.7,.7,7,0,"#b5593a");const [bx,by]=P(x+.35,y+.35,7),s=Math.round(Math.sin(t/9));
  const L=[[0,-12,5],[-7,-8,4],[7,-8,4],[-4,-16,4],[4,-16,4],[0,-20,3]];for(const [dx,dy,r] of L){const ox=bx+dx+(dy<-12?s:0),oy=by+dy;c.fillStyle="#2d6a35";for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(a*a+b*b<=r*r+1)c.fillRect(ox+a,oy+b,1,1);c.fillStyle="#46a14f";for(let a=-r+1;a<=r-1;a++)for(let b=-r+1;b<=r-2;b++)if(a*a+b*b<=(r-1)*(r-1))c.fillRect(ox+a,oy+b,1,1);px(c,ox-1,oy-2,2,1,"#7dce7f")}}
 function cooler(c,x,y,t){shadow(c,x,y,.8,.8);box(c,x,y,.8,.8,15,0,"#e6edf2");box(c,x+.08,y+.08,.64,.64,12,15,"#9fd0ee",0);const b=P(x+.4,y+.4,18);for(let k=0;k<3;k++)px(c,b[0]-3+k*3,b[1]-((t+k*4)%10),1,1,"#e8f6ff");const tp=P(x+.8,y+.4,9);px(c,tp[0]-2,tp[1],2,2,"#3a7bd5");px(c,tp[0]+1,tp[1],2,2,"#d84a4a")}
