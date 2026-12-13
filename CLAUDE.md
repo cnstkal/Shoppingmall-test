@@ -21,3 +21,6 @@ Delegate mechanical/bulk work down, keep hard reasoning on Opus, escalate to **F
 A per-turn routing hint is injected automatically (`UserPromptSubmit` classifier, advisory only); run `/router-stats` to see actual dispatches and savings.
 
 <!-- model-router:end -->
+
+## 프로젝트 안내
+- 먼저 `docs/CODEMAP.md`를 읽을 것: 어떤 파일이 뭘 담당하는지, 병합/캐시 규칙, 사용자 선호, 테스트 방법이 모두 있음.
