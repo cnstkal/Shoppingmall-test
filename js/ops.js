@@ -3,7 +3,7 @@ import { ask } from "./dlg.js";
 import {db} from "./firebase.js";
 import {doc,updateDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const KS="object_staff_v1",KP="object_popup_v1",KQ="object_notif_queue",D=864e5,MONTH=30*D;
-const MIN_WAGE=2156880; // 2026 최저임금 10,320원 × 209시간
+const MIN_WAGE=800000; // 게임용 기본 월급 (실제 최저임금 215만원보다 낮춰 부담을 줄임)
 const money=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const load=(k,d)=>{try{return{...d,...JSON.parse(localStorage.getItem(k)||"{}")}}catch{return d}};
@@ -37,6 +37,8 @@ export function jobsState(){const s=jobsRefresh();return{jobs:s.jobs,cands:s.can
 export function jobsPost(role,wage){jobsRefresh();wage=Math.round(Number(wage)||0);if(wage<BASE[role])return"최저 시급 기준보다 낮은 월급은 올릴 수 없어요 ("+money(BASE[role])+" 이상)";
  if(ST.jobs.some(j=>j.role===role))return"같은 직무 공고가 이미 올라가 있어요.";
  ST.jobs.push({id:"j"+Date.now(),role,wage,until:Date.now()+7*D,last:Date.now(),scale:ST.scale||1});save();return""}
+export function jobsEdit(id,wage){jobsRefresh();const j=ST.jobs.find(x=>x.id===id);wage=Math.round(Number(wage)||0);if(!j)return"공고를 찾을 수 없어요.";if(wage<BASE[j.role])return"월급은 "+money(BASE[j.role])+" 이상이어야 해요.";j.wage=wage;save();return""}
+export function jobsDel(id){jobsRefresh();ST.jobs=ST.jobs.filter(x=>x.id!==id);ST.cands=ST.cands.filter(c=>c.job!==id);save()}
 export function jobsHire(id){jobsRefresh();const c=ST.cands.find(x=>x.id===id);if(!c)return"이미 사라진 지원자예요.";if(ST.staff.length>=8)return"직원은 최대 8명까지예요.";
  ST.staff.push({id:c.id,name:c.name,role:c.role,skill:c.skill,salary:c.ask,hiredAt:Date.now(),paidAt:Date.now(),accrued:0,morale:70,st:{answered:0,bad:0,orders:0,saved:0,paid:0,days:0,loadSum:0}});ST.cands=ST.cands.filter(x=>x.id!==id);say(c.name+" 입사 ("+c.role+")");save();return""}
 export function jobsPass(id){jobsRefresh();ST.cands=ST.cands.filter(x=>x.id!==id);save()}
