@@ -605,7 +605,7 @@ function automaticTaxPanel(){
 }
 function offerPanelHtml(offers){
  const isDone=r=>!!r.status&&!["미답변","미확인"].includes(r.status);
- const row=(r,done)=>'<div class="review-item"><b>'+esc(r.title||"판매 제안")+' · '+esc(r.name||"")+'</b><p>'+esc(r.text)+'</p>'+(done?'<small style="color:#555">처리: '+esc(r.status)+'</small>':'<div style="display:flex;gap:8px;margin-top:6px"><button class="small-btn" data-offer="'+esc(r.id)+'" data-act="좋아">좋아</button><button class="small-btn" data-offer="'+esc(r.id)+'" data-act="싫어">싫어</button></div>')+'</div>';
+ const row=(r,done)=>'<div class="review-item"><b>'+esc(r.title||"판매 제안")+' · '+esc(r.name||"")+'</b>'+(r.image?'<img src="'+esc(r.image)+'" alt="" style="display:block;width:140px;border-radius:10px;margin:6px 0">':"")+'<p>'+esc(r.text)+'</p>'+(done?'<small style="color:#555">처리: '+esc(r.status)+'</small>':'<div style="display:flex;gap:8px;margin-top:6px"><button class="small-btn" data-offer="'+esc(r.id)+'" data-act="좋아">좋아</button><button class="small-btn" data-offer="'+esc(r.id)+'" data-act="싫어">싫어</button></div>')+'</div>';
  const pending=offers.filter(r=>!isDone(r)),done=offers.filter(isDone);
  const pendingHtml=pending.length?pending.map(r=>row(r,false)).join(""):'<p>처리할 제안이 없어요.</p>';
  const doneHtml=done.length?done.map(r=>row(r,true)).join(""):'<p>처리한 제안이 아직 없어요.</p>';
@@ -613,7 +613,8 @@ function offerPanelHtml(offers){
 }
 document.addEventListener("click",e=>{const rt=e.target.closest("[data-rtab]");if(rt){reviewTab=rt.dataset.rtab;adminRender();}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-offer]");if(!b)return;const act=b.dataset.act;
- try{await updateDoc(doc(db,COL.reviews,String(b.dataset.offer)),{status:act,decidedAt:Date.now()});reviews=reviews.map(r=>String(r.id)===String(b.dataset.offer)?{...r,status:act}:r);adminRender();toast("제안을 "+act+"로 처리했어요.")}catch(err){console.error(err);toast("처리에 실패했어요.")}});
+ try{const of=reviews.find(r=>String(r.id)===String(b.dataset.offer));if(act==="좋아"&&of?.catalogId){const id=Date.now(),cat=(await (await import("./pool.js")).catalog()).find(x=>x.id===of.catalogId);await setDoc(doc(db,COL.products,String(id)),{id,name:of.productName,category:cat?.category||"피규어",price:Math.round(of.unitPrice*1.8/100)*100,cost:of.unitPrice,desc:"",stock:Number(of.quantity)||10,image:of.image,images:[],options:[],type:"normal",limit:0,tag:"NEW",symbol:"O",tone:"#f8e8ef",updatedAt:id,createdAt:id,sold:0,wishCount:0})}
+ await updateDoc(doc(db,COL.reviews,String(b.dataset.offer)),{status:act,decidedAt:Date.now()});reviews=reviews.map(r=>String(r.id)===String(b.dataset.offer)?{...r,status:act}:r);adminRender();toast("제안을 "+act+"로 처리했어요.")}catch(err){console.error(err);toast("처리에 실패했어요.")}});
 function isAiOrder(o){
  return o.aiCustomer===true||!!o.aiCustomerId||
   (o.simulated===true&&!!(o.customer?.phone||o.customer?.name))||

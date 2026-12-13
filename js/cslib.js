@@ -2,6 +2,8 @@
 import {staffView,notify} from "./ops.js";
 import {csOpen,csFollow} from "./textgen.js";
 import {WORKS} from "./works.js";
+import {catalog} from "./pool.js";
+catalog();
 const WAIT=4*60*6e4,K="object_cs_v1",REP="shoppingmall_reputation",pick=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),MIN=6e4;
 const NAMES=["민지","서준","하은","도윤","지우","예린","시우","나연","현우","수아","지호","유나"];
 const TOPICS=[
@@ -17,7 +19,8 @@ const TOPICS=[
 const JERK=["사장 나오라고 해요. 제대로 된 답을 달라고요.","후기에 다 적을 거예요. 가만 안 둬요.","무조건 환불해 주세요. 안 되면 신고해요.","다른 데는 더 싸고 빠르던데 여기는 왜 이래요?","지금 장난하세요? 똑바로 답하세요.","덤이라도 주셔야죠. 단골인데."],NUDGE=["답장 안 해요?","여보세요? 사람 무시해요?","빨리 좀 답해 주세요!!"];
 const GEN=WORKS,GOODS=["아크릴 스탠드","아크릴 키링","캔뱃지","포토카드","인형","피규어","스티커","클리어파일","파우치","머그컵","쿠션","태피스트리"];
 // 상품 요청은 구체적인 작품·굿즈 이름을 말한다
-const reqText=()=>{const g=pick(GEN),o=pick(GOODS);return pick([g+" "+o+" 입고해 주실 수 있나요?",g+" "+o+" 종류 좀 늘려 주세요!","혹시 "+g+" "+o+" 들여올 계획 있어요?","요즘 "+g+" 푹 빠졌는데 "+o+" 나오면 바로 살게요","제가 찾는 게 "+g+" "+o+"인데 여기서는 안 파나요?"])};
+const catN=()=>{try{return JSON.parse(localStorage.getItem("object_catalog")||"[]")}catch{return[]}};
+const reqText=()=>{const cn=catN();if(cn.length&&Math.random()<.5){const n="「"+pick(cn)+"」";return pick([n+" 입고해 주실 수 있나요?","혹시 "+n+" 들여올 계획 있어요?",n+" 나오면 바로 살게요!"])}const g=pick(GEN),o=pick(GOODS);return pick([g+" "+o+" 입고해 주실 수 있나요?",g+" "+o+" 종류 좀 늘려 주세요!","혹시 "+g+" "+o+" 들여올 계획 있어요?","요즘 "+g+" 푹 빠졌는데 "+o+" 나오면 바로 살게요","제가 찾는 게 "+g+" "+o+"인데 여기서는 안 파나요?"])};
 let lastProd="";
 const prodName=()=>{try{const rs=JSON.parse(localStorage.getItem("live_shoppingmall_products")||"{}").rows||[];const n=rs.filter(x=>x.name&&x.category!=="희귀매물").map(x=>x.name);if(n.length&&Math.random()<.7)return pick(n)}catch{}return pick(GEN)+" "+pick(GOODS)};
 // 소재·재입고·배송·불량 문의는 구체적인 상품명을 말한다 (상점이 "어떤 상품이세요?" 하고 물으면 그 상품명으로 답함)

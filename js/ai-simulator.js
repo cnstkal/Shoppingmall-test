@@ -6,6 +6,7 @@ import {seasonSync,seasonMult} from "./season.js";
 import {xMult,xHot} from "./xlib.js";
 import {csSpawn} from "./cslib.js";
 import {WORKS} from "./works.js";
+import {catalog} from "./pool.js";
 import {popupMult} from "./ops.js";
 import {evMult} from "./events.js";
 import {adMult} from "./biz.js";
@@ -32,7 +33,16 @@ async function endFlash(){
  state.flash={...f,closed:true,sold,burden};
  log(Number(f.remaining)>0?"특가 종료 · 미판매 "+f.remaining+"개 · 재고 부담 "+money(burden):"특가 완판 · "+f.qty+"개");
 }
+async function catalogOffer(){
+ if(!chance(0.012))return false;
+ const have=new Set(state.products.map(p=>p.name)),c=(await catalog()).filter(x=>!have.has(x.name));
+ if(!c.length)return false;
+ const x=pick(c),qty=rand(5,20),unitPrice=x.cost,totalPrice=unitPrice*qty;
+ await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"신상품 제안",title:"신상품 입고 제안",name:pick(["도매상 영업팀","굿즈 유통업체","상품 공급업체"]),text:"신상품 「"+x.name+"」을(를) 공급할 수 있어요. 개당 "+money(unitPrice)+" · "+qty+"개 · 총 "+money(totalPrice)+". 사진 확인하고 들여오시겠어요?",catalogId:x.id,productName:x.name,quantity:qty,unitPrice,totalPrice,image:x.image,images:[],rating:0,userId:null,productId:"",option:"",createdAt:now(),status:"미확인",simulated:true});
+ log("신상품 제안: "+x.name);return true;
+}
 async function maybeStartSupplierOffer(){
+ if(await catalogOffer())return;
  if(!state.products.length||!chance(0.012))return;
  const pool=state.products.filter(p=>Number(p.cost)>0);
  if(!pool.length)return;
