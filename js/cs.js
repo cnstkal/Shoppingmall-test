@@ -3,7 +3,7 @@ import {watch} from "./live.js";
 import {ic} from "./icons.js";
 import {db} from "./firebase.js";
 import {doc,updateDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import {csState,csChoices,csReply,csAuto,csTick,csStaff} from "./cslib.js";
+import {csState,csChoices,csReply,csAuto,csTick,csStaff,csReqs,csReqDone} from "./cslib.js";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=m=>{const t=$("#jbToast");t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2200)},hm=t=>new Date(t).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
 let tab=localStorage.getItem("object_cs_tab")||"live",room=null,rows=[],err="",typing=false;
@@ -39,19 +39,23 @@ function inq(){const l=rows.filter(r=>r.type!=="offer"&&r.type!=="review"&&r.sta
  return '<div class="cs-top"><span>'+(csStaff().length?"직원이 순서대로 답변 중이에요":"직접 답변해 주세요")+'</span><small>미답변 '+l.length+'</small></div>'+(l.map(r=>'<div class="jb-card"><b>'+esc(r.productName||r.title||"문의")+'</b><p style="margin:6px 0">'+esc(r.name)+' · '+esc(r.text)+'</p><div class="cs-chips">'+btns(r)+'</div><form class="cs-in" data-iform="'+esc(r.id)+'"><input placeholder="직접 답변" autocomplete="off"><button>전송</button></form></div>').join("")||'<p class="jb-empty">미답변 문의가 없어요</p>')}
 function off(){const l=rows.filter(r=>r.type==="offer"&&(!r.status||["미답변","미확인"].includes(r.status)));
  return l.map(r=>'<div class="jb-card"><b>'+esc(r.title||"판매 제안")+' · '+esc(r.name||"")+'</b><p>'+esc(r.text)+'</p><div style="display:flex;gap:8px"><button class="jb-btn sm" data-of="'+esc(r.id)+'|좋아">좋아</button><button class="jb-btn sm gray" data-of="'+esc(r.id)+'|싫어">싫어</button></div></div>').join("")||'<p class="jb-empty">처리할 제안이 없어요</p>'}
+let reqView=false;
+function reqs(){const l=csReqs();return '<div class="cs-top"><span>손님들이 원하는 상품이에요. 입고했으면 체크하세요</span><small>미처리 '+l.filter(q=>!q.done).length+'</small></div>'+(l.length?l.map(q=>'<label class="cs-req'+(q.done?' on':'')+'"><input type="checkbox" data-rq="'+esc(q.id)+'"'+(q.done?' checked':'')+'><span><b>'+esc(q.text)+'</b><small>'+esc(q.name)+' · '+new Date(q.at).toLocaleDateString("ko-KR",{month:"numeric",day:"numeric"})+' '+hm(q.at)+(q.done?' · 입고 완료':'')+'</small></span></label>').join(""):'<p class="jb-empty">아직 들어온 상품 요청이 없어요.</p>')}
 function draw(){if(typing)return;const n=rows.filter(r=>r.type!=="offer"&&r.type!=="review"&&r.status!=="답변 완료").length,o=rows.filter(r=>r.type==="offer"&&(!r.status||["미답변","미확인"].includes(r.status))).length,lv=csState().rooms.filter(r=>r.status==="open"&&r.wait).length;
  // 탭 없이 한 화면: 채팅 목록 → (있을 때만) 상품 문의·판매 제안 카드
- $("#jbBody").innerHTML=(err?'<p class="jb-empty" style="color:#d33">'+esc(err)+'</p>':"")+live(); // 채팅만 표시 (게시판 문의·판매 제안 카드는 제거)
- const m=$(".cs-msgs");if(m)m.scrollTop=m.scrollHeight}
+ $("#jbBody").innerHTML=(err?'<p class="jb-empty" style="color:#d33">'+esc(err)+'</p>':"")+(reqView?reqs():live()); // 채팅만 표시 (게시판 문의·판매 제안 카드는 제거)
+ const rb=$("#csReqBtn");if(rb){const c=csReqs().filter(q=>!q.done).length;rb.textContent=reqView?"채팅으로":"요청함"+(c?" "+c:"");rb.classList.toggle("on",reqView)}const m=$(".cs-msgs");if(m)m.scrollTop=m.scrollHeight}
 async function upd(id,p){try{await updateDoc(doc(db,"shoppingmall_reviews",id),p);rows=rows.map(r=>String(r.id)===id?{...r,...p}:r);toast("처리했어요")}catch(e){toast("실패: "+(e.code||e.message))}draw()}
 document.addEventListener("click",e=>{const t=e.target;let b;
+ if(t.closest("#csReqBtn")){reqView=!reqView;room=null;draw();return}
  if(b=t.closest("[data-tab]")){tab=b.dataset.tab}else if(b=t.closest("[data-room]")){room=b.dataset.room}else if(t.closest("[data-back]")){room=null}
  else if(b=t.closest("[data-q]")){toast(csReply(room,b.dataset.q))}
  else if(b=t.closest("[data-qm]")){const k="r"+room;openM[k]=openM[k]===b.dataset.qm?"":b.dataset.qm}
  else if(b=t.closest("[data-qa]")){const [k,x]=b.dataset.qa.split("|"),r=csState().rooms.find(v=>v.id===room);toast(csAuto(room,k,ans({text:r?.msgs[0]?.t||""},k,[x||""])))}
  else if(b=t.closest("[data-iq]")){const [id,k,...x]=b.dataset.iq.split("|"),r=rows.find(v=>String(v.id)===id);if(!r)return;if(k==="menu"){openM[id]=openM[id]===x[0]?"":x[0];draw();return}return upd(id,{status:"답변 완료",reply:ans(r,k,x),repliedAt:Date.now(),repliedBy:"사장"})}
  else if(b=t.closest("[data-of]")){const [id,a]=b.dataset.of.split("|");return upd(id,{status:a,decidedAt:Date.now()})}else return;draw()});
+document.addEventListener("change",e=>{const c=e.target.closest("[data-rq]");if(c){csReqDone(c.dataset.rq,c.checked);draw()}});
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.querySelector("input").value.trim();if(f.dataset.send!==undefined){toast(csReply(room,"",v))}else if(f.dataset.iform){if(!v)return toast("내용을 입력해 주세요");return upd(f.dataset.iform,{status:"답변 완료",reply:v,repliedAt:Date.now(),repliedBy:"사장"})}draw()});
-document.addEventListener("focusin",e=>{if(e.target.matches("input"))typing=true});document.addEventListener("focusout",()=>{typing=false});
+document.addEventListener("focusin",e=>{if(e.target.matches("input:not([type=checkbox])"))typing=true});document.addEventListener("focusout",()=>{typing=false});
 watch("shoppingmall_products",r=>{prods=r;draw()},()=>{});watch("shoppingmall_reviews",r=>{rows=r;draw()},e=>{err="문의 불러오기 오류: "+(e.code||e.message);draw()});
 localStorage.removeItem("object_cs_tab");csTick();draw();setInterval(()=>{if(csTick()||true)draw()},4000);

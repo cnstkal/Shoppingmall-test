@@ -20,3 +20,6 @@
 
 .cs-pick{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}.cs-pick>small{grid-column:1/-1}
 .cs-pick button{align-items:center!important;justify-content:center;text-align:center!important;padding:16px 8px!important}.cs-pick button b{font-size:17px!important}
+
+.admin-top{position:relative}.cs-reqbtn{position:absolute;right:16px;top:14px;padding:8px 14px;border:1.5px solid #2740c9;border-radius:99px;background:#fff;color:#2740c9;font-weight:700;font-size:14px}.cs-reqbtn.on{background:#2740c9;color:#fff}
+.cs-req{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin:8px 12px;border-radius:14px;background:#fff;border:1px solid #e6e8f2}.cs-req input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:#2740c9}.cs-req b{display:block;font-size:15px;line-height:1.4}.cs-req small{display:block;color:#888;margin-top:4px}.cs-req.on{opacity:.55}.cs-req.on b{text-decoration:line-through}
