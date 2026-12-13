@@ -31,8 +31,12 @@ export function csSpawn({name,topic,text,persona}){sync();const tp=TOPICS.find(x
 const topicOf=r=>TOPICS.find(x=>x.t===r.topic)||TOPICS[0];
 export const csStaff=()=>staffView().filter(e=>e.role==="고객응대");
 export const csState=()=>{sync();return{rooms:[...S.rooms].sort((a,b)=>(b.status==="open")-(a.status==="open")||b.lastAt-a.lastAt),stats:S.stats}};
-export const csChoices=id=>{sync();const r=S.rooms.find(x=>x.id===id);return r?[...topicOf(r).r].sort((a,b)=>a[0].length-b[0].length).map(x=>x[0]):[]};
-function reply(r,label,text,by){const tp=topicOf(r),q=tp.r.find(x=>x[0]===label);let d=q?q[1]:(text.trim().length>=12?12:-10);
+// 후속 질문(2턴 이후)에 쓰는 선택지
+const FU=[["더 도와드릴게요",22,"혹시 더 궁금한 점이 있으면 편하게 말씀해 주세요. 끝까지 도와드릴게요!"],["쉽게 다시 설명",15,"조금 더 쉽게 다시 설명드릴게요. 말씀해 주신 내용은 확인했고, 문제없이 처리될 예정이에요."],["귀찮은 티",-26,"아까 말씀드렸잖아요."]];
+const choiceSet=r=>r.round>=1?FU:topicOf(r).r;
+// 미연시처럼 고르는 답변 선택지: 이름 + 답변 앞부분 미리보기, 순서는 방마다 섞임
+export const csChoices=id=>{sync();const r=S.rooms.find(x=>x.id===id);if(!r)return[];const h=[...String(r.id)].reduce((a,c)=>a+c.charCodeAt(0),r.round||0);return choiceSet(r).map((x,i)=>({l:x[0],p:x[2].slice(0,22)+(x[2].length>22?"…":""),k:(i*7+h)%5})).sort((a,b)=>a.k-b.k)};
+function reply(r,label,text,by){const tp=topicOf(r),q=choiceSet(r).find(x=>x[0]===label);let d=q?q[1]:(text.trim().length>=12?12:-10);
  r.msgs.push({from:"me",t:q?q[2]:text.trim(),at:Date.now(),by});if(!q&&r.prod&&ASKP.test(text)){r.askProd=1;d=8}r.mood+=d;r.wait=false;r.react=Date.now()+ri(2,5)*1e3;r.lastAt=Date.now()}
 export function csReply(id,label,text){sync();const r=S.rooms.find(x=>x.id===id);if(!r||r.status!=="open"||!r.wait)return"";if(!label&&!(text||"").trim())return"내용을 입력해 주세요";reply(r,label,text||"",label?"":"직접");save();return"보냈어요"}
 // 자동응답 버튼(배송/재입고/소재/제안검토)으로 답하기: 주제와 맞으면 크게 +, 엉뚱하면 -
