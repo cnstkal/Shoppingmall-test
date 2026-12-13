@@ -30,11 +30,13 @@ async function gradePost(id,p,T){try{let ks=[];try{ks=JSON.parse(localStorage.ge
  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":ks[0]},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2,maxOutputTokens:80}})});
  if(!r.ok)return;const o=JSON.parse((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text||"{}"),sc=Math.max(-3,Math.min(3,Math.round(Number(o.score)||0)));
  x.q=sc*.12;x.why=String(o.reason||"").slice(0,60);save()}catch(e){console.warn("홍보글 평가 실패",e)}}
+// 마케팅 직원이 올리는 홍보글 (비용 없음, 알림 없음). 결과는 일반 홍보글과 같은 방식으로 반영된다
+export function xStaffPost(p,by,skill,text){sync();X.posts.unshift({id:"x"+Date.now()+Math.random().toString(36).slice(2,5),at:Date.now(),pid:String(p.id),pname:p.name,tone:"official",level:"post",bonus:+(.05+skill/500).toFixed(2),cost:0,by,staff:1,text:text.slice(0,140),revealAt:Date.now()+3e4,res:null});X.posts=X.posts.slice(0,60);save()}
 export function xTick(ps){let ch=false;const now=Date.now();for(const x of X.posts){if(x.res||now<x.revealAt)continue;ch=true;const p=(ps||[]).find(q=>String(q.id)===x.pid)||{stock:99,genre:""},T=TONES[x.tone],L=LEVELS[x.level],g=X.heat[gk(p)];
   let s=T.base+(x.bonus??L.b)+mk()*.25+(g&&g.v>1.2?.2:g&&g.v<.8?-.15:0)+rn(-T.v,T.v)+Math.min(.2,x.text.length/400)+(x.q||0);if(Number(p.stock)<8)s-=.35;
   const r=s<0?["flop","역풍! 논란이 번졌어요",.7,72]:s<.4?["quiet","아무도 안 봤어요… 묻혔어요",1,24]:s<.75?["ok","나쁘지 않은 반응이에요",1.3,36]:s<1.05?["hit","인기글 등극!",2,48]:["viral","대박 떡상!!",3.5,48];
   x.res=r[0];x.msg=r[1];x.mult=r[2];x.until=now+r[3]*H;X.followers+=r[0]==="viral"?ri(4000,9000):r[0]==="hit"?ri(800,2000):r[0]==="flop"?-ri(300,800):ri(20,200);if(r[0]==="flop")localStorage.setItem("shoppingmall_reputation",String(Number(localStorage.getItem("shoppingmall_reputation")||0)-2));
-  notify("X","홍보글 결과: "+x.pname+" — "+r[1],"x","")}
+  x.staff||notify("X","홍보글 결과: "+x.pname+" — "+r[1],"x","")}
  if(ch)save();return ch}
 const ri=(a,b)=>Math.floor(rn(a,b+1));
 
