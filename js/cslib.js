@@ -80,7 +80,11 @@ async function aiLine(r,kind){let ks=[];try{ks=JSON.parse(localStorage.getItem("
 const isBusy=r=>r.busy&&Date.now()-r.busy<10000;
 function custSay(r,kind,fb,after){const id=r.id,add=t=>{sync();const q=S.rooms.find(x=>x.id===id);if(!q)return;q.msgs.push({from:"c",t,at:Date.now()});q.busy=0;q.lastAt=Date.now();after&&after(q);save()};
  r.busy=Date.now();aiLine(r,kind).then(t=>add(t||fb)).catch(()=>add(fb))}
-export function csTick(){sync();const now=Date.now();let ch=false,fresh=0,fol=0;
+// 상품 요청함: "이 제품 있었으면 좋겠어요" 채팅을 모아 두고, 입고했으면 사장이 체크한다
+function reqSync(){let ch=false;S.reqs=S.reqs||[];for(const r of S.rooms)if(r.topic==="상품 요청"&&!S.reqs.some(q=>q.id===r.id)){S.reqs.push({id:r.id,name:r.name,text:r.msgs[0]?.t||"",at:r.at||Date.now(),done:false});ch=true}if(ch){S.reqs=S.reqs.slice(-200);save()}}
+export const csReqs=()=>{sync();reqSync();return S.reqs.slice().reverse()};
+export function csReqDone(id,v){sync();reqSync();const q=S.reqs.find(x=>x.id===id);if(q){q.done=!!v;save()}}
+export function csTick(){sync();reqSync();const now=Date.now();let ch=false,fresh=0,fol=0;
  let n=0;while(now-S.lastSpawn>=S.next&&n++<1&&S.rooms.filter(r=>r.status==="open").length<2){S.lastSpawn=Math.min(now,S.lastSpawn+S.next);S.next=ri(60,120)*MIN;const pr=Math.random(),persona=pr<.12?"jerk":pr<.3?"chatty":"normal",tp=persona==="jerk"?TOPICS.find(x=>x.t==="진상 고객"):pick(TOPICS.filter(x=>x.t!=="진상 고객"));const op=opener(tp);S.rooms.push({id:"c"+Date.now()+(S.seq++),name:pick(NAMES)+" 고객님",topic:tp.t,prod:lastProd,msgs:[{from:"c",t:op,at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona,qleft:persona==="chatty"?ri(2,4):0});ch=true;fresh++}
  const staff=csStaff();let cap=staff.reduce((s,e)=>s+1+Math.floor(e.skill/50),0);
  for(const r of S.rooms){if(r.status!=="open"||isBusy(r))continue;
