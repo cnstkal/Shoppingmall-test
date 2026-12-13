@@ -94,4 +94,3 @@
 - Firestore 429가 가장 큰 병목. 읽기 절약 장치: `live.js` 캐시, 시뮬레이터의 서버 필터(`where`)·스로틀·통계 캐시(`object_ai_statscache`).
 - `apps/` 폴더로 앱 페이지를 옮기는 정리 작업은 **보류**(사용자 승인 전엔 시작 금지).
 - 쿠지 G상·H상 포인트 교환 금액 미정(임시 500P).
-- `js/newgoods.js` + `data/catalog.json` + `assets/goods/*.svg`: 새 상품 자동 입고 (3시간마다 하나, 폰 화면에서 실행). 일러스트·카탈로그는 `python3 tools/gen-goods.py` 로 다시 만들 수 있고, 상품을 더 넣으려면 gen-goods.py 의 ITEMS 에 추가.
