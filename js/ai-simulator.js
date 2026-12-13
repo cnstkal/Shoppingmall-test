@@ -47,7 +47,7 @@ async function maybeStartSupplierOffer(){
  const pool=state.products.filter(p=>Number(p.cost)>0);
  if(!pool.length)return;
  const p=pick(pool),qty=rand(5,30),currentCost=Number(p.cost);
- const discount=rand(10,25),unitPrice=Math.max(100,Math.floor(currentCost*(100-discount)/100/100)*100);
+ const discount=rand(5,35),unitPrice=Math.max(100,Math.floor(currentCost*(100-discount)/100/100)*100);
  const totalPrice=unitPrice*qty,saving=Math.max(0,(currentCost-unitPrice)*qty);
  const text=p.name+"을(를) 도매가로 공급할 수 있어 연락드렸어요. 제안 수량은 "+qty+"개이고, 개당 "+money(unitPrice)+"입니다. 총 "+money(totalPrice)+"에 공급 가능해요. 현재 매입가("+money(currentCost)+"/개)보다 총 "+money(saving)+" 저렴해요. 구매하시겠어요?";
  await addDoc(collection(db,"shoppingmall_reviews"),{type:"offer",category:"도매 매입 제안",title:"도매상 신규 매입 제안",name:pick(["도매상 영업팀","굿즈 유통업체","거래처 담당자","상품 공급업체"]),text,productId:String(p.id),productName:p.name,quantity:qty,unitPrice,totalPrice,currentCost,discountPercent:discount,rating:0,userId:null,images:[],image:"",option:"",createdAt:now(),status:"미확인",simulated:true});
