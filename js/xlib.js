@@ -15,7 +15,7 @@ async function aiTrend(){const real=()=>(window.realNow?window.realNow():Date.no
  for(const g of gs){const v=Number(o[g]);if(Number.isFinite(v)){X.heat[g].v=Math.max(.5,Math.min(2.2,.5+Math.max(0,Math.min(10,v))*.17));X.heat[g].d=0}}X.aiNote=Date.now();save()}catch(e){console.warn("장르 트렌드 확인 실패",e)}}
 export function xSync(ps){sync();const gs=[...new Set((ps||[]).filter(p=>p.type!=="kuji"&&p.type!=="gacha").map(gk).filter(Boolean))].slice(0,8);for(const g of (gs.length?gs:POOL))if(!X.heat[g])X.heat[g]={v:rn(.7,1.3),h:[],d:rn(-.04,.05)};
  let n=0;while(Date.now()-X.lastRoll>=6*H&&n++<6){X.lastRoll+=6*H;for(const o of Object.values(X.heat)){o.h=[...o.h,+o.v.toFixed(2)].slice(-14);if(Math.random()<.12)o.d=rn(-.05,.06);o.v=Math.max(.4,Math.min(2.4,o.v*(1+o.d+rn(-.06,.06))))}}
- xTick(ps);{const k=Math.floor(Date.now()/(2*H));if(X.dmK!==k){X.dmK=k;if(dmRoster().some(i=>X.dm[i.id]?.status!=="refused"))notify("X","인플루언서 광고 문의가 도착했어요","x","")}}save();aiTrend()}
+ xTick(ps);{const k=Math.floor(Date.now()/(2*H));if(X.dmK!==k){X.dmK=k;save();const R=rosterNow().filter(i=>X.dm[i.id]?.status!=="refused");R.forEach(th);save();if(R.length)notify("X","인플루언서 광고 문의가 도착했어요","x","")}}save();aiTrend()}
 const promoOf=p=>{const n=Date.now();return X.posts.filter(x=>x.res&&x.pid===String(p.id)&&n<x.until).reduce((m,x)=>m*x.mult,1)};
 export const xHot=()=>{const n=Date.now();return X.posts.filter(x=>x.res&&n<x.until).reduce((m,x)=>Math.max(m,x.mult||1),1)}; // 홍보 잘된 글이 살아있는 동안 가게 전체 방문 추가용
 export function xMult(p){const g=X.heat[gk(p)];return (g?Math.max(.7,Math.min(1.8,1+(g.v-1)*.6)):1)*promoOf(p)}
@@ -43,8 +43,11 @@ const ri=(a,b)=>Math.floor(rn(a,b+1));
 // 인플루언서 DM: 광고비를 제안해 3번 안에 합의. 너무 낮으면 거절·차단(24시간).
 export const INFL=[["i1","하루기록","haru_log",8e3],["i2","오늘의덕질","today_duk",12e3],["i3","덕질러 민트","mint_duk",48e3],["i4","굿즈줍줍","goods_jup",75e3],["i5","굿즈왕 도토","dotto_goods",13e4],["i6","리뷰하는 곰","bear_review",26e4],["i7","포토카드집사","pc_butler",34e4],["i8","애니툰 소라","sora_toon",52e4],["i9","피규어수집가 H","fig_h",7e5],["i10","국민오타쿠 K","k_otaku",11e5],["i11","갓생러 유나","yuna_life",15e5],["i12","밈의 제왕","meme_king",23e5]].map(([id,n,h,f])=>({id,n,h,f}));
 // 인플루언서는 6시간마다 바뀐다: 0명일 수도, 많을 수도. 단가는 팔로워 기준, 일부는 광고비 대신 공짜 협찬을 요구한다.
-export function dmRoster(){let a=Math.floor(Date.now()/(2*H))*2654435761>>>0;const r=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296},pool=[...INFL].sort(()=>r()-.5),n=r()<.03?0:2+Math.floor(r()*6);
+function rosterNow(){let a=Math.floor(Date.now()/(2*H))*2654435761>>>0;const r=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296},pool=[...INFL].sort(()=>r()-.5),n=r()<.03?0:2+Math.floor(r()*6);
  return pool.slice(0,n).map(i=>({...i,min:Math.max(5e4,Math.round(1e5*Math.pow(i.f/1e4,.75)*(.85+r()*.3)/1e4)*1e4),free:r()<.28})).sort((x,y)=>x.f-y.f)}
+// 도착한 문의는 2h 로테이션이 지나도 24시간 동안 인박스에 남는다 (답하지 않은 것 + 계약 중인 것)
+const kept=()=>{try{return Object.values(JSON.parse(localStorage.getItem(K)||"{}").dm||{}).filter(t=>t.inf&&t.status!=="refused"&&Date.now()-(t.at||0)<24*36e5).map(t=>t.inf)}catch{return[]}};
+export function dmRoster(){const base=rosterNow(),ids=new Set(base.map(i=>i.id));return [...base,...kept().filter(i=>!ids.has(i.id))].sort((x,y)=>x.f-y.f)}
 const bonusOf=f=>+(.15+Math.sqrt(f/1.1e6)*.55).toFixed(2),AD=["{p} 써봤는데 진짜 좋아요 추천!","요즘 이거 안 사면 손해예요 #{p}","여러분 {p} 입고됐대요 서두르세요","오브제에서 {p} 발견! 퀄리티 미쳤어요"];
 // 인플루언서 말투 3종(깍듯/친근/귀염)×상황별 여러 문장. {a}=금액, {p}=상품
 const DML={
@@ -61,7 +64,7 @@ const DML={
 };
 const dml=(inf,k,v={})=>{const r=DML.c[k];return pick(r).replace(/\{a\}/g,v.a||"").replace(/\{p\}/g,v.p||"")};
 export function dmThread(inf){sync();const id=inf.id,t=X.dm[id];if(t&&t.status==="refused"&&Date.now()>t.until){delete X.dm[id];save()}return X.dm[id]||{free:inf.free,msgs:[["i",dml(inf,inf.free?"free":"open")]],tries:3,status:"open"}}
-const th=inf=>{const t=dmThread(inf);X.dm[inf.id]=t;return t};
+const th=inf=>{const t=dmThread(inf);X.dm[inf.id]={...t,inf:t.inf||{...inf},at:t.at||Date.now()};return X.dm[inf.id]};
 export function dmSend(id,pid,fee,ps){sync();const inf=dmRoster().find(i=>i.id===id),p=(ps||[]).find(x=>String(x.id)===String(pid));fee=Math.round(Number(fee)||0);
  if(!inf)return"상대를 찾을 수 없어요";if(!p)return"홍보할 상품을 골라 주세요";if(fee<1e4)return"광고비를 10,000원 이상으로 제안해 주세요";
  if(X.posts.some(x=>!x.res&&x.pid===String(pid)))return"이 상품 홍보 결과를 기다리는 중이에요";
