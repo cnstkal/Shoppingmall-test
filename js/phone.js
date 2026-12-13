@@ -58,6 +58,7 @@ function checkZero(){if(!prods||!procs)return;const done=nset(),fresh=[];
  prods.forEach(p=>{const id=String(p.id),z=Number(p.stock)===0;if(!z){done.delete(id);return}if(done.has(id))return;const r=procs.find(x=>String(x.productId)===id);done.add(id);if(r)fresh.push({supplier:r.supplier||"공급처",name:p.name,room:r.id})});
  try{localStorage.setItem(NK,JSON.stringify([...done]))}catch{}
  nq.push(...fresh.slice(0,3));showNext()}
-import("./live.js").then(({watch})=>{watch("shoppingmall_products",v=>{prods=v;checkZero()});watch("shoppingmall_procurement",v=>{procs=v;checkZero()})}).catch(()=>{});
+const mkt=()=>{if(prods)import("./ops.js").then(m=>m.mktStep(prods)).catch(()=>{})};setInterval(mkt,60000);
+import("./live.js").then(({watch})=>{watch("shoppingmall_products",v=>{prods=v;checkZero();mkt()});watch("shoppingmall_procurement",v=>{procs=v;checkZero()})}).catch(()=>{});
 import("./usedend.js").then(m=>{m.usedSweep();setInterval(m.usedSweep,5000)}).catch(()=>{}); // 줍줍마켓 경매 마감·알림
 import("./cslib.js").then(m=>{m.csTick();setInterval(m.csTick,30000)}).catch(()=>{}); // 폰만 켜 둬도 CS 채팅이 들어오고 알림이 온다
