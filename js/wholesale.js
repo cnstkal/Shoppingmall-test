@@ -69,7 +69,7 @@ async function order(){const c=cart(),lines=ITEMS.filter(x=>c[x.id]);if(!lines.l
  const {n,sum}=line(c);
  if(!await ask(lines.length+"종 "+n+"개를 "+money(sum)+"에 주문할까요?\n주문하면 바로 쇼핑몰에 입고돼요","주문"))return;
  try{
-  for(const x of lines){const id=pid(x);await setDoc(doc(db,"shoppingmall_products",String(id)),{id,name:x.name,category:x.category,price:price(x),cost:x.cost,stock:increment(c[x.id]),sold:increment(0),wishCount:increment(0),image:x.image||"",updatedAt:Date.now()},{merge:true})}
+  for(const x of lines){const id=pid(x);await setDoc(doc(db,"shoppingmall_products",String(id)),{id,name:x.name,category:x.category,genre:x.genre||"",price:price(x),cost:x.cost,stock:increment(c[x.id]),sold:increment(0),wishCount:increment(0),image:x.image||"",updatedAt:Date.now()},{merge:true})}
   cash("purchase",-sum,"도매몰 주문 · "+lines.length+"종 "+n+"개");
   for(const k of Object.keys(localStorage))if(/^(live_|cat_products_cache)/.test(k))localStorage.removeItem(k);
   saveCart({});view="shop";draw();toast("주문 완료! 쇼핑몰에 입고됐어요");

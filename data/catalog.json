@@ -7,7 +7,8 @@
   "yen": 1540,
   "kind": "retail",
   "cost": 5100,
-  "image": "assets/catalog/1.jpg"
+  "image": "assets/catalog/1.jpg",
+  "genre": "치이카와"
  },
  {
   "id": "c2",
@@ -17,7 +18,8 @@
   "yen": null,
   "kind": "prize",
   "cost": 5500,
-  "image": "assets/catalog/2.jpg"
+  "image": "assets/catalog/2.jpg",
+  "genre": "원피스"
  },
  {
   "id": "c3",
@@ -27,18 +29,20 @@
   "yen": 3900,
   "kind": "retail",
   "cost": 12900,
-  "image": "assets/catalog/3.jpg"
+  "image": "assets/catalog/3.jpg",
+  "genre": "귀멸의 칼날"
  },
  {
   "id": "c4",
   "name": "주술회전 5주년 아크릴 스탠드 오코츠 유타 (극장판 0)",
   "jp": "呪術廻戦 5周年 アクリルスタンド 乙骨憂太(劇場版 呪術廻戦 0)",
-  "category": "아크릴",
+  "category": "아크릴 스탠드",
   "yen": 1760,
   "kind": "retail",
   "cost": 5800,
   "image": "assets/catalog/4.jpg",
-  "est": true
+  "est": true,
+  "genre": "주술회전"
  },
  {
   "id": "c5",
@@ -48,7 +52,8 @@
   "yen": 4500,
   "kind": "retail",
   "cost": 14800,
-  "image": "assets/catalog/5.jpg"
+  "image": "assets/catalog/5.jpg",
+  "genre": "하츠네 미쿠"
  },
  {
   "id": "c6",
@@ -59,7 +64,8 @@
   "kind": "retail",
   "cost": 10900,
   "image": "assets/catalog/6.jpg",
-  "est": true
+  "est": true,
+  "genre": "포켓몬"
  },
  {
   "id": "c7",
@@ -70,7 +76,8 @@
   "kind": "retail",
   "cost": 22800,
   "image": "assets/catalog/7.jpg",
-  "est": true
+  "est": true,
+  "genre": "원신"
  },
  {
   "id": "c8",
@@ -80,7 +87,8 @@
   "yen": 21780,
   "kind": "retail",
   "cost": 71800,
-  "image": "assets/catalog/8.jpg"
+  "image": "assets/catalog/8.jpg",
+  "genre": "블루 아카이브"
  },
  {
   "id": "c9",
@@ -90,7 +98,8 @@
   "yen": 2750,
   "kind": "retail",
   "cost": 9100,
-  "image": "assets/catalog/9.jpg"
+  "image": "assets/catalog/9.jpg",
+  "genre": "젤다의 전설"
  },
  {
   "id": "c10",
@@ -100,7 +109,8 @@
   "yen": 4400,
   "kind": "retail",
   "cost": 14500,
-  "image": "assets/catalog/10.jpg"
+  "image": "assets/catalog/10.jpg",
+  "genre": "이웃집 토토로"
  },
  {
   "id": "c11",
@@ -111,7 +121,8 @@
   "kind": "retail",
   "cost": 9800,
   "image": "assets/catalog/11.jpg",
-  "est": true
+  "est": true,
+  "genre": "세일러문"
  },
  {
   "id": "c12",
@@ -121,7 +132,8 @@
   "yen": 4583,
   "kind": "retail",
   "cost": 15100,
-  "image": "assets/catalog/12.jpg"
+  "image": "assets/catalog/12.jpg",
+  "genre": "커비"
  },
  {
   "id": "c13",
@@ -131,7 +143,8 @@
   "yen": 2970,
   "kind": "retail",
   "cost": 9800,
-  "image": "assets/catalog/13.jpg"
+  "image": "assets/catalog/13.jpg",
+  "genre": "장송의 프리렌"
  },
  {
   "id": "c14",
@@ -141,7 +154,8 @@
   "yen": 3498,
   "kind": "retail",
   "cost": 11500,
-  "image": "assets/catalog/14.jpg"
+  "image": "assets/catalog/14.jpg",
+  "genre": "스파이 패밀리"
  },
  {
   "id": "c15",
@@ -151,7 +165,8 @@
   "yen": 6980,
   "kind": "retail",
   "cost": 23000,
-  "image": "assets/catalog/15.jpg"
+  "image": "assets/catalog/15.jpg",
+  "genre": "에반게리온"
  },
  {
   "id": "c16",
@@ -161,7 +176,8 @@
   "yen": 7700,
   "kind": "retail",
   "cost": 25400,
-  "image": "assets/catalog/16.jpg"
+  "image": "assets/catalog/16.jpg",
+  "genre": "체인소 맨"
  },
  {
   "id": "c17",
@@ -172,18 +188,20 @@
   "kind": "retail",
   "cost": 4700,
   "image": "assets/catalog/17.jpg",
-  "est": true
+  "est": true,
+  "genre": "하이큐!!"
  },
  {
   "id": "c18",
   "name": "던전밥 칠챠크 아크릴 츠마마레",
   "jp": "ダンジョン飯 チルチャック アクリルつままれ",
-  "category": "키링",
+  "category": "아크릴 키링",
   "yen": 1100,
   "kind": "retail",
   "cost": 3600,
   "image": "assets/catalog/18.jpg",
-  "est": true
+  "est": true,
+  "genre": "던전밥"
  },
  {
   "id": "c19",
@@ -193,7 +211,8 @@
   "yen": 6200,
   "kind": "retail",
   "cost": 20400,
-  "image": "assets/catalog/19.jpg"
+  "image": "assets/catalog/19.jpg",
+  "genre": "카드캡터 사쿠라"
  },
  {
   "id": "c20",
@@ -204,7 +223,8 @@
   "kind": "retail",
   "cost": 5400,
   "image": "assets/catalog/20.jpg",
-  "est": true
+  "est": true,
+  "genre": "디지몬 어드벤처"
  },
  {
   "id": "c21",
@@ -215,7 +235,8 @@
   "kind": "retail",
   "cost": 21800,
   "image": "assets/catalog/21.jpg",
-  "est": true
+  "est": true,
+  "genre": "파이널 판타지 VII"
  },
  {
   "id": "c22",
@@ -225,7 +246,8 @@
   "yen": 3850,
   "kind": "retail",
   "cost": 12700,
-  "image": "assets/catalog/22.jpg"
+  "image": "assets/catalog/22.jpg",
+  "genre": "몬스터 헌터"
  },
  {
   "id": "c23",
@@ -236,7 +258,8 @@
   "kind": "retail",
   "cost": 23700,
   "image": "assets/catalog/23.jpg",
-  "est": true
+  "est": true,
+  "genre": "홀로라이브"
  },
  {
   "id": "c24",
@@ -246,7 +269,8 @@
   "yen": 8800,
   "kind": "retail",
   "cost": 29000,
-  "image": "assets/catalog/24.jpg"
+  "image": "assets/catalog/24.jpg",
+  "genre": "페르소나5"
  },
  {
   "id": "c25",
@@ -256,7 +280,8 @@
   "yen": 5500,
   "kind": "retail",
   "cost": 18100,
-  "image": "assets/catalog/25.jpg"
+  "image": "assets/catalog/25.jpg",
+  "genre": "스밋코구라시"
  },
  {
   "id": "c26",
@@ -266,7 +291,8 @@
   "yen": 6500,
   "kind": "retail",
   "cost": 21400,
-  "image": "assets/catalog/26.jpg"
+  "image": "assets/catalog/26.jpg",
+  "genre": "단다단"
  },
  {
   "id": "c27",
@@ -277,7 +303,8 @@
   "kind": "retail",
   "cost": 8000,
   "image": "assets/catalog/27.jpg",
-  "est": true
+  "est": true,
+  "genre": "사카모토 데이즈"
  },
  {
   "id": "c28",
@@ -288,7 +315,8 @@
   "kind": "retail",
   "cost": 7300,
   "image": "assets/catalog/28.jpg",
-  "est": true
+  "est": true,
+  "genre": "블루 록"
  },
  {
   "id": "c29",
@@ -298,7 +326,8 @@
   "yen": 8800,
   "kind": "retail",
   "cost": 29000,
-  "image": "assets/catalog/29.jpg"
+  "image": "assets/catalog/29.jpg",
+  "genre": "나 혼자만 레벨업"
  },
  {
   "id": "c30",
@@ -309,7 +338,8 @@
   "kind": "retail",
   "cost": 3600,
   "image": "assets/catalog/30.jpg",
-  "est": true
+  "est": true,
+  "genre": "최애의 아이"
  },
  {
   "id": "c31",
@@ -320,7 +350,8 @@
   "kind": "retail",
   "cost": 13800,
   "image": "assets/catalog/31.jpg",
-  "est": true
+  "est": true,
+  "genre": "붕괴: 스타레일"
  },
  {
   "id": "c32",
@@ -331,7 +362,8 @@
   "kind": "retail",
   "cost": 10900,
   "image": "assets/catalog/32.jpg",
-  "est": true
+  "est": true,
+  "genre": "봇치 더 록!"
  },
  {
   "id": "c33",
@@ -342,7 +374,8 @@
   "kind": "retail",
   "cost": 16500,
   "image": "assets/catalog/33.jpg",
-  "est": true
+  "est": true,
+  "genre": "괴수 8호"
  },
  {
   "id": "c34",
@@ -353,7 +386,8 @@
   "kind": "retail",
   "cost": 18100,
   "image": "assets/catalog/34.jpg",
-  "est": true
+  "est": true,
+  "genre": "약사의 혼잣말"
  },
  {
   "id": "c35",
@@ -364,7 +398,8 @@
   "kind": "retail",
   "cost": 21400,
   "image": "assets/catalog/35.jpg",
-  "est": true
+  "est": true,
+  "genre": "이상한 디지털 서커스"
  },
  {
   "id": "c36",
@@ -375,7 +410,8 @@
   "yen": 7600,
   "kind": "retail",
   "cost": 25000,
-  "image": "assets/catalog/36.jpg"
+  "image": "assets/catalog/36.jpg",
+  "genre": "메이드 인 어비스"
  },
  {
   "id": "c37",
@@ -386,7 +422,8 @@
   "yen": 2970,
   "kind": "retail",
   "cost": 9800,
-  "image": "assets/catalog/37.jpg"
+  "image": "assets/catalog/37.jpg",
+  "genre": "모브 사이코 100"
  },
  {
   "id": "c38",
@@ -397,7 +434,8 @@
   "yen": 4950,
   "kind": "retail",
   "cost": 16300,
-  "image": "assets/catalog/38.jpg"
+  "image": "assets/catalog/38.jpg",
+  "genre": "골든 카무이"
  },
  {
   "id": "c39",
@@ -408,7 +446,8 @@
   "yen": 3630,
   "kind": "retail",
   "cost": 12000,
-  "image": "assets/catalog/39.jpg"
+  "image": "assets/catalog/39.jpg",
+  "genre": "역전재판"
  },
  {
   "id": "c40",
@@ -419,7 +458,8 @@
   "yen": 9800,
   "kind": "retail",
   "cost": 32300,
-  "image": "assets/catalog/40.jpg"
+  "image": "assets/catalog/40.jpg",
+  "genre": "트라이건"
  },
  {
   "id": "c41",
@@ -430,18 +470,20 @@
   "yen": 3520,
   "kind": "retail",
   "cost": 11600,
-  "image": "assets/catalog/41.jpg"
+  "image": "assets/catalog/41.jpg",
+  "genre": "문호 스트레이독스"
  },
  {
   "id": "c42",
   "name": "도로헤도로 카이만 아크릴 츠마마레",
   "jp": "ドロヘドロ カイマン アクリルつままれ",
-  "category": "키링",
+  "category": "아크릴 키링",
   "maker": "Cospa",
   "yen": 880,
   "kind": "retail",
   "cost": 2900,
-  "image": "assets/catalog/42.jpg"
+  "image": "assets/catalog/42.jpg",
+  "genre": "도로헤도로"
  },
  {
   "id": "c43",
@@ -452,7 +494,8 @@
   "yen": 12222,
   "kind": "retail",
   "cost": 40300,
-  "image": "assets/catalog/43.jpg"
+  "image": "assets/catalog/43.jpg",
+  "genre": "보석의 나라"
  },
  {
   "id": "c44",
@@ -463,7 +506,8 @@
   "yen": 7900,
   "kind": "retail",
   "cost": 26000,
-  "image": "assets/catalog/44.jpg"
+  "image": "assets/catalog/44.jpg",
+  "genre": "킬라킬"
  },
  {
   "id": "c45",
@@ -474,7 +518,8 @@
   "yen": 4400,
   "kind": "retail",
   "cost": 14500,
-  "image": "assets/catalog/45.jpg"
+  "image": "assets/catalog/45.jpg",
+  "genre": "동방 Project"
  },
  {
   "id": "c46",
@@ -485,7 +530,8 @@
   "yen": 5000,
   "kind": "retail",
   "cost": 2000,
-  "image": "assets/catalog/46.jpg"
+  "image": "assets/catalog/46.jpg",
+  "genre": "전지적 독자 시점"
  },
  {
   "id": "c47",
@@ -496,29 +542,32 @@
   "yen": 550,
   "kind": "retail",
   "cost": 1800,
-  "image": "assets/catalog/47.jpg"
+  "image": "assets/catalog/47.jpg",
+  "genre": "니모를 찾아서"
  },
  {
   "id": "c48",
   "name": "데이브 더 다이버 아크릴 메모 스탠드 코브라",
   "jp": "DAVE THE DIVER アクリルメモスタンド コブラ",
-  "category": "아크릴",
+  "category": "아크릴 스탠드",
   "maker": "Movic",
   "yen": 18000,
   "kind": "retail",
   "cost": 7200,
-  "image": "assets/catalog/48.jpg"
+  "image": "assets/catalog/48.jpg",
+  "genre": "데이브 더 다이버"
  },
  {
   "id": "c49",
   "name": "트랜스포머 G1 사이버트론&데스트론 엠블럼 아크릴 스탠드 세트",
   "jp": "トランスフォーマー G1サイバトロン&デストロンエンブレム アクリルスタンドセット",
-  "category": "아크릴",
+  "category": "아크릴 스탠드",
   "maker": "Part One (e-HOBBY)",
   "yen": 3718,
   "kind": "retail",
   "cost": 12300,
-  "image": "assets/catalog/49.jpg"
+  "image": "assets/catalog/49.jpg",
+  "genre": "트랜스포머"
  },
  {
   "id": "c50",
@@ -529,7 +578,8 @@
   "yen": 6600,
   "kind": "retail",
   "cost": 21800,
-  "image": "assets/catalog/50.jpg"
+  "image": "assets/catalog/50.jpg",
+  "genre": "니어 오토마타"
  },
  {
   "id": "c51",
@@ -540,7 +590,8 @@
   "yen": 5280,
   "kind": "retail",
   "cost": 17400,
-  "image": "assets/catalog/51.jpg"
+  "image": "assets/catalog/51.jpg",
+  "genre": "진격의 거인"
  },
  {
   "id": "c52",
@@ -551,7 +602,8 @@
   "yen": 2200,
   "kind": "retail",
   "cost": 7300,
-  "image": "assets/catalog/52.jpg"
+  "image": "assets/catalog/52.jpg",
+  "genre": "드래곤볼"
  },
  {
   "id": "c53",
@@ -562,7 +614,8 @@
   "yen": 1320,
   "kind": "retail",
   "cost": 4400,
-  "image": "assets/catalog/53.jpg"
+  "image": "assets/catalog/53.jpg",
+  "genre": "나루토"
  },
  {
   "id": "c54",
@@ -573,7 +626,8 @@
   "yen": 1100,
   "kind": "retail",
   "cost": 3600,
-  "image": "assets/catalog/54.jpg"
+  "image": "assets/catalog/54.jpg",
+  "genre": "헌터×헌터"
  },
  {
   "id": "c55",
@@ -584,6 +638,7 @@
   "yen": 4730,
   "kind": "retail",
   "cost": 15600,
-  "image": "assets/catalog/55.jpg"
+  "image": "assets/catalog/55.jpg",
+  "genre": "블리치"
  }
 ]
