@@ -27,7 +27,7 @@ const ASKP=/(어떤|무슨|어느|무엇).{0,8}(상품|제품|굿즈|거|건|작
 const FOLLOW=["그래서 해결은 되는 건가요?","좀 더 자세히 알려주세요.","아직 잘 모르겠어요."];
 let S;const sync=()=>{try{S={rooms:[],lastSpawn:Date.now(),next:ri(60,120)*MIN,seq:0,stats:{done:0,left:0},...JSON.parse(localStorage.getItem(K)||"{}")}}catch{S={rooms:[],lastSpawn:Date.now(),next:5*MIN,seq:0,stats:{done:0,left:0}}}};sync();
 const save=()=>{try{S.rooms=S.rooms.slice(-40);localStorage.setItem(K,JSON.stringify(S))}catch{}},rep=d=>localStorage.setItem(REP,String(Number(localStorage.getItem(REP)||0)+d));
-export function csSpawn({name,topic,text,persona}){sync();const tp=TOPICS.find(x=>x.t===topic)||TOPICS[0],now=Date.now();if(S.rooms.filter(r=>r.status==="open").length>=2)return false;S.rooms.push({id:"c"+now+(S.seq++),name:(name||pick(NAMES))+" 고객님",topic:tp.t,msgs:[{from:"c",t:text||opener(tp),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona:persona||"normal",qleft:persona==="chatty"?ri(2,4):0});save();notify("CS","새 실시간 문의 1건이 도착했어요","cs","");return true}
+export function csSpawn({name,topic,text,persona}){sync();const tp=TOPICS.find(x=>x.t===topic)||TOPICS[0],now=Date.now();if(S.rooms.filter(r=>r.status==="open").length>=2)return false;S.rooms.push({id:"c"+now+(S.seq++),name:(name||pick(NAMES))+" 고객님",topic:tp.t,msgs:[{from:"c",t:text||opener(tp),at:now}],mood:ri(...tp.m),round:0,wait:true,react:0,status:"open",lastAt:now,at:now,persona:persona||"normal",qleft:persona==="chatty"?ri(2,4):0});save();csStaff().length||notify("CS","새 실시간 문의 1건이 도착했어요","cs","");return true}
 const topicOf=r=>TOPICS.find(x=>x.t===r.topic)||TOPICS[0];
 export const csStaff=()=>staffView().filter(e=>e.role==="고객응대");
 export const csState=()=>{sync();return{rooms:[...S.rooms].sort((a,b)=>(b.status==="open")-(a.status==="open")||b.lastAt-a.lastAt),stats:S.stats}};
@@ -94,7 +94,7 @@ export function csTick(){sync();const now=Date.now();let ch=false,fresh=0,fol=0;
    if(r.mood>=70||(r.round>=2&&r.mood>=55)){custSay(r,"thanks",pick(THANKS));r.status="done";S.stats.done++;rep(.5)}
    else if(r.round>=2){custSay(r,"leave",pick(LEAVE));r.status="left";S.stats.left++;rep(-1)}
    else{custSay(r,"follow",csFollow(),q=>{q.wait=true});fol++}r.lastAt=now;ch=true}}
- if(fresh)notify("CS","새 실시간 문의 "+fresh+"건이 도착했어요","cs","");if(fol)notify("CS","고객이 답변을 기다리고 있어요 ("+fol+"건)","cs","");if(ch)save();return ch}
+ if(!staff.length){if(fresh)notify("CS","새 실시간 문의 "+fresh+"건이 도착했어요","cs","");if(fol)notify("CS","고객이 답변을 기다리고 있어요 ("+fol+"건)","cs","");}if(ch)save();return ch}
 
 // 게시판 문의/판매 제안이 새로 오면 알림 (처음 한 번은 기존 것을 기록만 해서 알림이 쏟아지지 않게)
 export function csInbox(rows){return; /* 문의는 채팅으로 통합되어 게시판 알림 중단 */try{const K2="object_cs_seen",un=(rows||[]).filter(r=>r.type==="offer"?(!r.status||["미답변","미확인"].includes(r.status)):r.type!=="review"&&r.status!=="답변 완료"),seen=JSON.parse(localStorage.getItem(K2)||"null"),ids=un.map(r=>String(r.id));
