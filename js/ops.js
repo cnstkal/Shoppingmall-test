@@ -114,6 +114,8 @@ export function staffTalkApply(id,{m=0,cost=0,raise=0,quit=false}){sync();const 
  if(cost)cash("expense",-cost,"면담 · "+e.name);if(raise)e.salary=Math.ceil(e.salary*(1+raise)/1e4)*1e4;e.morale=Math.max(0,Math.min(100,(e.morale??70)+m));
  if(quit){const days=(Date.now()-e.hiredAt)/D,sev=days>=365?Math.round(e.salary*days/365):0,part=Math.round(e.salary*(Date.now()-e.paidAt)/MONTH);cash("expense",-(part+sev),"퇴사 정산 · "+e.name+" (면담 후 퇴사)");ST.staff.splice(i,1);say(e.name+" 면담 후 퇴사 · 정산 "+money(part+sev))}
  else say(e.name+" 면담 (사기 "+(m>=0?"+":"")+m+")");save()}
+// 꾸짖기: 응대 태만을 혼내는 것. 사기가 10 떨어지고, 하루에 한 번만 할 수 있다
+export function staffScold(id){sync();const e=ST.staff.find(x=>x.id===id);if(!e)return"직원을 찾을 수 없어요";if(Date.now()-(e.scoldAt||0)<D)return"꾸짖기는 하루에 한 번만 할 수 있어요";e.scoldAt=Date.now();e.morale=Math.max(0,(e.morale??70)-10);say(e.name+" 꾸짖음 (사기 -10)");save();return e.name+"님을 꾸짖었어요. 사기가 떨어졌어요"}
 export const staffView=()=>{sync();return ST.staff.map(e=>({...e,rankName:RANKS[e.rank||0],cost:monthlyCost(e),cap:capOf(e),avgLoad:e.st.days?e.st.loadSum/e.st.days:0,market:Math.round(BASE[e.role]*1.15),tasks:(e.st.answered||0)+(e.st.orders||0)}))};
 async function payroll(){const now=Date.now();
  for(const e of ST.staff){while(now-e.paidAt>=MONTH){e.paidAt+=MONTH;const ins=Math.round(e.salary*insRate);cash("expense",-(e.salary+ins),"급여 · "+e.name+" (월급 "+money(e.salary)+" + 4대보험 사업주분 "+money(ins)+")");e.accrued+=e.salary/12;e.st.paid+=e.salary+ins}}}
