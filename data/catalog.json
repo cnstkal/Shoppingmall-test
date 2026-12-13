@@ -475,5 +475,115 @@
   "kind": "retail",
   "cost": 14500,
   "image": "assets/catalog/45.jpg"
+ },
+ {
+  "id": "c46",
+  "name": "전지적 독자 시점 더 프리미엄 팩 랜덤 포토카드 4",
+  "jp": "",
+  "category": "포토카드",
+  "maker": "REDICE STUDIO",
+  "yen": 5000,
+  "kind": "retail",
+  "cost": 2000,
+  "image": "assets/catalog/46.jpg"
+ },
+ {
+  "id": "c47",
+  "name": "니모를 찾아서 다이컷 미니 클리어파일 (도리)",
+  "jp": "ファインディング・ニモ ダイカットミニクリアファイル (ドリー)",
+  "category": "클리어파일",
+  "maker": "Pixar Experience Tokyo",
+  "yen": 550,
+  "kind": "retail",
+  "cost": 1800,
+  "image": "assets/catalog/47.jpg"
+ },
+ {
+  "id": "c48",
+  "name": "데이브 더 다이버 아크릴 메모 스탠드 코브라",
+  "jp": "DAVE THE DIVER アクリルメモスタンド コブラ",
+  "category": "아크릴",
+  "maker": "Movic",
+  "yen": 18000,
+  "kind": "retail",
+  "cost": 7200,
+  "image": "assets/catalog/48.jpg"
+ },
+ {
+  "id": "c49",
+  "name": "트랜스포머 G1 사이버트론&데스트론 엠블럼 아크릴 스탠드 세트",
+  "jp": "トランスフォーマー G1サイバトロン&デストロンエンブレム アクリルスタンドセット",
+  "category": "아크릴",
+  "maker": "Takara Tomy",
+  "yen": 4205,
+  "kind": "retail",
+  "cost": 13900,
+  "image": "assets/catalog/49.jpg"
+ },
+ {
+  "id": "c50",
+  "name": "NieR:Automata 넨도로이드 2B (요르하 2호 B형) 재판",
+  "jp": "ねんどろいど NieR:Automata 2B(ヨルハ二号B型) (再販)",
+  "category": "피규어",
+  "maker": "Square Enix",
+  "yen": 6600,
+  "kind": "retail",
+  "cost": 21800,
+  "image": "assets/catalog/50.jpg"
+ },
+ {
+  "id": "c51",
+  "name": "진격의 거인 3D 버스트 피규어",
+  "jp": "進撃の巨人 3Dバストフィギュア",
+  "category": "피규어",
+  "maker": "XX-STUDIO",
+  "yen": 5280,
+  "kind": "retail",
+  "cost": 17400,
+  "image": "assets/catalog/51.jpg"
+ },
+ {
+  "id": "c52",
+  "name": "드래곤볼 GT 초사이어인4 베지터 피규어",
+  "jp": "ドラゴンボールGT 超サイヤ人4 ベジータ フィギュア",
+  "category": "피규어",
+  "maker": "Banpresto",
+  "yen": 2200,
+  "kind": "retail",
+  "cost": 7300,
+  "image": "assets/catalog/52.jpg"
+ },
+ {
+  "id": "c53",
+  "name": "나루토 질풍전 볼체인 마스코트 우즈마키 나루토 (재판)",
+  "jp": "NARUTO-ナルト- 疾風伝 ボールチェーンマスコット うずまきナルト (再販)",
+  "category": "인형",
+  "maker": "Bandai Namco Nui",
+  "yen": 1320,
+  "kind": "retail",
+  "cost": 4400,
+  "image": "assets/catalog/53.jpg"
+ },
+ {
+  "id": "c54",
+  "name": "헌터×헌터 오리지널 일러스트 곤 스텝스Ver. 빅 캔뱃지",
+  "jp": "HUNTER×HUNTER オリジナルイラスト ゴン ステップスVer. ビッグ缶バッジ",
+  "category": "뱃지",
+  "maker": "armabianca",
+  "yen": 1100,
+  "kind": "retail",
+  "cost": 3600,
+  "image": "assets/catalog/54.jpg"
+ },
+ {
+  "id": "c55",
+  "name": "블리치 천년혈전편 룩업 쿠로사키 이치고 (재판)",
+  "jp": "るかっぷ BLEACH 千年血戦篇 黒崎一護 (再販)",
+  "category": "피규어",
+  "maker": "MegaHouse",
+  "yen": 4730,
+  "kind": "retail",
+  "cost": 15600,
+  "image": "assets/catalog/55.jpg"
  }
 ]
