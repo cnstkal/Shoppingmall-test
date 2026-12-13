@@ -10,3 +10,8 @@
 .cs-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.cs-chips button{border:1px solid #cdbdf2;background:#fff;color:#5b3bb0;border-radius:16px;padding:7px 11px;font-size:13px}.cs-in{display:flex;gap:6px}.cs-in input{flex:1;height:40px;border:1px solid #ddd;border-radius:20px;padding:0 14px;font-size:14px;min-width:0}.cs-in button{border:0;background:#7c4dd6;color:#fff;border-radius:20px;padding:0 16px;font-weight:700}
 .ic-v{display:inline-block;vertical-align:-3px}.cs-li i{display:grid;place-items:center;color:#6d3fd0}.cs-rh button{display:grid;place-items:center;padding:0 6px}.cs-mood{display:grid;place-items:center}
 .cs-b.me small{color:#fff!important;opacity:.85!important}
+
+.cs-pick{display:flex;flex-direction:column;gap:6px;padding:8px 12px 0}.cs-pick>small{font-size:12px;color:#888;font-weight:600}
+.cs-pick button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border:1.5px solid #cfd6f5;border-radius:14px;background:#fff;text-align:left}
+.cs-pick button b{font-size:14.5px;color:#2740c9}.cs-pick button span{font-size:12.5px;color:#777}
+.cs-pick button:active{background:#eef1ff}
